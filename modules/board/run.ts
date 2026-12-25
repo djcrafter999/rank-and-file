@@ -1,0 +1,217 @@
+import type { EntityId, MapId } from '@flagstone-engine/schema';
+import type { ServerContext } from '@flagstone-engine/server';
+import { Blocker, type MapInstance, Movement, Name, PlayerControlled, Position, Sprite, Unsaved } from '@flagstone-engine/sim';
+import * as chess from '../chess/rules.ts';
+import { type BoardLayout, boardLayout, localToSquare, type Point, squareToLocal } from './layout.ts';
+import { type BoardDef, type boardModule, type Phase, Seat, VARIANT_SIZE } from './shared.ts';
+
+type Ctx = ServerContext<typeof boardModule>;
+
+/** A player's place in a match. */
+export interface SeatedPlayer {
+  readonly entity: EntityId;
+  readonly name: string;
+  readonly side: chess.Side;
+  /** The square of the piece they are. */
+  square: chess.SquareIndex;
+}
+
+const KIND_NAMES: Readonly<Record<chess.Kind, string>> = {
+  pawn: 'Pawn',
+  knight: 'Knight',
+  bishop: 'Bishop',
+  rook: 'Rook',
+  queen: 'Queen',
+  king: 'King',
+};
+
+/**
+ * One board and the match on it. Everything here is in memory: after a
+ * restart every board is Gathering (R37).
+ */
+export class BoardRun {
+  readonly id: string;
+  readonly def: BoardDef;
+  readonly layout: BoardLayout;
+  readonly mapId: MapId;
+  readonly anchor: Point;
+  phase: Phase = 'gathering';
+  position: chess.Position = chess.startPosition();
+  /** Who is seated, by entity, in the order they were seated. */
+  readonly seats = new Map<EntityId, SeatedPlayer>();
+  /** The entity on each square: a seated player or a statue. */
+  readonly pieces = new Map<chess.SquareIndex, EntityId>();
+  /** The tick the current phase ends at, if it ends by itself. */
+  endsAt: number | null = null;
+  private readonly ctx: Ctx;
+
+  constructor(ctx: Ctx, id: string, def: BoardDef, mapId: MapId, anchor: Point) {
+    this.ctx = ctx;
+    this.id = id;
+    this.def = def;
+    this.mapId = mapId;
+    this.anchor = anchor;
+    this.layout = boardLayout(VARIANT_SIZE[def.variant]);
+  }
+
+  /** The map copy the board is on. The green is shared, so there is one. */
+  get instance(): MapInstance {
+    const instance = this.ctx.world.instance(this.mapId);
+    if (instance === undefined) throw new Error(`Map ${this.mapId} is not running.`);
+    return instance;
+  }
+
+  /** A match is on: pieces stand on the board. */
+  get running(): boolean {
+    return this.phase === 'turn' || this.phase === 'playing';
+  }
+
+  // Places
+
+  tileOf(square: chess.SquareIndex): Point {
+    const local = squareToLocal(this.layout.size, { file: chess.fileOf(square) + 1, rank: chess.rankOf(square) + 1 });
+    return this.toMap(local);
+  }
+
+  squareAt(tile: Point): chess.SquareIndex | null {
+    const square = localToSquare(this.layout.size, this.toLocal(tile));
+    return square === null ? null : chess.squareAt(square.file - 1, square.rank - 1);
+  }
+
+  private toMap(p: Point): Point {
+    return { x: this.anchor.x + p.x, y: this.anchor.y + p.y };
+  }
+
+  private toLocal(p: Point): Point {
+    return { x: p.x - this.anchor.x, y: p.y - this.anchor.y };
+  }
+
+  // A match
+
+  /** Sets the position the next match starts from. Only between matches. */
+  setPosition(position: chess.Position): void {
+    this.position = position;
+  }
+
+  /**
+   * Starts a match now. Every unseated player standing on a square that
+   * holds a piece becomes that piece; the other pieces are statues (R3).
+   */
+  start(): void {
+    this.pieces.clear();
+    for (const [square, piece] of this.position.squares.entries()) {
+      if (piece === null) continue;
+      const player = this.playerOn(square);
+      if (player === undefined) this.spawnStatue(square, piece);
+      else this.seat(player, square, piece.side);
+    }
+    this.startTurn();
+  }
+
+  private startTurn(): void {
+    this.phase = 'turn';
+    this.endsAt = this.ctx.world.tick + this.ctx.world.ticksFor(this.def.clockMs);
+  }
+
+  /** Ends any match with no result: everyone is free and the board is Gathering. */
+  reset(): void {
+    this.clearBoard();
+    this.position = chess.startPosition();
+    this.phase = 'gathering';
+    this.endsAt = null;
+  }
+
+  /** Removes the statues and unseats everyone. */
+  private clearBoard(): void {
+    for (const entity of this.pieces.values()) if (!this.seats.has(entity)) this.instance.entities.destroy(entity);
+    this.pieces.clear();
+    for (const entity of [...this.seats.keys()]) this.unseat(entity);
+  }
+
+  /** The unseated player standing on a square. */
+  private playerOn(square: chess.SquareIndex): EntityId | undefined {
+    const { x, y } = this.tileOf(square);
+    const { index, entities } = this.instance;
+    return index.at(x, y, 0).find((id) => {
+      const at = entities.get(id, Position);
+      // A walker also holds the tile it is stepping to; it stands on its position.
+      return at?.x === x && at.y === y && entities.has(id, PlayerControlled) && !this.isSeated(id);
+    });
+  }
+
+  /** Seated at this or any other board (R40). */
+  private isSeated(entity: EntityId): boolean {
+    return this.instance.entities.get(entity, Seat)?.board != null;
+  }
+
+  /** Makes a player the piece on a square. They must stand there, or be on their way by transfer. */
+  private seat(entity: EntityId, square: chess.SquareIndex, side: chess.Side): void {
+    const { entities } = this.instance;
+    this.seats.set(entity, { entity, name: entities.get(entity, Name)?.name ?? '?', side, square });
+    this.pieces.set(square, entity);
+    entities.set(entity, Seat, { board: this.id, side });
+    // Walking stops here; the step under way is dropped, so they stay on the square.
+    const movement = entities.get(entity, Movement);
+    if (movement !== undefined) entities.set(entity, Movement, { ...movement, path: [], step: null });
+  }
+
+  /** Frees a player. Their piece, if they still are one, is the caller's to see to. */
+  private unseat(entity: EntityId): void {
+    this.seats.delete(entity);
+    const { entities } = this.instance;
+    if (entities.exists(entity)) entities.set(entity, Seat, { board: null, side: null });
+  }
+
+  /** Puts a player in a statue's place during a match (`board:seat`). A string says why not. */
+  takeOver(entity: EntityId, square: chess.SquareIndex): true | string {
+    const piece = this.position.squares[square] ?? null;
+    const there = this.pieces.get(square);
+    if (piece === null || there === undefined) return `No piece stands on ${chess.squareName(square)}.`;
+    if (this.seats.has(there)) return `${this.seats.get(there)?.name} is the piece on ${chess.squareName(square)}.`;
+    if (this.isSeated(entity)) return 'They are already seated.';
+    this.instance.entities.destroy(there);
+    this.seat(entity, square, piece.side);
+    this.carry(entity, this.tileOf(square));
+    return true;
+  }
+
+  /** A seated player stops being a piece; a statue takes their square. */
+  leave(entity: EntityId): void {
+    const seat = this.seats.get(entity);
+    if (seat === undefined) return;
+    this.unseat(entity);
+    if (this.pieces.get(seat.square) !== entity) return;
+    const piece = this.position.squares[seat.square];
+    if (piece) this.spawnStatue(seat.square, piece);
+  }
+
+  /** Carries an entity to a tile at the end of the tick. */
+  carry(entity: EntityId, to: Point): void {
+    this.instance.requestTransfer(entity, { map: this.mapId, x: to.x, y: to.y, floor: 0 });
+  }
+
+  /** A piece with no player: a plain entity that blocks its tile and is never saved. */
+  private spawnStatue(square: chess.SquareIndex, piece: chess.Piece): void {
+    const { entities } = this.instance;
+    const id = entities.create();
+    entities.set(id, Position, { ...this.tileOf(square), floor: 0, facing: 'south' });
+    entities.set(id, Sprite, { spriteId: `rank-and-file:statue_${piece.side}`, animation: piece.kind });
+    entities.set(id, Name, { name: KIND_NAMES[piece.kind] });
+    entities.set(id, Blocker, { movement: true, sight: false });
+    entities.set(id, Unsaved, {});
+    this.pieces.set(square, id);
+  }
+
+  /** The board in a few lines of text, for `board:state`. */
+  describe(): string {
+    const { tick, tickRate } = this.ctx.world;
+    const left = this.endsAt === null ? '-' : `${((this.endsAt - tick) / tickRate).toFixed(1)} s`;
+    const seats = [...this.seats.values()].map((s) => `${s.name} (${s.side} ${chess.squareName(s.square)})`);
+    return [
+      `${this.def.name} (${this.id}): ${this.phase}`,
+      `position: ${chess.writePosition(this.position)}`,
+      `clock: ${left}`,
+      `seats: ${seats.length === 0 ? 'none' : seats.join(', ')}`,
+    ].join('\n');
+  }
+}

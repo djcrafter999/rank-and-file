@@ -1,0 +1,71 @@
+import type { ServerContext } from '@flagstone-engine/server';
+import { parseSquare, readPosition } from '../chess/rules.ts';
+import type { BoardRun } from './run.ts';
+import type { boardModule } from './shared.ts';
+
+const no = (output: string) => ({ ok: false, output });
+const yes = (output: string) => ({ ok: true, output });
+
+/** The admin commands tests and moderators' tools drive boards with (docs/content.md). All need the admin role. */
+export function registerCommands(ctx: ServerContext<typeof boardModule>, boards: ReadonlyMap<string, BoardRun>): void {
+  /** A board by ID, or by the ID's name alone (`well_dispute`). */
+  const find = (name: string | undefined): BoardRun | undefined =>
+    name === undefined ? undefined : (boards.get(name) ?? [...boards.values()].find((b) => b.id.split(':')[1] === name));
+
+  const command = (
+    name: string,
+    usage: string,
+    description: string,
+    run: (board: BoardRun, args: readonly string[]) => { ok: boolean; output: string },
+  ): void =>
+    ctx.command({
+      name: `board:${name}`,
+      role: 'admin',
+      usage: `<board> ${usage}`.trim(),
+      description,
+      run([id, ...args]) {
+        const board = find(id);
+        if (board === undefined) return no(`No board called ${id ?? '(nothing)'}. Boards: ${[...boards.keys()].join(', ')}.`);
+        return run(board, args);
+      },
+    });
+
+  command('state', '', "Print a board's phase, position, clock and seats.", (board) => yes(board.describe()));
+
+  command('set', '<position>', 'Set the position the next match starts from, in chess notation.', (board, args) => {
+    if (board.running) return no('A match is running; reset the board first.');
+    const position = readPosition(args.join(' '));
+    if (position === null) return no('That is not a position in standard chess notation.');
+    board.setPosition(position);
+    return yes(board.describe());
+  });
+
+  command('seat', '<player> <square|off>', 'Seat a player on a square, or unseat them.', (board, [name, where]) => {
+    const player = name === undefined ? undefined : ctx.findPlayer(name);
+    if (player === undefined) return no(`Nobody called ${name ?? '(nothing)'} is playing.`);
+    if (where === 'off') {
+      if (!board.seats.has(player.entity)) return no(`${player.name} is not seated here.`);
+      board.leave(player.entity);
+      return yes(`${player.name} is not seated any more.`);
+    }
+    const square = parseSquare(where ?? '');
+    if (square === null) return no(`'${where ?? ''}' is not a square.`);
+    if (!board.running) {
+      board.carry(player.entity, board.tileOf(square));
+      return yes(`${player.name} is carried to ${where}, and is seated when a match starts.`);
+    }
+    const done = board.takeOver(player.entity, square);
+    return done === true ? yes(`${player.name} is the piece on ${where}.`) : no(done);
+  });
+
+  command('start', '', 'Start a match now, skipping the countdown.', (board) => {
+    if (board.running) return no('A match is already running.');
+    board.start();
+    return yes(board.describe());
+  });
+
+  command('reset', '', 'End the match with no result and return to Gathering.', (board) => {
+    board.reset();
+    return yes(board.describe());
+  });
+}
