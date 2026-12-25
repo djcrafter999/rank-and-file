@@ -183,6 +183,8 @@ export const REFUSALS: Readonly<Record<string, string>> = {
   cannot_go_there: 'That piece cannot go there.',
   blocked: 'Something is in the way.',
   king_in_check: 'That leaves your king in check.',
+  castling_moved: 'The king or that rook has already moved, so they cannot castle.',
+  castling_attacked: 'The king cannot castle out of, through or into check.',
 };
 
 export const boardModule = defineModule({
