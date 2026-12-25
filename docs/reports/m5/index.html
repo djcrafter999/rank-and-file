@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rank &amp; File: The Long Game</title>
+<style>
+:root { --ink: #2a2620; --soft: #6a6152; --paper: #f7f1e1; --card: #fffaf0; --line: #dccfb0; --chalk: #5b8fbb; --soot: #b5532d; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 Georgia, 'Times New Roman', serif; }
+main { max-width: 1000px; margin: 0 auto; padding: 56px 20px 80px; }
+h1 { font-size: 44px; line-height: 1.1; margin: 0 0 12px; }
+h2 { font-size: 27px; margin: 60px 0 8px; }
+p { max-width: 680px; margin: 8px 0; }
+.lead { font-size: 20px; }
+.soft { color: var(--soft); }
+.rope { height: 8px; margin: 28px 0; background: repeating-linear-gradient(90deg, #c8372d 0 14px, #fff 14px 28px); border-radius: 4px; }
+figure { margin: 20px 0 0; }
+img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 6px; image-rendering: pixelated; }
+figcaption { color: var(--soft); font-size: 15px; margin-top: 6px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 20px; }
+table { border-collapse: collapse; width: 100%; margin-top: 14px; background: var(--card); }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border: 1px solid var(--line); }
+th { font-size: 15px; }
+li { margin: 5px 0; max-width: 680px; }
+a { color: #2f6690; }
+</style>
+</head>
+<body>
+<main>
+<h1>The Long Game</h1>
+<p class="lead">The stone board in the middle of the green is alive. Two villages play one slow game on it, a move every half hour, and it carries on through server restarts.</p>
+<p class="soft">Milestone 5 of 7, 25 December 2026, on Flagstone 1.3.0. The art is placeholder; the drawn art comes in milestone 6.</p>
+<div class="rope"></div>
+
+<h2>The stone board</h2>
+<p>Nobody stands on this one. Every piece is a statue, the rope never opens, and the lecterns, Wenna Shale and the Tally Stone stand around it.</p>
+<figure><img src="stone-board.png" alt="The stone board with 32 statues"><figcaption>The board from the west stands</figcaption></figure>
+<h2>Two villages</h2>
+<p>A click on a lectern asks which lane you came down. Upper Cross plays Chalk and Nether Cross plays Soot. The answer is saved with the character and only an admin can change it.</p>
+<div class="two">
+<figure><img src="village-question.png" alt="The village question with two buttons"><figcaption><b>The question,</b> asked once.</figcaption></figure>
+<figure><img src="village-chosen.png" alt="The panel after choosing Upper Cross"><figcaption><b>Chosen.</b> From now on you speak for Upper Cross.</figcaption></figure>
+</div>
+<h2>A move every half hour</h2>
+<p>Anyone of the village to move can offer and back, by the board or at a lectern. Every back counts one, and yours stays when you leave. When the clock runs out, the best-backed move is played.</p>
+<figure><img src="long-panel.png" alt="The lectern panel with the position, the clock and the offers"><figcaption><b>A lectern&rsquo;s panel</b> has the position, the clock, and the offers with a button to back each</figcaption></figure>
+<div class="two">
+<figure><img src="long-turn.png" alt="Three offers on the board"><figcaption><b>Offers</b> are drawn on the board as on any other.</figcaption></figure>
+<figure><img src="long-back.png" alt="The back has moved to another offer"><figcaption><b>Key 1</b> moves your back to the first offer.</figcaption></figure>
+</div>
+<figure><img src="long-move.gif" alt="A statue moves as the turn ends"><figcaption>The turn ends and the move is played</figcaption></figure>
+<h2>Wenna Shale</h2>
+<p>She keeps the record and speaks for the board. A move played is told to the whole green; checks, captures and the rest only to those nearby. A click on her opens the same panel as a lectern.</p>
+<figure><img src="wenna.gif" alt="Wenna tells a move and a check, and is clicked"><figcaption>A move, a check, and a click on Wenna</figcaption></figure>
+<h2>The end, and the Tally Stone</h2>
+<p>A game ends in mate, stalemate or an automatic draw. Its last position stands for one more turn, then a new game begins. The Tally Stone has the totals and the last twenty games.</p>
+<figure><img src="long-mate.gif" alt="The last move of a Long Game"><figcaption>Soot gives mate</figcaption></figure>
+<div class="two">
+<figure><img src="tally.png" alt="The Tally Stone with three games"><figcaption><b>The Tally Stone</b> after three games.</figcaption></figure>
+<figure><img src="long-honours.png" alt="The honours panel with Long Game turns and wins"><figcaption><b>Two new honours:</b> Long Game turns and wins. They wait for you if you were away.</figcaption></figure>
+</div>
+<h2>Test results</h2>
+<p>All 249 tests pass, 39 of them new, with no content errors and no map problems.</p>
+<table>
+<tr><th>Area</th><th>What the tests show</th></tr>
+<tr><td>End to end</td><td>Two villages play to mate through restarts while matches are played on the Well Dispute. A player taken on the Well walks over and backs the winning move within the same minute, still seated in their match. Neither board changes the other.</td></tr>
+<tr><td>Restarts</td><td>With 10 minutes left on a turn, the position, clock, offers and backs are the same afterwards. So are the tally and the wait for the next game.</td></tr>
+<tr><td>Villages</td><td>Without a village nobody can offer or back. Upper Cross cannot back a Soot move.</td></tr>
+<tr><td>Endings</td><td>Mate, stalemate and each automatic draw are recorded, and the next game starts one turn later.</td></tr>
+<tr><td>Honours</td><td>A player who backed once, logged out, and returned after their village won has one more win.</td></tr>
+<tr><td>Speed</td><td>The full board from milestone 3 runs at 6.3 ms at the 99th percentile, against a budget of 25 ms.</td></tr>
+</table>
+
+<h2>Choices made on the way</h2>
+<ul>
+<li>The Long Game is saved once a second, as its clock changes all the time. A crash loses a second at most.</li>
+<li>Nobody is told who backs what, only how many back each offer.</li>
+<li>A back belongs to the character, so it still counts after they log out or the server restarts.</li>
+<li>When nobody offers, Wenna picks the move, and the whole green still hears of it.</li>
+</ul>
+
+<h2>Not there yet</h2>
+<ul>
+<li>When Wenna or an Umpire speaks twice in a row, the lines can touch over their head. It is in the backlog as issue 121, for milestone 6.</li>
+<li>On a small window the turn panel covers a corner of the board.</li>
+<li>Side messages are still typed in the turn panel, waiting on the engine (issue 103).</li>
+<li>No people have played it yet, only scripted players.</li>
+</ul>
+
+<h2>What is next</h2>
+<p>Milestone 6, &ldquo;Hats and bells&rdquo;: the drawn art, the sounds and the effects.</p>
+<div class="rope"></div>
+</main>
+</body>
+</html>
