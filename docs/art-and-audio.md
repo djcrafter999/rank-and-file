@@ -1,8 +1,8 @@
 # Rank & File: art and audio
 
 The engine takes art as PNG sheets, imported with `npx flagstone art`.
-The game is fully playable on placeholder art (the scaffold's character,
-and plain shapes drawn for this game) with letters over heads until M6. Every source and license is listed in
+Everything in the game is drawn and synthesized in this project, and M6
+replaced the last placeholder. Every asset is listed with how it was made in
 `CREDITS.md`.
 
 ## Style
@@ -34,22 +34,21 @@ need Jacob's yes; if Jacob prefers one, only CC0 or CC-BY packs are
 acceptable, credited in `CREDITS.md`, and a repository holding paid art
 stays private. The scripts in `art-scripts/` are the source of the art:
 change one, run it with `node art-scripts/<name>.mjs`, and commit the
-picture it writes with it. Placeholder art is swapped out in M6 and nowhere
-earlier.
+picture it writes with it.
 
 ## Asset list
 
-| Asset | Kind | Frames or tiles | Used by | Milestone | Placeholder ok until |
-|-------|------|-----------------|---------|-----------|----------------------|
-| `rank-and-file:green_tiles` | tileset | 27 tiles: 3 grass, lane, light square, dark square, rope, gate open, 2 bench planks (Chalk and Soot), stands plank, hedge, pond water, oak trunk, oak canopy (9, one picture), 2 stones (the Long Game's squares), starting-square mark, bunting post | The map | M6 | M6 |
-| `rank-and-file:badges` | sprite | 12 frames (6 pieces x 2 sides), 16 x 16 each | Overlay, HUD, roster | M6 | M6 (letters) |
-| `rank-and-file:statue_chalk` | sprite | 6 frames | Statues | M6 | M6 |
-| `rank-and-file:statue_soot` | sprite | 6 frames | Statues | M6 | M6 |
-| `rank-and-file:villager` | sprite | 4 facings x 2 walk frames plus idle | Players | M6 | M6 (scaffold character) |
-| `rank-and-file:umpire` | sprite | 5 frames (Hob, Ottoline, Pip, Marrow, Wenna) | Umpire figures | M6 | M6 |
-| `rank-and-file:furniture` | sprite | 4 frames: signpost, noticeboard, lectern, Tally Stone | Placed figures | M6 | M6 |
-| `rank-and-file:markers` | sprite | 32 frames: arrow head pointing east, discs 1-9, last-move corners, lit dot, call mark, ribbon, check ring, white flag, handshake, then the arrow head's 15 other ways, clockwise | Overlay and HUD | M6 | M6 |
-| Parchment theme | UI theme | colours, one border image and the sandglass, drawn in `modules/board/theme.ts` and `sandglass.ts` | All panels, the chat and the HUD | M6 | M6 |
+| Asset | Kind | Frames or tiles | Used by | Milestone |
+|-------|------|-----------------|---------|-----------|
+| `rank-and-file:green_tiles` | tileset | 27 tiles: 3 grass, lane, light square, dark square, rope, gate open, 2 bench planks (Chalk and Soot), stands plank, hedge, pond water, oak trunk, oak canopy (9, one picture), 2 stones (the Long Game's squares), starting-square mark, bunting post | The map | M6 |
+| `rank-and-file:badges` | sprite | 12 frames (6 pieces x 2 sides), 16 x 16 each | Overlay, HUD, roster | M6 |
+| `rank-and-file:statue_chalk` | sprite | 6 frames | Statues | M6 |
+| `rank-and-file:statue_soot` | sprite | 6 frames | Statues | M6 |
+| `rank-and-file:villager` | sprite | 4 facings x 2 walk frames plus idle | Players | M6 |
+| `rank-and-file:umpire` | sprite | 5 frames (Hob, Ottoline, Pip, Marrow, Wenna) | Umpire figures | M6 |
+| `rank-and-file:furniture` | sprite | 4 frames: signpost, noticeboard, lectern, Tally Stone | Placed figures | M6 |
+| `rank-and-file:markers` | sprite | 32 frames: arrow head pointing east, discs 1-9, last-move corners, lit dot, call mark, ribbon, check ring, white flag, handshake, then the arrow head's 15 other ways, clockwise | Overlay and HUD | M6 |
+| Parchment theme | UI theme | colours, one border image and the sandglass, drawn in `modules/board/theme.ts` and `sandglass.ts` | All panels, the chat and the HUD | M6 |
 
 ## Lighting, particles and weather
 
