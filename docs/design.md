@@ -370,6 +370,7 @@ modules: **chess**, **board**, **crowd**, **longgame**. Config is in
 | Input | Does |
 |-------|------|
 | Click one of your side's pieces, then a lit square | Offer that move (R7). Clicking a lit square with nothing selected offers your own piece's move there. |
+| Click one of the four pieces shown when a pawn goes to the last rank | Offer that promotion (R19): the queen is on the last rank itself, the others on the squares behind it |
 | Keys 1 to 9 | Back the offer with that number (R8) |
 | Click an opposing piece on their turn | Call it (R33) |
 | P | Point of order (R32) |

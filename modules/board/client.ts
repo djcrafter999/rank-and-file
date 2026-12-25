@@ -52,7 +52,7 @@ export const board = defineClient(boardModule, (ctx) => {
   const input = new BoardInput({
     seat: mySeat,
     standing: () => me()?.position ?? null,
-    offer: (from, to) => answer(ctx.send(OfferIntent, { from, to })),
+    offer: (from, to, promotion) => answer(ctx.send(OfferIntent, { from, to, ...(promotion && { promotion }) })),
     back: (offer) => answer(ctx.send(BackIntent, { offer })),
   });
   ctx.onTileClick((tile, button) => button === 'primary' && input.click(tile));
@@ -70,6 +70,7 @@ export const board = defineClient(boardModule, (ctx) => {
           badges,
           selected: here ? input.selected : null,
           lit: here ? input.lit : [],
+          choices: here ? input.choices : [],
           mine: here ? (me()?.get(Ballot)?.mine ?? null) : null,
         });
       });
@@ -107,6 +108,7 @@ export const board = defineClient(boardModule, (ctx) => {
       names,
       side: seat?.side ?? null,
       ballot: me()?.get(Ballot),
+      choosing: input.choices.length > 0,
       now,
     });
     const text = now < refused.until ? refused.text : '';

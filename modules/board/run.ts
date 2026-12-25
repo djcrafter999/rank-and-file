@@ -322,11 +322,12 @@ export class BoardRun {
     const { world, config } = this.ctx;
     // Someone who has just logged in on the square must not push the mover aside.
     this.clearStrays();
-    const { position, piece, taken, takenOn, rook } = chess.applyMove(this.position, move);
+    const { position, piece, promotion, taken, takenOn, rook } = chess.applyMove(this.position, move);
     const loser = takenOn === null ? undefined : this.pieces.get(takenOn);
     if (takenOn !== null) this.pieces.delete(takenOn);
     if (loser !== undefined) this.remove(loser);
     this.movePiece(move);
+    if (promotion !== null) this.promote(move.to, promotion);
     if (rook !== null) this.movePiece(rook);
     this.position = position;
     this.lastMove = move;
@@ -342,6 +343,7 @@ export class BoardRun {
       to: chess.squareName(move.to),
       taken: taken?.kind ?? null,
       check: chess.inCheck(position, position.toMove),
+      ...(promotion && { promotion }),
     });
   }
 
@@ -354,6 +356,14 @@ export class BoardRun {
     const seat = this.seats.get(mover);
     if (seat !== undefined) seat.square = to;
     this.carry(mover, this.tileOf(to));
+  }
+
+  /** Makes a statue pawn a statue of its new kind (R19). A player only needs a new badge, which follows the position. */
+  private promote(square: chess.SquareIndex, kind: chess.Kind): void {
+    const entity = this.pieces.get(square);
+    if (entity === undefined || this.seats.has(entity)) return;
+    const sprite = this.instance.entities.get(entity, Sprite);
+    if (sprite !== undefined) this.instance.entities.set(entity, Sprite, { ...sprite, animation: kind });
   }
 
   /** The move is done: announce a check, end the match, or start the other side's clock (R20). */
@@ -417,10 +427,11 @@ export class BoardRun {
   }
 
   /** Offers a move and backs it. Returns the reason if it is refused. */
-  offer(player: EntityId, move: chess.Move): string | null {
+  offer(player: EntityId, asked: chess.Move): string | null {
     const refused = this.notNow(player);
     if (refused !== null) return refused;
-    const live = this.offers.find((o) => o.move.from === move.from && o.move.to === move.to);
+    const move = chess.fullMove(this.position, asked);
+    const live = this.offers.find((o) => chess.sameMove(o.move, move));
     if (live !== undefined) {
       this.backs.set(player, live.number);
       return null;
@@ -463,6 +474,7 @@ export class BoardRun {
       number: o.number,
       from: chess.squareName(o.move.from),
       to: chess.squareName(o.move.to),
+      ...(o.move.promotion && { promotion: o.move.promotion }),
       by: o.byName,
       backs: this.backers(o).length,
       weight: this.weight(o),
@@ -630,7 +642,7 @@ export class BoardRun {
       `position: ${chess.writePosition(this.position)}`,
       `clock: ${left}`,
       `seats: ${seats.length === 0 ? 'none' : seats.join(', ')}`,
-      ...this.offerViews().map((o) => `offer ${o.number}: ${o.from}${o.to} by ${o.by}, ${o.backs} back(s), weight ${o.weight}`),
+      ...this.offerViews().map((o) => `offer ${o.number}: ${o.from}${o.to}${o.promotion ? ` ${o.promotion}` : ''} by ${o.by}, ${o.backs} back(s), weight ${o.weight}`),
     ].join('\n');
   }
 }

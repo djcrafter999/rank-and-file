@@ -109,3 +109,34 @@ describe('R18: en passant', () => {
     expect(moves(p, 'e5')).not.toContain('d6');
   });
 });
+
+describe('R19: promotion', () => {
+  test('a pawn becomes any of four pieces, by stepping or by taking, and a queen if none is named', () => {
+    const p = read('3rk3/4P3/8/8/8/8/8/4K3 w');
+    expect(legalMoves(p, at('e7')).map((m) => m.promotion)).toEqual(['queen', 'knight', 'rook', 'bishop']);
+    const after = (promotion?: 'queen' | 'knight') =>
+      applyMove(p, { ...move('e7d8'), ...(promotion && { promotion }) }).position.squares[at('d8')]?.kind;
+    expect([after(), after('queen'), after('knight')]).toEqual(['queen', 'queen', 'knight']);
+    const soot = read('4k3/8/8/8/8/8/p7/4K3 b');
+    expect(writePosition(applyMove(soot, { ...move('a2a1'), promotion: 'rook' }).position)).toBe('4k3/8/8/8/8/8/8/r3K3 w - - 0 2');
+  });
+
+  test('no other move changes a piece', () => {
+    const p = read('4k3/8/4P3/8/8/8/8/4K3 w');
+    expect(applyMove(p, { ...move('e6e7'), promotion: 'rook' })).toMatchObject({ promotion: null });
+  });
+});
+
+/** The published counts of positions a number of moves on (https://www.chessprogramming.org/Perft_Results). */
+test('legal-move counts match the published ones for two test positions', () => {
+  const count = (p: Position, depth: number): number => {
+    const list = legalMoves(p);
+    return depth === 1 ? list.length : list.reduce((n, m) => n + count(applyMove(p, m).position, depth - 1), 0);
+  };
+  // "Position 2", with castling and en passant.
+  const second = read('r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1');
+  expect([1, 2, 3].map((d) => count(second, d))).toEqual([48, 2039, 97862]);
+  // "Position 4", with promotions as well.
+  const fourth = read('r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1');
+  expect([1, 2, 3].map((d) => count(fourth, d))).toEqual([6, 264, 9467]);
+}, 60_000);

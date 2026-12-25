@@ -21,12 +21,14 @@ export interface OverlayInput {
   /** The square picked for an offer, and where that piece can go. */
   readonly selected: chess.SquareIndex | null;
   readonly lit: readonly chess.SquareIndex[];
+  /** What a pawn may become, and the square to click for each (R19). */
+  readonly choices?: readonly { readonly square: chess.SquareIndex; readonly kind: chess.Kind }[];
   /** The offer this player backs. */
   readonly mine: number | null;
 }
 
 /** What is drawn over a board, in tiles, bottom first. */
-export function overlay({ view, badges, selected, lit, mine }: OverlayInput): EffectItem[] {
+export function overlay({ view, badges, selected, lit, choices = [], mine }: OverlayInput): EffectItem[] {
   const { state, position } = view;
   const out: EffectItem[] = [];
   const corner = (square: chess.SquareIndex): { x: number; y: number } => {
@@ -89,7 +91,14 @@ export function overlay({ view, badges, selected, lit, mine }: OverlayInput): Ef
     line(tip.x, tip.y, tip.x - dx * 0.28 - dy * 0.2, tip.y - dy * 0.28 + dx * 0.2);
     line(tip.x, tip.y, tip.x - dx * 0.28 + dy * 0.2, tip.y - dy * 0.28 - dx * 0.2);
     // The number sits on the arrow, nearer its head, so two offers of one piece keep apart.
-    const disc = { x: from.x + dx * length * 0.62, y: from.y + dy * length * 0.62 };
+    // Offers of one move that differ in the new piece stand side by side across it.
+    const twins = state.offers.filter((o) => o.from === offer.from && o.to === offer.to);
+    const aside = (twins.indexOf(offer) - (twins.length - 1) / 2) * 0.62;
+    const disc = { x: from.x + dx * length * 0.62 - dy * aside, y: from.y + dy * length * 0.62 + dx * aside };
+    if (offer.promotion !== undefined) {
+      const frame = badges[offer.promotion] + (position.toMove === 'chalk' ? 0 : 6);
+      out.push({ kind: 'sprite', sprite: BADGES, frame, x: disc.x, y: disc.y - 0.42, scale: 0.75 });
+    }
     out.push({ kind: 'sprite', sprite: MARKERS, frame: MARK.disc + offer.number, ...disc, scale: 0.8 });
     const pips = Math.min(offer.weight, MAX_PIPS);
     for (let i = 0; i < pips; i++) {
@@ -97,6 +106,12 @@ export function overlay({ view, badges, selected, lit, mine }: OverlayInput): Ef
       out.push({ kind: 'circle', x, y: disc.y + 0.4, r: 0.065, color: 0x1c1c1c });
       out.push({ kind: 'circle', x, y: disc.y + 0.4, r: 0.045, color });
     }
+  }
+  for (const { square: s, kind } of choices) {
+    const { x, y } = corner(s);
+    out.push({ kind: 'rect', x, y, w: 1, h: 1, color: 0x1c1a16, alpha: 0.85 });
+    frame(s, MINE, 1);
+    out.push({ kind: 'sprite', sprite: BADGES, frame: badges[kind] + (position.toMove === 'chalk' ? 0 : 6), ...middle(s), scale: 1.5 });
   }
   return out;
 }

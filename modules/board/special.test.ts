@@ -56,3 +56,46 @@ for (const [who, seats] of Object.entries({
     expect(ann.events().filter((e) => e.name === 'board:movePlayed').at(-1)?.data).toMatchObject({ to: 'd6', taken: 'pawn' });
     expect(mismatches(world)).toEqual([]);
   });
+
+scenario('R19: a queen and a knight are two offers with separate backs, and no choice is a queen', async (t) => {
+  const world = await boardGame(t);
+  const board = world.server.modules.use('board');
+  const { ann, bea, cat } = await seated(world, { ann: 'd7', bea: 'g1', cat: 'g2' }, '6k1/3P1ppp/8/8/8/8/5PPP/6K1 w');
+  expect(await offer(ann, 'd7d8', 'knight')).toEqual({ ok: true });
+  expect(await offer(bea, 'd7d8')).toEqual({ ok: true });
+  expect(await offer(cat, 'd7d8', 'queen')).toEqual({ ok: true }); // a back
+  expect(await offer(cat, 'd7d8', 'king')).toEqual({ ok: false, code: 'invalid_data' });
+  expect(board.offers(WELL)).toMatchObject([
+    { number: 1, promotion: 'knight', backs: 1, weight: 2 },
+    { number: 2, promotion: 'queen', backs: 2, weight: 2 },
+  ]);
+});
+
+scenario("R19: the pawn's player becomes the new piece, with its moves", async (t) => {
+  const world = await boardGame(t);
+  const board = world.server.modules.use('board');
+  const { ann, sid } = await seated(world, { ann: 'd7', sid: 'g8' }, '6k1/3P1ppp/8/8/8/8/5PPP/6K1 w');
+  await world.advance({ seconds: 3 });
+  await offer(ann, 'd7d8', 'knight');
+  await world.advance({ ticks: 31 });
+  expect(board.position(WELL)?.split(' ')[0]).toBe('3N2k1/5ppp/8/8/8/8/5PPP/6K1');
+  expect(board.pieceOn(WELL, 'd8')).toBe(ann.self().id);
+  expect(at(world, ann.self().id)).toEqual(tileOf('d8'));
+  expect(ann.events().find((e) => e.name === 'board:movePlayed')?.data).toMatchObject({ piece: 'pawn', promotion: 'knight' });
+  await world.advance({ seconds: 3 });
+  await offer(sid, 'h7h6');
+  await world.advance({ ticks: 31 });
+  expect(await offer(ann, 'd8d7')).toEqual({ ok: false, code: 'cannot_go_there' });
+  expect(await offer(ann, 'd8c6')).toEqual({ ok: true });
+  expect(board.offers(WELL)[0]?.weight).toBe(2);
+});
+
+scenario('R19: a statue pawn becomes a statue of the new kind', async (t) => {
+  const world = await boardGame(t);
+  const { ann } = await seated(world, { ann: 'g1', sid: 'g8' }, '6k1/3P1ppp/8/8/8/8/5PPP/6K1 w');
+  await world.advance({ seconds: 3 });
+  await offer(ann, 'd7d8', 'bishop');
+  await world.advance({ ticks: 1 });
+  expect(world.server.modules.use('board').position(WELL)).toContain('3B2k1/');
+  expect(mismatches(world)).toEqual([]);
+});

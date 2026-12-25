@@ -37,4 +37,22 @@ export const specialMoves = capture(async (c) => {
   await says(c, 'Soot to move');
   await c.wait(800);
   await c.stop('en-passant');
+
+  // Promotion: a queen or a knight, two offers of one move.
+  await match(c, '6k1/3P1ppp/8/8/8/8/5PPP/6K1 w', 'd7', { bea: 'g1', sid: 'g8' }, bots);
+  c.record();
+  await c.player.click(...tileOf('d8'));
+  await c.wait(1300);
+  await c.shot('promotion-choices', { clip: 'page' });
+  await c.player.click(...tileOf('d7'));
+  await says(c, 'becomes Knight');
+  await c.wait(800);
+  await bea.intent('board:offer', { from: 'd7', to: 'd8' });
+  await says(c, 'becomes Queen');
+  await c.wait(1300);
+  await c.shot('promotion-offers', { clip: 'page' });
+  await bea.intent('board:back', { offer: 1 });
+  await says(c, 'Soot to move');
+  await c.wait(800);
+  await c.stop('promotion');
 });
