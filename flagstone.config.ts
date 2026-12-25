@@ -1,4 +1,5 @@
 import { board } from '#board';
+import { chess } from '#chess';
 import { chat } from '@flagstone-engine/chat';
 import { defineGame } from '@flagstone-engine/schema';
 
@@ -17,6 +18,7 @@ export default defineGame({
   modules: [
     // Local speech crosses a big board from the stands.
     [chat, { localRange: 14, global: true, whisper: true, maxLength: 200 }],
+    [chess, {}],
     [board, {}],
   ],
 });
