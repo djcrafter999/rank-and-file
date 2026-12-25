@@ -74,6 +74,28 @@ export const Mine = defineComponent({
   sync: 'owner',
 });
 
+/** What is counted for each character (R35), with the words the honours panel uses. The rows are those of docs/content.md. */
+export const HONOURS = {
+  games_played: 'Matches finished',
+  games_won: 'Wins',
+  games_drawn: 'Draws',
+  offers_made: 'Offers',
+  offers_played: 'Offers played',
+  backed_right: 'Good backs',
+  captures: 'Captures',
+  times_taken: 'Times taken',
+  promotions: 'Promotions',
+  checks_given: 'Checks',
+  mates_delivered: 'Mates',
+  called_it: 'Calls made right',
+  points_of_order: 'Points of order',
+  stepped_in: 'Statues replaced',
+} as const;
+export type Honour = keyof typeof HONOURS;
+
+/** The flag an honour is saved in. */
+export const honourFlag = (honour: Honour): string => `rank-and-file:${honour}`;
+
 /** Why something the crowd does is refused, in words. */
 export const REFUSALS: Readonly<Record<string, string>> = {
   not_seated: 'You are not in a match.',

@@ -1,8 +1,10 @@
 import type {} from '@flagstone-engine/chat/shared';
+import type {} from '@flagstone-engine/flags/shared';
 import { defineServer } from '@flagstone-engine/server';
 import type { EntityId } from '@flagstone-engine/schema';
 import { OK, reject } from '@flagstone-engine/sim';
 import { MatchStarted, MovePlayed } from '../board/shared.ts';
+import { countHonours } from './honours.ts';
 import { CrowdMatch } from './match.ts';
 import { CalledIt, CallIntent, crowdModule, HeckleIntent, heckleText, Mine, PointOfOrder, PointOfOrderIntent, SIDE_CHANNEL } from './shared.ts';
 
@@ -87,6 +89,8 @@ export const crowd = defineServer(crowdModule, (ctx) => {
     }
     match.endTurn();
   });
+
+  countHonours(ctx, ctx.use('flags'));
 
   // Tells each seated player what is theirs, when it changes.
   const told = new Map<EntityId, string>();
