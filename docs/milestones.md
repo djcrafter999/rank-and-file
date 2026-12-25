@@ -182,15 +182,18 @@ flags `rank-and-file:village`, `rank-and-file:longgame_votes` and
 
 **Done when.**
 
-- [ ] Scenario tests named for R38 and R39 pass.
-- [ ] A scenario test: offers and backs are made, the server restarts
+- [x] Scenario tests named for R38 and R39 pass.
+- [x] A scenario test: offers and backs are made, the server restarts
   with 10 minutes left on the turn, and position, clock, offers and
   backs are the same afterwards.
-- [ ] A scenario test plays a Long Game to mate with
+- [x] A scenario test plays a Long Game to mate with
   `longgame:advance`, and checks the Tally Stone, the chronicle and
   that a new game starts one turn later.
-- [ ] A character with no village cannot offer or back; a character of
+- [x] A character with no village cannot offer or back; a character of
   Upper Cross cannot back a Soot move.
+- [x] Two villages play a Long Game to mate through restarts beside a
+  match on the Well Dispute. It is `tests/long-game.test.ts`, and the
+  report is `docs/reports/m5/index.html`.
 
 **Playtest.** Choose different villages in two tabs. Offer and back at
 the lecterns, advance the turn with the admin command, read the Tally
