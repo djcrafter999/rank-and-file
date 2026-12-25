@@ -14,6 +14,8 @@ type Ctx = ServerContext<typeof longgameModule>;
 const LAYOUT = boardLayout(8);
 /** Ticks between looks for strays inside the rope and for statues off their squares (R5: within a second). */
 const SWEEP_EVERY = 10;
+/** How often the game is saved: a crash loses no more than this. */
+const SAVE_MS = 1000;
 /** Where the game is in the module's store. */
 export const GAME_KEY = 'game';
 
@@ -80,6 +82,8 @@ export class LongGameRun {
     this.game.ticksLeft = this.endsAt - this.ctx.world.tick;
     if (this.game.ticksLeft <= 0) this.endTurn();
     if (this.ctx.world.tick % SWEEP_EVERY === 0) this.sweep();
+    // The clock alone changes the game every tick, so it is saved every second (R38).
+    if (this.ctx.world.tick % this.ctx.world.ticksFor(SAVE_MS) === 0) this.ctx.store.set(GAME_KEY, this.game.save());
     this.publish();
   }
 

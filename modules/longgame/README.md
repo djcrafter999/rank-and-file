@@ -27,6 +27,13 @@ earliest of a tie. A turn with no offer plays a legal move picked by the world's
 seeded generator. The statues go to their squares at once, and the other
 side's clock starts in the same tick: there is no 1.5 seconds of play as on a match board (R14).
 
+## Saving (R38)
+
+The game is saved in the module's store under `game`, once a second: where it
+began, its moves, the ticks left, the offers and the backs. It is read at boot,
+so after a crash at most the last second is gone, and time while the server is
+down does not count. A saved game that does not read is logged, and a new one starts.
+
 ## Intents
 
 - `longgame:choose` `{ village }`: chooses a village, once.

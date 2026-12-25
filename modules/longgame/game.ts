@@ -7,6 +7,12 @@ export const SavedGameSchema = z.strictObject({
   start: z.string(),
   /** Every move so far, as `writeMove` writes them. */
   moves: z.array(z.string()),
+  /** Left of the running turn, in ticks of server running time. */
+  ticksLeft: z.number().int().min(0),
+  /** The turn's offers, in the order made; `by` is a character. */
+  offers: z.array(z.strictObject({ move: z.string(), by: z.string(), byName: z.string() })),
+  /** The number of the offer each character backs. */
+  backs: z.record(z.string(), z.number().int()),
 });
 export type SavedGame = z.output<typeof SavedGameSchema>;
 
@@ -55,18 +61,32 @@ export class LongGame {
 
   /** Reads a saved game. It throws if that is not one: a move that is not legal, say. */
   static read(rules: TurnRules, saved: unknown): LongGame {
-    const { start, moves } = SavedGameSchema.parse(saved);
+    const { start, moves, ticksLeft, offers, backs } = SavedGameSchema.parse(saved);
     const game = new LongGame(rules, start);
-    for (const text of moves) {
+    const legal = (text: string): chess.Move => {
       const move = chess.readMove(text);
       if (move === null || chess.refusal(game.position, move) !== null) throw new Error(`The move ${text} can't be played.`);
-      game.play(move);
+      return move;
+    };
+    for (const text of moves) game.play(legal(text));
+    // A turn made shorter since then is not waited out at its old length.
+    game.ticksLeft = Math.min(ticksLeft, rules.turnTicks);
+    for (const { move, by, byName } of offers) game.offers.push({ move: legal(move), by, byName });
+    for (const [character, number] of Object.entries(backs)) {
+      if (game.offers[number - 1] === undefined) throw new Error(`There is no offer ${number}.`);
+      game.backs.set(character, number);
     }
     return game;
   }
 
   save(): SavedGame {
-    return { start: this.start, moves: this.moves.map(chess.writeMove) };
+    return {
+      start: this.start,
+      moves: this.moves.map(chess.writeMove),
+      ticksLeft: this.ticksLeft,
+      offers: this.offers.map(({ move, by, byName }) => ({ move: chess.writeMove(move), by, byName })),
+      backs: Object.fromEntries(this.backs),
+    };
   }
 
   /** Offers a move and backs it (R7). Returns the reason if it is refused. */

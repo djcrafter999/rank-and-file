@@ -3,9 +3,8 @@ import { Blocker, Position, Sprite } from '@flagstone-engine/sim';
 import { scenario, type TestWorld } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import { at, boardGame, greenOf, LONG_GAME as ANCHOR, longGameStatues, run } from '../board/testing.ts';
-import { GAME_KEY } from './run.ts';
-import { START } from '../chess/rules.ts';
-import { tileAt, tileOf, wrongStatues } from './testing.ts';
+import { SMALL_START, START } from '../chess/rules.ts';
+import { restartOn, tileAt, tileOf, wrongStatues } from './testing.ts';
 
 const inside = (p: { x: number; y: number } | undefined) =>
   p !== undefined && p.x >= ANCHOR.x && p.x <= ANCHOR.x + 9 && p.y >= ANCHOR.y && p.y <= ANCHOR.y + 9;
@@ -27,16 +26,22 @@ scenario('R38: 32 statues stand on the starting squares at boot', async (t) => {
 
 scenario('R38: a saved game stands on the board again at boot, and one that does not read is replaced', async (t) => {
   const world = await boardGame(t);
-  world.storage.kvSet('longgame', GAME_KEY, { start: START, moves: ['e2e4', 'd7d5', 'e4d5'] });
-  world.restart();
+  restartOn(world, { moves: ['e2e4', 'd7d5', 'e4d5'] });
   await world.advance({ ticks: 1 });
   expect(longGame(world).position()).toBe('rnbqkbnr/ppp1pppp/8/3P4/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2');
   expect(longGameStatues(world)).toHaveLength(31);
   expect(wrongStatues(world)).toEqual([]);
 
-  for (const broken of [{ start: START, moves: ['e2e5'] }, { start: 'nonsense', moves: [] }, 'nonsense']) {
-    world.storage.kvSet('longgame', GAME_KEY, broken);
-    world.restart();
+  const offer = { move: 'e2e4', by: '1', byName: 'una' };
+  for (const broken of [
+    { moves: ['e2e5'] },
+    { start: 'nonsense' },
+    { start: SMALL_START },
+    { offers: [{ ...offer, move: 'e7e5' }] },
+    { offers: [offer], backs: { 1: 2 } },
+    { ticksLeft: -1 },
+  ]) {
+    restartOn(world, broken);
     await world.advance({ ticks: 1 });
     expect(longGame(world).position()).toBe(START);
     expect(wrongStatues(world)).toEqual([]);
