@@ -1,0 +1,100 @@
+{
+  "figure": "rank-and-file:umpire_marrow",
+  "speaker": "Old Marrow",
+  "animation": "marrow",
+  "lines": {
+    "gathering_call": [
+      "{board}. {minimum} a side. Standing on a square is free, more's the pity.",
+      "Come on, then. {minimum} each side and I'll open up. No charge. There ought to be."
+    ],
+    "countdown_start": [
+      "{seconds} seconds. I'd bill you for them if I could.",
+      "Gate shuts in {seconds} seconds. Used to be tuppence to come through it."
+    ],
+    "countdown_cancelled": [
+      "{side}'s gone off without paying. Nobody starts.",
+      "Not enough of {side}. That's my time wasted, and nobody costs that."
+    ],
+    "match_start": [
+      "Gate's shut. {side} first. Mind the paint, it was dear.",
+      "Right. {side} to move. Moves are free. Good ones cost you."
+    ],
+    "check": [
+      "That's check. Checks used to be a ha'penny.",
+      "Check on {side}. A king ought to carry change for this."
+    ],
+    "capture": [
+      "There goes a {piece}. I'll put it on {side}'s account.",
+      "One {piece}, second-hand. Bench is over there. Mind you wipe your feet."
+    ],
+    "promotion": [
+      "Pawn went over and came back a {piece}. That'll be a farthing, if anyone were paying.",
+      "A {piece} for the price of a pawn. {side} always did drive a bargain."
+    ],
+    "castling": [
+      "King and rook, both at once. That's two tolls by rights.",
+      "{side}'s king has moved behind the wall. Rent's due Friday."
+    ],
+    "dither": [
+      "Nothing from {side}? I'll move, then. My labour's extra. Mark {marks} of {limit}.",
+      "I moved it for you, {side}. That's a mark, and a mark's worse than a shilling."
+    ],
+    "forced_move": [
+      "One move, {side}. No choice, no haggling.",
+      "There's only the one, {side}. I'll not charge for picking it."
+    ],
+    "point_of_order": [
+      "{seconds} more seconds for {side}. On tick.",
+      "Point of order, is it? {seconds} seconds. Time's the one thing I give away."
+    ],
+    "early_play": [
+      "Sold.",
+      "That's most of {side} paid up. Done."
+    ],
+    "last_ten_seconds": [
+      "Ten seconds, {side}. Then I shut up shop.",
+      "Ten seconds left, and I don't give refunds."
+    ],
+    "white_flag": [
+      "{loser}'s handed it over. {winner} owes me for the flag.",
+      "{loser} can't afford to go on. {winner} takes the lot."
+    ],
+    "handshake": [
+      "Shook on it. A draw. So who's paying the toll? Nobody. As usual.",
+      "A draw, by handshake. Split the toll between you. Go on. I'll wait."
+    ],
+    "checkmate": [
+      "Mate. The toll's owed to {winner}. I've never seen a penny of it either.",
+      "That's mate, {loser}. {winner} owns the bridge till somebody else does."
+    ],
+    "stalemate": [
+      "Nothing to move and nothing owed. A draw.",
+      "Stalemate. All that work and not a penny in it for anyone."
+    ],
+    "automatic_draw": [
+      "{why} A draw. I'm not paid to watch it again.",
+      "{why} Call it a draw. Costs less."
+    ],
+    "dusk_rule": [
+      "Dark soon, and candles cost money. I've counted up. {result}",
+      "That's the day done. Turn out your pockets. {result}"
+    ],
+    "forfeit": [
+      "That's {loser}'s credit used up. {winner} wins.",
+      "Last mark, {loser}. Debt's called in. Goes to {winner}."
+    ],
+    "abandoned_side": [
+      "{loser}'s slipped off without settling. {winner} has it.",
+      "Nobody left of {loser}. They'll owe {winner} for that, and me."
+    ]
+  },
+  "draws": {
+    "repetition": "Same again, three times over. I'd charge rent on it.",
+    "fifty_moves": "Fifty each and nobody's spent a pawn.",
+    "material": "There's not enough left between you to buy a mate."
+  },
+  "dusk": {
+    "won": "{winner} has the fuller purse and takes it.",
+    "level": "Even, to the farthing. A draw."
+  }
+}

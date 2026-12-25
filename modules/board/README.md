@@ -148,7 +148,8 @@ Players are given as entity IDs. All are broadcast except `board:moveBacked`,
   the same signpost again puts it away.
 - The rules panel, from the Rules button on the turn panel or a click on the
   Umpire, has the voting
-  rules a page at a time, with the numbers of the board you are at.
+  rules a page at a time, with the numbers of the board you are at. On a small
+  board the first page is about Los Alamos chess (R36). `rules(page)` adds a page.
 - Click one of your side's pieces, then a green square, to offer. With
   nothing picked, clicking a square your own piece can reach offers that
   move. A pawn's move to the last rank first shows the pieces to choose

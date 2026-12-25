@@ -6,16 +6,20 @@ import { openProject } from '@flagstone-engine/server';
 import { Blocker, type MapInstance, Position, Sprite } from '@flagstone-engine/sim';
 import type { ScenarioContext, StartGameOptions, TestWorld } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
-import { readPosition, squareName } from '../chess/rules.ts';
+import { isOnBoard, readPosition, squareName } from '../chess/rules.ts';
 import { boardLayout } from './layout.ts';
 import { type BoardDef, Seat, UmpireSays } from './shared.ts';
-import { fillIn, type UmpireEvent, UmpireLinesSchema } from './umpire.ts';
+import { fillIn, type UmpireEvent, type UmpireLines, UmpireLinesSchema } from './umpire.ts';
 
 /** Helpers for the module's scenario tests. */
 
-const HOB = UmpireLinesSchema.parse(
-  JSON.parse(readFileSync(new URL('../../content/umpire_lines/lines_hob.json', import.meta.url), 'utf8')),
-);
+/** The Umpires, by their name in `content/umpire_lines`, and the boards they stand at. */
+export const UMPIRES = { hob: 'The Well Dispute', ottoline: 'The Hedge Dispute', pip: 'The Goose Dispute', marrow: 'The Bridge Toll' } as const;
+export type UmpireName = keyof typeof UMPIRES;
+
+/** An Umpire's line set, from content. */
+export const linesOf = (umpire: UmpireName): UmpireLines =>
+  UmpireLinesSchema.parse(JSON.parse(readFileSync(new URL(`../../content/umpire_lines/lines_${umpire}.json`, import.meta.url), 'utf8')));
 
 const game = fileURLToPath(new URL('../..', import.meta.url));
 export const GREEN = 'rank-and-file:midsummer_cross' as MapId;
@@ -126,11 +130,13 @@ export const ENDINGS = [
   'abandoned_side',
 ] as const satisfies readonly UmpireEvent[];
 
-/** Matches either of Hob's lines about something, with its blanks filled in. */
-export function hob(about: UmpireEvent, words: Readonly<Record<string, string | number>> = {}): unknown {
-  const lines = (HOB.lines[about] ?? []).map((line) => fillIn(line, { board: 'The Well Dispute', ...words }));
+/** Matches either of an Umpire's lines about something, with its blanks filled in. */
+export function lineOf(umpire: UmpireName, about: UmpireEvent, words: Readonly<Record<string, string | number>> = {}): unknown {
+  const lines = (linesOf(umpire).lines[about] ?? []).map((line) => fillIn(line, { board: UMPIRES[umpire], ...words }));
   return expect.stringMatching(new RegExp(`^(${lines.map((l) => l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})$`));
 }
+/** The same for Hob, at the Well Dispute. */
+export const hob = (about: UmpireEvent, words?: Readonly<Record<string, string | number>>): unknown => lineOf('hob', about, words);
 
 /** Offers a move as the only voter of the side and waits until its 1.5 seconds are over. */
 export async function playMove(world: TestWorld, bot: Bot, move: string, id = WELL): Promise<void> {
@@ -164,6 +170,7 @@ export function mismatches(world: TestWorld, id = WELL): string[] {
   const green = greenOf(world);
   const out: string[] = [];
   for (const [i, piece] of position.squares.entries()) {
+    if (!isOnBoard(position.variant, i)) continue;
     const square = squareName(i);
     const { x, y } = tileOf(square, id);
     const entity = board.pieceOn(id, square);

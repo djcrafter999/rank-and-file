@@ -5,6 +5,7 @@ import type { IntentResult } from '@flagstone-engine/sim';
 import type {} from '../board/client.ts';
 import { isRunning } from '../board/view.ts';
 import type {} from '../chess/client.ts';
+import { VARIANT_SIZE } from '../chess/rules.ts';
 import { rulesPage } from './rules.ts';
 import { CalledIt, CallIntent, crowdModule, HeckleIntent, honourFlag, Mine, PointOfOrder, PointOfOrderIntent, REFUSALS, SIDE_CHANNEL, Standing } from './shared.ts';
 import { HonoursPanel, honoursContent, tagsOf } from './honours-panel.ts';
@@ -93,6 +94,6 @@ export const crowd = defineClient(crowdModule, (ctx) => {
     { key: 'F1 to F8', does: 'Heckle' },
     { key: 'H', does: 'Your honours' },
   ]);
-  board.rules(rulesPage(ctx.config, heckles.map(([, h]) => h)));
+  board.rules((def) => rulesPage(ctx.config, heckles.map(([, h]) => h), VARIANT_SIZE[def.variant]));
   return {};
 });

@@ -9,9 +9,24 @@ export interface RulesPage {
 
 const seconds = (ms: number): string => `${ms / 1000} seconds`;
 
+/** What is different on a small board (R36). It comes first there. */
+const SMALL_BOARD: RulesPage = {
+  title: 'The small board',
+  lines: [
+    {
+      rules: ['R36'],
+      text: 'This board has 6 by 6 squares, and the game on it is called Los Alamos chess. Behind the pawns stand a rook, a knight, the queen, the king, a knight and a rook.',
+    },
+    { rules: ['R36'], text: 'There are no bishops. Pawns step one square and never two, so nobody takes en passant, and nobody castles.' },
+    { rules: ['R36'], text: 'A pawn that gets across becomes a queen, a rook or a knight.' },
+  ],
+};
+
 /** The voting rules in the Umpire's voice, with the numbers of the board they stand at. */
-export function rulesPages(def: Pick<BoardDef, 'clockMs' | 'duskMoves' | 'minimum'>, config: BoardConfig): RulesPage[] {
+export function rulesPages(def: Pick<BoardDef, 'clockMs' | 'duskMoves' | 'minimum' | 'variant'>, config: BoardConfig): RulesPage[] {
+  const small = def.variant === 'los_alamos';
   return [
+    ...(small ? [SMALL_BOARD] : []),
     {
       title: 'Taking a piece',
       lines: [
@@ -99,7 +114,7 @@ export function rulesPages(def: Pick<BoardDef, 'clockMs' | 'duskMoves' | 'minimu
       lines: [
         {
           rules: ['R22'],
-          text: `After ${def.duskMoves} moves each it is dusk, and I count what is left: queen 9, rook 5, bishop 3, knight 3, pawn 1. The higher count wins on points, and equal counts are a draw.`,
+          text: `After ${def.duskMoves} moves each it is dusk, and I count what is left: queen 9, rook 5, ${small ? '' : 'bishop 3, '}knight 3, pawn 1. The higher count wins on points, and equal counts are a draw.`,
         },
       ],
     },

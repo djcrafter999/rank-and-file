@@ -1,10 +1,10 @@
 import type { RulesPage } from '../board/rules-panel.ts';
-import type { CrowdConfig, Heckle } from './shared.ts';
+import { type CrowdConfig, type Heckle, heckleText } from './shared.ts';
 
 const seconds = (ms: number): string => `${ms / 1000} seconds`;
 
-/** The crowd's page of the rules panel, in the Umpire's voice. */
-export function rulesPage(config: CrowdConfig, heckles: readonly Heckle[]): RulesPage {
+/** The crowd's page of the rules panel, in the Umpire's voice, for a board of `size` squares a side. */
+export function rulesPage(config: CrowdConfig, heckles: readonly Heckle[], size: number): RulesPage {
   return {
     title: 'Speaking up',
     lines: [
@@ -19,7 +19,7 @@ export function rulesPage(config: CrowdConfig, heckles: readonly Heckle[]): Rule
       },
       {
         rules: ['R31'],
-        text: `Anyone here may heckle, once every ${seconds(config.heckleGapMs)}: ${heckles.map((h) => `${h.key} ${h.text}`).join('  ')}`,
+        text: `Anyone here may heckle, once every ${seconds(config.heckleGapMs)}: ${heckles.map((h) => `${h.key} ${heckleText(h, size)}`).join('  ')}`,
       },
       {
         rules: ['R34'],

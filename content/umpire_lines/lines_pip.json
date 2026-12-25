@@ -1,0 +1,100 @@
+{
+  "figure": "rank-and-file:umpire_pip",
+  "speaker": "Pip Tansy",
+  "animation": "pip",
+  "lines": {
+    "gathering_call": [
+      "Hello! {board}! We need {minimum} each side. That's {minimum} and {minimum}. I've checked.",
+      "Anyone for a game? {minimum} a side will do it! It's only a little board."
+    ],
+    "countdown_start": [
+      "{seconds} seconds! No, wait. Yes. {seconds}. Go!",
+      "Right, {seconds} seconds, starting now! I mean now!"
+    ],
+    "countdown_cancelled": [
+      "Oh. {side} has gone. I'd got ever so far with the counting, too.",
+      "Stop, stop! There aren't enough of {side}. As you were!"
+    ],
+    "match_start": [
+      "Rope! Gates! We're off! {side} goes first. I'm nearly sure.",
+      "It's started! {side} to move, and the glass is quick, so do hurry!"
+    ],
+    "check": [
+      "Check! That's check, isn't it? Yes! Check on {side}!",
+      "Ooh, {side}, your king! Look at your king!"
+    ],
+    "capture": [
+      "Got the {piece}! Sorry, {side}. Bench is that way. No, that way.",
+      "One {piece} off! So that leaves... I'll count in a minute."
+    ],
+    "promotion": [
+      "The pawn got all the way across! It's a {piece}! Can they do that? They can!",
+      "New {piece}! Everybody clap! {side} did that!"
+    ],
+    "castling": [
+      "They swapped! The king and the rook! I've only read about that one!",
+      "{side}'s king just hopped over. I'll look it up, but I think it's fine."
+    ],
+    "dither": [
+      "Time's up and nobody said anything, {side}! I had to pick. That's mark {marks}. Of {limit}.",
+      "Um. No offers, {side}? I've moved one. I'm sorry. It's a mark, too."
+    ],
+    "forced_move": [
+      "There's just the one move, {side}! I counted twice!",
+      "Only one thing you can do, {side}, so I'll do it for you, shall I?"
+    ],
+    "point_of_order": [
+      "Point of order! That's {seconds} more seconds! I'll turn the glass back a bit.",
+      "Hang on, hang on! {side} wants {seconds} seconds more!"
+    ],
+    "early_play": [
+      "That's more than half! I think. Yes! Off it goes!",
+      "Everyone likes that one, {side}! Playing it!"
+    ],
+    "last_ten_seconds": [
+      "Ten! Nine! Oh, you can count the rest yourselves!",
+      "Only ten seconds, {side}! Quick, quick, quick!"
+    ],
+    "white_flag": [
+      "{loser} gives up! So {winner} wins! Is that the right way round? It is!",
+      "White flag! That's {loser}'s! Well played, {winner}!"
+    ],
+    "handshake": [
+      "Aw, they shook hands! It's a draw! That's my favourite sort.",
+      "It's a draw, everyone's friends, and the goose is no wiser!"
+    ],
+    "checkmate": [
+      "Mate! Checkmate! {winner} wins! I got to the end without miscounting!",
+      "That's it, {loser}'s king is stuck! {winner} gets the goose! Not really. It bites."
+    ],
+    "stalemate": [
+      "Nobody can go! What happens when nobody can go? A draw! It's a draw!",
+      "Stuck! Not check, just stuck! That's stalemate, and that's a draw!"
+    ],
+    "automatic_draw": [
+      "{why} So that's a draw! It's in the book!",
+      "{why} I looked it up, and it's a draw. Honestly!"
+    ],
+    "dusk_rule": [
+      "It's getting dark, so hold still, I'm adding up! {result}",
+      "So many moves! Time to count! Four, five... don't talk to me! {result}"
+    ],
+    "forfeit": [
+      "Oh no, {loser}, that was your last mark! {winner} wins! I didn't want to do it!",
+      "Too many marks, {loser}! It has to go to {winner}. Sorry! Sorry."
+    ],
+    "abandoned_side": [
+      "Where did {loser} go? Hello? Then I suppose {winner} wins!",
+      "{loser}'s all gone home! {winner}, you win! You can stop hiding!"
+    ]
+  },
+  "draws": {
+    "repetition": "We've had this one before! And before that! That's three!",
+    "fifty_moves": "That's fifty each and nothing's been taken! I kept a tally!",
+    "material": "There aren't enough pieces left to mate anybody!"
+  },
+  "dusk": {
+    "won": "{winner} has more! I did it on my fingers and everything!",
+    "level": "It's the same! Both sides! So nobody wins!"
+  }
+}

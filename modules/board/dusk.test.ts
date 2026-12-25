@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 import * as chess from '../chess/rules.ts';
 import { hudContent } from './hud.ts';
 import { BoardState } from './shared.ts';
-import { boardGame, ENDINGS, GOOSE, hob, playMove, said, seated, WELL } from './testing.ts';
+import { boardGame, ENDINGS, GOOSE, hob, lineOf, playMove, said, seated, WELL } from './testing.ts';
 import { boardView } from './view.ts';
 
 /**
@@ -70,11 +70,11 @@ scenario(
 );
 
 scenario('R22, R36: on a small board dusk is after 40 moves each', async (t) => {
-  const world = await boardGame(t, { boards: { [GOOSE]: { umpire: 'rank-and-file:umpire_hob' } } });
+  const world = await boardGame(t);
   const { ann, cal } = await seated(world, { ann: 'd1', cal: 'd6' }, '3k2/ppp3/6/6/PPP3/R2K2 w', GOOSE);
   expect(await shuffleToTheEnd(world, ann, cal, GOOSE)).toBe(80);
   expect(endOf(ann)).toEqual({ board: GOOSE, winner: 'chalk', how: 'dusk', players: expect.any(Array) });
-  expect(said(cal, 'dusk_rule')).toEqual([hob('dusk_rule', { board: 'The Goose Dispute', result: 'Chalk wins on points.' })]);
+  expect(said(cal, 'dusk_rule')).toEqual([lineOf('pip', 'dusk_rule', { result: 'Chalk has more! I did it on my fingers and everything!' })]);
 }, 60_000);
 
 scenario("R22: the count is the board's own, and the panel says so from 10 moves before", async (t) => {

@@ -1,0 +1,100 @@
+{
+  "figure": "rank-and-file:umpire_ottoline",
+  "speaker": "Dame Ottoline Farthing",
+  "animation": "ottoline",
+  "lines": {
+    "gathering_call": [
+      "{board} is convened. I require {minimum} a side before I shall say another word.",
+      "Be upstanding, and be on a square. {minimum} for each side is a quorum."
+    ],
+    "countdown_start": [
+      "The session opens in {seconds} seconds. Kindly be the piece you are standing on.",
+      "{seconds} seconds' notice is hereby given, as it was in my grandmother's day."
+    ],
+    "countdown_cancelled": [
+      "{side} is no longer quorate. The session is adjourned.",
+      "Let the record show that {side} walked out before it began."
+    ],
+    "match_start": [
+      "{board} is in session. {side} has the floor.",
+      "The rope is raised and the matter is before us. {side} will open."
+    ],
+    "check": [
+      "The king of {side} is in check. The house will address this before any other business.",
+      "Check. There is ample precedent for moving, {side}."
+    ],
+    "capture": [
+      "The {piece} is struck from the record. It may continue to object from the bench.",
+      "{side} yields a {piece}. The bench will receive it with dignity."
+    ],
+    "promotion": [
+      "The pawn is elevated to {piece}. The ceremony is waived, with regret.",
+      "By long custom, a pawn that has come so far is a {piece}. So ordered."
+    ],
+    "castling": [
+      "The king exercises his ancient right to stand behind a rook. Granted.",
+      "{side} has castled. The form was correct, which makes a change."
+    ],
+    "dither": [
+      "There is precedent for dithering. None of it is flattering. Mark {marks} of {limit}, {side}.",
+      "No motion was tabled, so I have moved on {side}'s behalf. A mark is entered."
+    ],
+    "forced_move": [
+      "Only one move is in order, {side}. I shall not call for a debate.",
+      "The rules leave {side} a single course. It is adopted without a vote."
+    ],
+    "point_of_order": [
+      "The point of order is well taken. {side} has {seconds} further seconds.",
+      "I shall allow it. {seconds} seconds more, {side}, and to the point."
+    ],
+    "early_play": [
+      "The motion is carried.",
+      "A majority of {side} is of one mind. I shall want that in writing. Carried."
+    ],
+    "last_ten_seconds": [
+      "Ten seconds remain, {side}. The chair is looking at you.",
+      "I shall put the question in ten seconds."
+    ],
+    "white_flag": [
+      "{loser} withdraws from the case. Judgment is entered for {winner}.",
+      "A white flag is a perfectly proper document. {winner} wins."
+    ],
+    "handshake": [
+      "The parties have settled. A draw, and the hedge stays where it is.",
+      "Hands have been shaken before a witness. The matter is drawn."
+    ],
+    "checkmate": [
+      "Checkmate. The court finds for {winner}, and the hedge has no further questions.",
+      "The king of {loser} has no reply. Judgment to {winner}."
+    ],
+    "stalemate": [
+      "Stalemate. There is no motion that anyone may lawfully make. A draw.",
+      "Nobody is attacked and nobody may move. I have sat on committees like it. A draw."
+    ],
+    "automatic_draw": [
+      "{why} The rules are plain: a draw.",
+      "{why} I declare the matter drawn, and ask that nobody appeal."
+    ],
+    "dusk_rule": [
+      "The light has failed and the court will now count. {result}",
+      "It is dusk, and I do not sit by candlelight. {result}"
+    ],
+    "forfeit": [
+      "{loser} has declined to express a view for the last time. Forfeit, to {winner}.",
+      "The last mark is the last mark. {winner} has it, {loser} having nothing to say."
+    ],
+    "abandoned_side": [
+      "No one appears for {loser}. {winner} wins in their absence.",
+      "{loser} has left without being excused. Judgment for {winner}."
+    ]
+  },
+  "draws": {
+    "repetition": "This position has now been laid before me three times.",
+    "fifty_moves": "Fifty moves a side have passed with no capture and no pawn stirred.",
+    "material": "Neither side retains the pieces to compel a mate."
+  },
+  "dusk": {
+    "won": "The higher sum is {winner}'s. {loser} may inspect my figures.",
+    "level": "The sums are equal, and so the matter is drawn."
+  }
+}
