@@ -169,11 +169,19 @@ pieces each and the Long Game's 32 statues, so under 170 entities
 besides players. Per tick the modules do a countdown per board and
 nothing else; legal-move lists are computed once per position (a few
 hundred moves at most) and when an offer arrives. The busiest network
-moment is 100 players in view of one another around one board. That is
-**unconfirmed**: the engine's 100 players were spread over a field, with
-a 99th-percentile tick of 26 to 44 ms, most of it with 1,000 NPCs that
-this game does not have. Budget: 100 players, 99th-percentile tick under
-25 ms. M7 measures the full green.
+moment is 100 players in view of one another around one board. Budget:
+100 players, 99th-percentile tick under 25 ms, memory under 400 MB.
+
+Measured in M7 on engine 1.3.0, 2026-12-25, on a 4-core cloud machine.
+100 players: 32 on each big board, 12 on each small one and 12 watching,
+who heckle, walk and vote in the Long Game.
+
+| | Median tick | 99th percentile | Longest | Memory |
+|---|---|---|---|---|
+| `tests/load.test.ts`: ten simulated minutes, bots in the same process | 2.3 ms | 7.3 ms | 25.3 ms | 63 MB in use, bots included |
+| A server process of its own, 100 real connections, one minute | 2.0 ms | 10.1 ms | 16.9 ms | 237 MB for the process |
+
+Nobody was dropped, and every board matched its position at the end.
 
 Measured in M3 (`tests/full-board.test.ts`, engine 1.3.0, 2026-12-25): 32
 seated players and 8 in the stands play a 45-move game, with everyone
