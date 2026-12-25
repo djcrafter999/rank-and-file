@@ -75,7 +75,7 @@ export function sightHint(board: Place, eye: Point, sight: Sight, walks: boolean
     ['left', -2],
   ] as const) {
     if (clear({ x: board.anchor.x + x + 0.5, y: board.anchor.y + row + 0.5 }))
-      return `You can't see the whole board from here. Walk to the middle of the stands on its ${side}.`;
+      return `You can't see the whole board from here. Walk to the front row of the stands on its ${side}, halfway along.`;
   }
   return 'This window is too small for the whole board. Make it bigger, or zoom the page out.';
 }
