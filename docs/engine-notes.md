@@ -1,0 +1,220 @@
+# Rank & File: engine notes
+
+- **Targets:** Flagstone v1.3.0, every engine package pinned to exactly
+  1.3.0. Written on v1.2.2, checked against v1.3.0 on 2026-12-25
+- **Packet made:** 2026-12-22, Game Studio round 2026-12-v1.2.2-r7
+
+## What v1.3.0 changed for this game
+
+This packet was written on v1.2.2 and checked on 2026-12-25 against
+v1.3.0 (released 2026-12-24): its release notes, source and open issues.
+Nothing was run.
+
+- **No engine module's code changed,** so the module facts here hold.
+  The open engine issues named below are still open.
+- **Saving got cheaper, which changes nothing here.** A save now writes
+  only what changed. The green saves no tiles or entities, and the Long
+  Game and the board records are in module stores, which still write at
+  once.
+- **Long walks no longer stop for good** at the first person in the way,
+  a v1.2.2 bug that a crowded green would have met, and a bot's walk no
+  longer reports "stopped" while it waits for someone. Start on v1.3.0
+  or later.
+
+## Engine changes since the packet
+
+None: the packet was checked against v1.3.0, and the game starts on v1.3.0,
+the newest release on 2026-12-25. The kickoff read the installed 1.3.0
+source again for what the plan leans on. Nothing below was run; M1's
+proving issue does that.
+
+- **Several transfers in one tick run in the order they were asked for,**
+  after that tick's intents and systems (`World.step` in `sim`). Each one
+  looks for a free tile only when its turn comes, so asking for the taken
+  piece first and the mover second should put the mover exactly on the
+  square. The call is `MapInstance.requestTransfer`.
+- **A module can colour an entity's name tag** (`labelColor` in
+  `ClientContext.decorate`). It is not a sprite tint or a second line, so
+  that gap stays open, but it can help tell Chalk from Soot.
+- **`ChatClientApi.submit('/side ...')` sends to the side channel,** so the
+  game's own one-line input for key Y can use it. Opening the chat window's
+  input on a channel is still missing.
+- **A map saves run-time tile changes only with `persistence.tiles` on,**
+  which is off by default. Leave it off, so gates are open after a restart
+  (R37).
+
+## Modules
+
+| Module | On? | Config that matters (in words) | Why |
+|--------|-----|--------------------------------|-----|
+| chat | Yes (M1) | Local range 14 so speech crosses a big board from the stands; global and whisper on; longest line 200; flood limit default (5 lines in 5 seconds). The `crowd` module adds the `side` channel in M3. | The argument is the game (R30, R31) |
+| flags | Yes (M3) | Default limit of 1,000 flags a character; the game uses 18. | Honours and the village (R35, R39) |
+| particles | Yes (M6) | Default cap of 2,000 particles a frame. | Offer glow, capture, check, promotion, mate |
+| audio | Yes (M6) | Music volume 0.4; map music `rank-and-file:green_afternoon`; 16 voices. A map has one music track, so the game's browser code starts `rank-and-file:birdsong` as a named loop. | Knock, tick, bell and the rest |
+| stats, inventory, combat, npc, quests, shops, dialogue, skills, trade, parties, guilds, pvp, instances, building, lighting, weather | No | | Pieces do not fight, carry, level, trade or build; sides belong to a match, not a party or guild; the green is one shared map in daylight |
+
+List the four modules one by one in the game config. Do not start from
+kit-rpg: the game uses one of its 16 modules.
+
+Project settings: tile size 32, tick rate 20, diagonal walking off,
+walking time 200 ms a tile, view radius 16 (from any stands tile the
+whole board and both benches are in view), start map
+`rank-and-file:midsummer_cross`, start position (56,72), linger time
+the default 10 s, 5 characters an account.
+
+## Game-local modules
+
+| Id | What it does | Depends on | Milestone |
+|----|--------------|------------|-----------|
+| `chess` | Rules library for the standard and Los Alamos variants: legal moves, applying a move, check, mate, stalemate, automatic draws, material count, positions as one line of text. Shared by server and browser. Content type `pieces`. | none | M1 (standard core), M2 (castling, en passant, promotion, draws), M4 (Los Alamos) |
+| `board` | Content types `boards` and `umpire_lines`; placed types `board_anchor`, `board_signpost`, `board_noticeboard`; phases, seating, statues, the rope and gates, the walking guard, offers, backs, the clock, playing moves, the bench, stepping in, leaving, switches, match end, records; the overlay, HUD, roster, rules, welcome and record panels; Umpire figures and lines; the `board:*` commands | chess, chat, flags (from M4, for the welcome flag) | M1, growing to M4 |
+| `crowd` | The `side` channel, heckles (content type `heckles`), points of order, calling, the caller's ribbon, honours, titles, the honours panel | board, chat, flags | M3 |
+| `longgame` | The persistent board, villages, lecterns, the Tally Stone, the chronicle, the `longgame:*` commands | chess, board (overlay drawing), chat, flags | M5 |
+
+## Hooks and scripts
+
+- **No formula hooks.** Stats and combat are off.
+- **Guard.** `board` registers one guard. It receives the map
+  instance, the entity and the intent's name, which is all it needs:
+  it refuses the core walking intents when the entity is seated and
+  stands inside a rope (R4). It never needs the target tile, so the
+  "guards see only the name" limit does not bite.
+- **Entity transfers.** Every move of a piece, every trip to the bench
+  or the stands and every step-in uses the engine's public transfer
+  call. A transfer to a taken tile lands on the nearest free tile, so
+  the play step empties the destination square first (R14) and M1
+  begins with a test that proves the order within one tick.
+- **Run-time tile changes.** The four gate tiles of a board are set to
+  rope when a match starts and cleared when it ends. The map does not
+  save tile changes, so after a restart every gate is open, which
+  matches R37. A walker caught on a closing gate is moved to the
+  nearest free tile by the engine, then by R5 if that is inside.
+- **Spawned entities.** Statues and Umpire figures are plain entities
+  with a sprite and a name, marked as not saved with the map. An entity
+  blocks a tile only if it has the core blocker component, so statues
+  and figures get one. The
+  module makes them again at boot (figures) or per match (statues).
+- **Tile-click mode and keys.** The browser part of `board` handles
+  tile clicks inside a board's squares (select, offer, call) and
+  returns "not handled" elsewhere so click-to-move still works off the
+  board. Keys: 1 to 9, P, B, Y, R, H and F1 to F8 through the key
+  bindings registry.
+- **The offer glow.** A steady particle effect needs an entity to sit
+  on; events only start bursts. The module puts an unseen marker entity,
+  with no blocker, on each offered square and removes it when the turn
+  ends.
+- **Effect layers.** One `world` layer per client draws the overlay
+  (badges, lit squares, arrows, numbers, last move, check, ribbon,
+  call marks) from board state sent to every player in the enclosure.
+  One `screen` layer or HUD widget draws the clock and offer list.
+- **Events the modules raise** (broadcast, so particles and sounds can
+  cue on them): match started, offer made, back moved, move played
+  (with from, to, piece, taken, check), dither, point of order, call
+  made right, promotion, match ended, Long Game move played.
+- **Owner-only state.** Who backed which offer is sent only to the
+  backer's side; a player's own call is sent only to that player.
+- **Random numbers.** The Umpire's dither move, line variants and the
+  Long Game's no-offer move use the world's seeded generator, so
+  scenario tests are exact.
+- **Time.** All clocks count ticks: 30 s is 600 ticks, the Long Game's
+  30 minutes is 36,000 ticks of server running time. Nothing reads the
+  wall clock.
+- **Saved data.** Characters save their flags through the flags
+  module. Board records and the whole Long Game live in the modules'
+  key-value stores, which the engine writes at once, not with the 10
+  second character save. After a crash a character's honours can be
+  up to 10 seconds behind a board record; that is accepted.
+- **Admin commands the game relies on:** the engine's `chat:mute`,
+  `flags:show` and `flags:set`, and the game's own `board:*` and
+  `longgame:*` commands in content.md.
+
+## Performance budget
+
+The engine is measured at 100 players and 1,000 wandering NPCs on 2
+cores. This game has no NPCs that think: at most 4 match boards with 32
+pieces each and the Long Game's 32 statues, so under 170 entities
+besides players. Per tick the modules do a countdown per board and
+nothing else; legal-move lists are computed once per position (a few
+hundred moves at most) and when an offer arrives. The busiest network
+moment is 100 players in view of one another around one board. That is
+**unconfirmed**: the engine's 100 players were spread over a field, with
+a 99th-percentile tick of 26 to 44 ms, most of it with 1,000 NPCs that
+this game does not have. Budget: 100 players, 99th-percentile tick under
+25 ms. M3 measures 32 seated players and M7 the full green.
+
+## Engine gaps
+
+None block the game. Each has a small stand-in inside the game; none is
+a patch to the engine. Engine bugs and missing features go to the
+flagstone-engine project as a message, with the plugin's
+engine-bug-report skill, never as an issue or comment on its repository.
+
+### Transfers and tile changes are not in the module guide
+
+- **Needed for:** the whole game (R3, R4, R14), M1.
+- **Stand-in in the game:** none needed. Use the public calls as the API
+  report lists them, and keep M1's proving test so an engine change is
+  caught.
+- **Engine's answer:** both calls work and only the guide is missing
+  (2026-12-24, on v1.2.2; open issue 17). Several transfers in one tick
+  are unconfirmed: not asked yet.
+- **Message draft:** only if M1's proving test finds a problem: what the
+  test did, and that Rank & File moves every piece with a transfer and
+  opens gates with tile changes, so a guide section on ordering several
+  transfers in one tick would help.
+
+### A module can't open the chat input on its own channel
+
+- **Needed for:** the side channel (R30), M3.
+- **What works (read in the v1.3.0 source):** the chat module's browser
+  part lets a module add a tab for its channel with a slash word. So the
+  game gets a Side tab, and `/side` lines from any tab.
+- **Stand-in in the game:** key Y opens a one-line input of `crowd`'s
+  own in the turn HUD, which sends its text to the side channel.
+- **Engine's answer:** unconfirmed: not asked yet. Open issue 37 asks
+  for a way to choose the open tab, which would cover most of it.
+- **Message draft:** "chat: let a module open the chat input on one of
+  its channels". A game with its own channel (a side in a match) needs a
+  key that starts typing to that channel. A module can add a tab and a
+  slash word, but can't choose the open tab or focus the input. Related
+  to issue 37.
+
+### No per-entity tint and no second line on a name tag
+
+- **Needed for:** telling Chalk from Soot and showing the piece and
+  title on a player (M1, M3).
+- **Stand-in in the game:** the overlay draws a badge above every piece
+  and the ribbon beside it; titles show in the roster panel.
+- **Engine's answer:** still missing on v1.3.0; open issues 15 and 31.
+- **Message draft:** none; the issues cover both. When either lands,
+  note it here and drop the matching overlay work.
+
+### Captures cannot press panel buttons
+
+- **Needed for:** M7's capture set.
+- **Stand-in in the game:** every action of a turn is a tile click or a
+  key, never a panel button, so `flagstone capture` can play a whole
+  match. The switches, Leave match and the village choice are panel
+  buttons and are covered by scenario tests instead.
+- **Engine's answer:** missing, confirmed 2026-12-24; open issue 10.
+- **Message draft:** none; the issue covers it.
+
+### No spectator camera
+
+- **Needed for:** watching a match (pillar 4).
+- **Stand-in in the game:** stands are 2 to 4 tiles from the rope and
+  the view radius is 16, so a spectator sees the whole board. Nothing
+  more is needed.
+- **Engine's answer:** not asked, and not needed.
+- **Message draft:** none.
+
+## Known engine problems
+
+The kickoff started on engine 1.3.0. Read this list before an engine
+upgrade, and check each entry against the new version. An entry gives the
+problem, the stand-in and where it is in the code, when to remove it, and
+its issue here (label `engine`).
+
+None known yet. On 2026-12-25 the engine's CHANGELOG listed no fix newer
+than 1.3.0. The stand-ins planned for missing features are under "Engine
+gaps"; each gets its issue here when it goes into the code.
