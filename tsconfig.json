@@ -12,6 +12,6 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "include": ["flagstone.config.ts", "scripts", "map-scripts", "tests", "modules", "captures"],
+  "include": ["flagstone.config.ts", "scripts", "map-scripts", "tests", "modules", "captures", "tools"],
   "exclude": ["node_modules", "data"]
 }
