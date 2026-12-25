@@ -244,15 +244,15 @@ backups; accessibility; the launch checklist.
 
 **Done when.**
 
-- [ ] The load test holds 100 bots (four full boards and spectators)
+- [x] The load test holds 100 bots (four full boards and spectators)
   for 10 simulated minutes with the 99th-percentile tick under 25 ms.
-- [ ] A bot started as a brand-new character is seated in a match
+- [x] A bot started as a brand-new character is seated in a match
   within 3 simulated minutes using only what the welcome panel says.
-- [ ] `board:unseat` turns a named player's piece into a statue and is
+- [x] `board:unseat` turns a named player's piece into a statue and is
   refused for a plain player.
-- [ ] The capture set (a turn, a capture, a promotion, a checkmate, the
+- [x] The capture set (a turn, a capture, a promotion, a checkmate, the
   Long Game) builds without a failed check.
-- [ ] Every open question in design.md is answered or moved to an
+- [x] Every open question in design.md is answered or moved to an
   issue, and design.md matches the game.
 
 **Playtest.** A full evening with as many people as can be found: at

@@ -11,7 +11,7 @@ import { defineGame } from '@flagstone-engine/schema';
 export default defineGame({
   id: 'rank-and-file',
   name: 'Rank & File',
-  version: '0.1.0',
+  version: '1.0.0',
   tileSize: 32,
   tickRate: 20,
   // From any stands tile the whole board and both benches are in view.

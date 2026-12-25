@@ -198,6 +198,7 @@ which the board fills in; `modules/board/README.md` lists them. The gathering ca
 | Id | Opened by | Shows | Milestone |
 |----|-----------|-------|-----------|
 | `rank-and-file:panel_welcome` | Noticeboard; first login | How to play in three sentences, the keys, what each board is doing and who waits there, the way to it and a button to walk there | M4 |
+| heckle wheel | G, or its button on the turn HUD | The eight heckles round a middle, each with its number (R31) | M7 |
 | `rank-and-file:panel_rules` | Any Umpire, or the Rules button on the turn HUD | The voting rules (R6 to R14, R23 to R27, R32, R33) in plain words, a small-board page (R36) | M2 |
 | `rank-and-file:panel_roster` | R | Both sides: player, piece, title, ribbon, dither marks, the two switches, Leave match | M2 (switches), M3 (titles) |
 | `rank-and-file:panel_honours` | H | The player's honours and title | M3 |

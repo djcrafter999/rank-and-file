@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rank &amp; File: Fair day</title>
+<style>
+:root { --ink: #2a2620; --soft: #6a6152; --paper: #f7f1e1; --card: #fffaf0; --line: #dccfb0; --chalk: #5b8fbb; --soot: #b5532d; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 Georgia, 'Times New Roman', serif; }
+main { max-width: 1000px; margin: 0 auto; padding: 56px 20px 80px; }
+h1 { font-size: 44px; line-height: 1.1; margin: 0 0 12px; }
+h2 { font-size: 27px; margin: 60px 0 8px; }
+p { max-width: 680px; margin: 8px 0; }
+.lead { font-size: 20px; }
+.soft { color: var(--soft); }
+.rope { height: 8px; margin: 28px 0; background: repeating-linear-gradient(90deg, #c8372d 0 14px, #fff 14px 28px); border-radius: 4px; }
+figure { margin: 20px 0 0; }
+img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 6px; image-rendering: pixelated; }
+figcaption { color: var(--soft); font-size: 15px; margin-top: 6px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 20px; }
+table { border-collapse: collapse; width: 100%; margin-top: 14px; background: var(--card); }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border: 1px solid var(--line); }
+th { font-size: 15px; }
+li { margin: 5px 0; max-width: 680px; }
+a { color: #2f6690; }
+audio { width: 100%; height: 34px; }
+.sounds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 14px; margin-top: 14px; }
+.sounds div { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; font-size: 15px; }
+.sounds b { display: block; }
+</style>
+</head>
+<body>
+<main>
+<h1>Fair day</h1>
+<p class="lead">The game is built and ready to release as version 1.0.0. It holds 100 players with room to spare, a stranger finds a match in under three minutes, and a backup brings everything back. Nothing has been released or put on a server.</p>
+<p class="soft">Milestone 7 of 7, 25 December 2026, on Flagstone 1.3.0.</p>
+<div class="rope"></div>
+
+<h2>The game in five pictures</h2>
+<p>These are in the README too. Each is played in a real browser with tile clicks and keys.</p>
+<div class="two">
+<figure><img src="../../captures/turn.gif" alt="Two offers, words, a heckle, and the move"><figcaption><b>A full turn, with an argument</b></figcaption></figure>
+<figure><img src="../../captures/bench.gif" alt="A pawn is taken and its player goes to the bench"><figcaption><b>A capture,</b> and the walk to the bench</figcaption></figure>
+<figure><img src="../../captures/promotion.gif" alt="A pawn becomes a queen"><figcaption><b>A promotion</b></figcaption></figure>
+<figure><img src="../../captures/checkmate.gif" alt="Checkmate with confetti"><figcaption><b>A checkmate,</b> with confetti</figcaption></figure>
+<figure><img src="../../captures/long-game.gif" alt="A move on the stone board"><figcaption><b>A move of the Long Game</b></figcaption></figure>
+</div>
+
+<h2>A stranger finds a match</h2>
+<p>The welcome panel now lists the boards in the order to try them. It says who is waiting, gives the way there in steps, and has a button that walks you over. A new character who did only what the panel says was in a match within 3 simulated minutes and had backed a move within 4.</p>
+<figure><img src="welcome.png" alt="The welcome panel with four boards and the keys"><figcaption>It fits without scrolling here at 1280 by 720, and in a window of 960 by 540</figcaption></figure>
+
+<h2>No colour needed, and no function keys</h2>
+<div class="two">
+<figure><img src="sides-and-offers-grey.png" alt="A turn in grey, with C for Chalk and the leading offer marked"><figcaption><b>In grey.</b> C or S names the side, and the offer in front says &ldquo;leads&rdquo;, with a ring round its number on the board.</figcaption></figure>
+<figure><img src="wheel-heckle.png" alt="A heckle from the wheel"><figcaption><b>The heckle wheel.</b> G opens it, and 1 to 8 calls one out.</figcaption></figure>
+</div>
+
+<h2>What was measured</h2>
+<table>
+<tr><th>Question</th><th>Answer</th></tr>
+<tr><td>Does it hold 100 players?</td><td>Yes. With four full boards and spectators for 10 simulated minutes, 99 of 100 server steps took under 7.3 ms. The goal was 25. With 100 real connections for one minute it was 10.1 ms, and nobody was dropped.</td></tr>
+<tr><td>Is 30 seconds a turn right?</td><td>Yes, for bots that play like casual players. The middle turn takes about 11 seconds with 2, 8 or 16 a side.</td></tr>
+<tr><td>How long is a match?</td><td>About 24 to 28 minutes on the big boards with dusk after 60 moves each, and 15 to 17 on the small ones. With dusk after 50 the big boards take 18 to 21, inside the 15 to 25 the design wants. <b>That change waits for Jacob</b> (pull request 144).</td></tr>
+<tr><td>What if a line drops or the server stops at a bad moment?</td><td>Five drills cover it. One found a real fault: a stop between two writes could count a finished Long Game twice. It is fixed.</td></tr>
+<tr><td>Does a backup bring everything back?</td><td>Yes. In a real run from the deploy files, the server was killed and restored. The board record, all four players&rsquo; honours and the Long Game came back as they were.</td></tr>
+</table>
+
+<h2>For whoever runs it</h2>
+<ul>
+<li><code>board:unseat</code> takes a spoiler out of one match. Their piece becomes a statue, and they get no seat in it again.</li>
+<li>The deploy files make a backup every day and keep 14.</li>
+<li>Two short guides: <a href="../../operations.md">running the game</a> and <a href="../../moderation.md">moderation</a>.</li>
+</ul>
+
+<h2>Test results</h2>
+<p>All 285 tests pass, 17 of them new since milestone 6, with no content errors. Every rule from R1 to R40 has a test named for it, and a test now checks that this stays so.</p>
+
+<h2>Launch checklist</h2>
+<p>The version to tag is <b>v1.0.0</b>. The steps marked with a name have not been done.</p>
+<table>
+<tr><th>Step</th><th>State</th></tr>
+<tr><td>Rules, content and docs agree with the game</td><td>Done</td></tr>
+<tr><td>Tests, load check, failure drills</td><td>Done</td></tr>
+<tr><td>Deploy files, backup and restore tried with Docker</td><td>Done</td></tr>
+<tr><td>Deploy files tried without Docker (systemd)</td><td>Checked for mistakes, not run</td></tr>
+<tr><td>Art and sound credited, no paid art in the repository</td><td>Done</td></tr>
+<tr><td>Dusk after 50 or 60 moves (pull request 144)</td><td><b>Jacob</b> decides</td></tr>
+<tr><td>Tag v1.0.0 and publish the release</td><td><b>Jacob</b> says yes</td></tr>
+<tr><td>Choose a server and a domain name, and deploy</td><td><b>Jacob</b> says yes, later</td></tr>
+<tr><td>First evening with people: clocks, and somebody&rsquo;s ears on the sounds</td><td>After it is on a server (issue 154)</td></tr>
+</table>
+
+<h2>Still open</h2>
+<ul>
+<li><b>Issue 101:</b> in a small window the turn panel can cover a corner of the board from the bench.</li>
+<li><b>Issue 154:</b> check the clocks and the sounds at the first evening with people. Nobody has listened to the sounds yet.</li>
+<li><b>Waiting for the engine:</b> badges on tinted figures (79), typing to your side in the chat box (103), more than 20 new bots in a capture (111), themes for windows (138), and restore steps after a crash (152). Each has a stand-in, so nobody playing is held up.</li>
+</ul>
+</main>
+</body>
+</html>
