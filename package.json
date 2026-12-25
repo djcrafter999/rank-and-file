@@ -37,6 +37,10 @@
     "#chess": {
       "browser": "./modules/chess/client.ts",
       "default": "./modules/chess/server.ts"
+    },
+    "#crowd": {
+      "browser": "./modules/crowd/client.ts",
+      "default": "./modules/crowd/server.ts"
     }
   }
 }

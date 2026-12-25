@@ -51,7 +51,7 @@ scenario(
     const world = await boardGame(t);
     const { ann, cal } = await seated(world, { ann: 'e1', cal: 'e8' }, '4k3/8/pppppppp/8/8/PPPPPPPP/8/R3K3 w');
     expect(await shuffleToTheEnd(world, ann, cal)).toBe(120);
-    expect(endOf(ann)).toEqual({ board: WELL, winner: 'chalk', how: 'dusk' });
+    expect(endOf(ann)).toEqual({ board: WELL, winner: 'chalk', how: 'dusk', players: expect.any(Array) });
     expect(lines(cal)).toEqual(['It is dusk, and the pieces are counted. Chalk wins The Well Dispute on points.']);
   },
   120_000,
@@ -63,7 +63,7 @@ scenario(
     const world = await boardGame(t);
     const { ann, cal } = await seated(world, { ann: 'e1', cal: 'e8' }, 'r3k3/8/pppppppp/8/8/PPPPPPPP/8/R3K3 w');
     expect(await shuffleToTheEnd(world, ann, cal)).toBe(120);
-    expect(endOf(ann)).toEqual({ board: WELL, winner: null, how: 'dusk' });
+    expect(endOf(ann)).toEqual({ board: WELL, winner: null, how: 'dusk', players: expect.any(Array) });
     expect(lines(cal)).toEqual(['It is dusk, and the pieces left count the same. The Well Dispute is a draw.']);
   },
   120_000,

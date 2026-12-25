@@ -25,6 +25,7 @@ scenario('R20, R29: the four-move mate is a win for Chalk, and the board resets'
     board: WELL,
     winner: 'chalk',
     how: 'checkmate',
+    players: expect.any(Array),
   });
   for (const bot of [ann, cal, eve]) expect(lines(bot)).toEqual(['Checkmate! Chalk wins The Well Dispute.']);
 
@@ -64,6 +65,7 @@ scenario('R20: a stalemate is a draw', async (t) => {
     board: WELL,
     winner: null,
     how: 'stalemate',
+    players: expect.any(Array),
   });
   expect(lines(ann)).toEqual(['Stalemate. The Well Dispute is a draw.']);
 });

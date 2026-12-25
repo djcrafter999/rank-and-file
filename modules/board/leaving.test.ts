@@ -103,7 +103,7 @@ scenario('R28: a side whose players have all left forfeits at the start of its n
   expect(board.phase(WELL)).toBe('turn'); // it is still Chalk's turn
   await playMove(world, ann, 'e2e4');
   await world.advance({ ticks: 1 });
-  expect(endOf(ann)).toEqual({ board: WELL, winner: 'chalk', how: 'abandoned' });
+  expect(endOf(ann)).toEqual({ board: WELL, winner: 'chalk', how: 'abandoned', players: expect.any(Array) });
   expect(lines(ann)).toEqual(["Nobody is left on Soot's side. Chalk wins The Well Dispute."]);
 });
 

@@ -76,6 +76,7 @@ scenario('M1: four players walk on and play from Gathering to checkmate by offer
     board: WELL,
     winner: 'chalk',
     how: 'checkmate',
+    players: expect.any(Array),
   });
   // Bea stands where the queen gave mate, and Dan, who was taken there, is on Soot's bench.
   expect(at(world, bea.self().id)).toEqual(tileOf('f7'));

@@ -138,7 +138,7 @@ scenario("R12: a side's third turn with no offer forfeits the match", async (t) 
   expect(ann.events().filter((e) => e.name === 'board:dither').map((e) => e.data)).toEqual(
     [1, 2, 3].map((n) => ({ board: WELL, side: 'chalk', marks: n })),
   );
-  expect(ann.events().find((e) => e.name === 'board:matchEnded')?.data).toEqual({ board: WELL, winner: 'soot', how: 'dithers' });
+  expect(ann.events().find((e) => e.name === 'board:matchEnded')?.data).toEqual({ board: WELL, winner: 'soot', how: 'dithers', players: expect.any(Array) });
   expect(lines(cal)).toEqual([
     'No offer from Chalk, so the Umpire moves for them. Dither mark 1 of 3.',
     'No offer from Chalk, so the Umpire moves for them. Dither mark 2 of 3.',
