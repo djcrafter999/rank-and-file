@@ -3,11 +3,18 @@ import type { capture } from '@flagstone-engine/cli';
 type CaptureContext = Parameters<Parameters<typeof capture>[0]>[0];
 type Bot = Awaited<ReturnType<CaptureContext['bot']>>;
 
-/** The tile of a square of the Well Dispute: a1 is (21,24). */
-export const tileOf = (square: string): [number, number] => [
-  21 + 'abcdefgh'.indexOf(square.charAt(0)),
-  25 - Number(square.charAt(1)),
-];
+/** Each board's enclosure on the map: its anchor, and squares a side (docs/content.md, Maps). */
+const BOARDS = {
+  well_dispute: { x: 20, y: 16, size: 8 },
+  hedge_dispute: { x: 78, y: 16, size: 8 },
+} as const;
+type Board = keyof typeof BOARDS;
+
+/** The tile of a board's square: a1 of the Well Dispute is (21,24). */
+export const tileOf = (square: string, board: Board = 'well_dispute'): [number, number] => {
+  const { x, y, size } = BOARDS[board];
+  return [x + 1 + 'abcdefgh'.indexOf(square.charAt(0)), y + size + 1 - Number(square.charAt(1))];
+};
 
 /** Waits until the turn panel says something. */
 export const says = (c: CaptureContext, text: string, timeoutMs = 15_000): Promise<void> =>
@@ -26,17 +33,18 @@ export async function match<N extends string>(
   mine: string,
   others: Readonly<Record<N, string>>,
   bots: Partial<Record<string, Bot>> = {},
+  board: Board = 'well_dispute',
 ): Promise<Record<N, Bot>> {
-  await c.admin('board:reset well_dispute');
-  await c.admin(`board:set well_dispute ${position}`);
+  await c.admin(`board:reset ${board}`);
+  await c.admin(`board:set ${board} ${position}`);
   for (const name of Object.keys(others)) bots[name] ??= await c.bot(name);
   const seats: [string, string][] = [[c.player.name, mine], ...Object.entries<string>(others)];
   // Whoever stands on a square already would be moved beside it, so everyone steps off first.
-  for (const [i, [name]] of seats.entries()) await c.admin(`teleport ${name} ${22 + i} 30`);
+  for (const [i, [name]] of seats.entries()) await c.admin(`teleport ${name} ${BOARDS[board].x + 2 + i} ${BOARDS[board].y + BOARDS[board].size + 6}`);
   await c.wait(200);
-  for (const [name, square] of seats) await c.admin(`teleport ${name} ${tileOf(square).join(' ')}`);
+  for (const [name, square] of seats) await c.admin(`teleport ${name} ${tileOf(square, board).join(' ')}`);
   await c.wait(500);
-  await c.admin('board:start well_dispute');
+  await c.admin(`board:start ${board}`);
   await says(c, position.includes(' w') ? 'Chalk to move' : 'Soot to move');
   await c.wait(500);
   return bots as Record<N, Bot>;
