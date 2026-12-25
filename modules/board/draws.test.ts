@@ -32,7 +32,7 @@ scenario('R21: the third time a position stands on the board is a draw, and the 
 scenario('R21: 50 moves each with no capture and no pawn move is a draw', async (t) => {
   const world = await boardGame(t);
   // 49 moves each are behind them.
-  const { ann, cal } = await seated(world, { ann: 'a1', cal: 'h8' }, 'r6k/7p/8/8/8/8/P7/K6R w - - 98 60');
+  const { ann, cal } = await seated(world, { ann: 'a1', cal: 'h8' }, 'r6k/7p/8/8/8/8/P7/K6R w - - 98 55');
   expect(await playAll(world, ann, cal, ['h1g1', 'a8b8'])).toEqual(['turn', 'finished']);
   expect(endOf(ann)).toEqual({ board: WELL, winner: null, how: 'fifty_moves' });
   expect(lines(cal)).toEqual(['Fifty moves each with nothing taken and no pawn moved. The Well Dispute is a draw.']);
@@ -40,7 +40,7 @@ scenario('R21: 50 moves each with no capture and no pawn move is a draw', async 
 
 scenario('R21: a pawn move starts the count of 50 again', async (t) => {
   const world = await boardGame(t);
-  const { ann, cal } = await seated(world, { ann: 'a1', cal: 'h8' }, 'r6k/7p/8/8/8/8/P7/K6R w - - 98 60');
+  const { ann, cal } = await seated(world, { ann: 'a1', cal: 'h8' }, 'r6k/7p/8/8/8/8/P7/K6R w - - 98 55');
   expect(await playAll(world, ann, cal, ['a2a3', 'a8b8'])).toEqual(['turn', 'turn']);
 });
 

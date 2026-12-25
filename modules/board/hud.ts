@@ -20,8 +20,13 @@ export interface HudContent {
     /** Who on your side backs it. */
     readonly backers: string;
   }[];
+  /** How near dusk is, from 10 moves before it (R22). */
+  readonly dusk: string;
   readonly hint: string;
 }
+
+/** Moves each before dusk at which the panel starts to say so. */
+const DUSK_NEAR = 10;
 
 export const SIDE_NAMES: Readonly<Record<chess.Side, string>> = { chalk: 'Chalk', soot: 'Soot' };
 
@@ -70,6 +75,9 @@ export function hudContent(input: {
         return 'The board opens again shortly.';
     }
   };
+  // Moves each still has to make, this one included.
+  const left = def === undefined ? Number.POSITIVE_INFINITY : def.duskMoves - position.moveNumber + 1;
+  const near = state.phase === 'turn' && left <= DUSK_NEAR;
   return {
     title: def?.name ?? state.board,
     status,
@@ -88,6 +96,7 @@ export function hudContent(input: {
         backers: yours ? (ballot?.backs ?? []).filter((b) => b.offer === o.number).map((b) => b.name).join(', ') : '',
       };
     }),
+    dusk: near ? (left === 1 ? 'Last move each before dusk.' : `${left} moves each until dusk.`) : '',
     hint: hint(),
   };
 }
@@ -109,6 +118,7 @@ export const HUD_STYLE = `
 .rf-hud-offers li.mine { background: rgba(242, 193, 78, 0.28); }
 .rf-hud-number, .rf-hud-weight { font-weight: 700; }
 .rf-hud-by { grid-column: 2 / 4; color: #cbbf9f; font-size: 12px; }
+.rf-hud-dusk { margin-top: 2px; color: #f2c14e; }
 .rf-hud-hint { margin-top: 8px; color: #cbbf9f; }
 .rf-hud-refused { margin-top: 6px; color: #ff8f7d; }
 `;
@@ -127,6 +137,7 @@ export function renderHud(root: HTMLElement, content: HudContent, refused: strin
   root.replaceChildren(
     el('div', 'rf-hud-top', '', el('span', 'rf-hud-title', content.title), clock),
     el('div', `rf-hud-status ${content.side ?? ''}`, content.status),
+    ...(content.dusk === '' ? [] : [el('div', 'rf-hud-dusk', content.dusk)]),
     el(
       'ol',
       'rf-hud-offers',

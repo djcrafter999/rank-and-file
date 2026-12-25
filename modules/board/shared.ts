@@ -35,7 +35,7 @@ export const BoardSchema = z.strictObject({
   clockMs: z.number().int().positive().describe('Length of a turn (R6).'),
   minimum: z.number().int().min(1).describe('Players a side needs on its squares before the countdown runs (R2).'),
   most: z.number().int().min(1).describe('Most players a side can seat.'),
-  duskMoves: z.number().int().positive().describe('Moves by each side after which the pieces are counted (R22, from M2).'),
+  duskMoves: z.number().int().positive().describe('Moves by each side after which the pieces are counted (R22).'),
   umpire: z.string().min(1).describe('The figure beside the rope (from M3).'),
 });
 export type BoardDef = z.output<typeof BoardSchema>;
@@ -66,10 +66,10 @@ export const Seat = defineComponent({
   sync: 'observers',
 });
 
-/** How a match ended. A draw has no winner (R20, R21). */
+/** How a match ended. A draw has no winner (R20 to R22). */
 export const ResultSchema = z.strictObject({
   winner: SideSchema.nullable(),
-  how: z.enum(['checkmate', 'stalemate', 'repetition', 'fifty_moves', 'material']),
+  how: z.enum(['checkmate', 'stalemate', 'repetition', 'fifty_moves', 'material', 'dusk']),
 });
 export type Result = z.output<typeof ResultSchema>;
 
@@ -90,6 +90,10 @@ export function resultWords({ winner, how }: Result, board: string): { readonly 
       return drawn('Fifty quiet moves', 'Fifty moves each with nothing taken and no pawn moved.');
     case 'material':
       return drawn('Too few pieces', 'Neither side has the pieces left to give mate.');
+    case 'dusk':
+      return winner === null
+        ? drawn('Dusk, equal points', 'It is dusk, and the pieces left count the same.')
+        : { short: `Dusk: ${side} wins on points`, line: `It is dusk, and the pieces are counted. ${side} wins ${board} on points.` };
   }
 }
 

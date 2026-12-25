@@ -2,7 +2,7 @@
 
 The boards on the green and the matches played on them: phases, seating,
 the rope and gates, offers, backs, the clock and playing moves. The rules
-it enforces are R1 to R15, R17 to R21, R23 to R29 and R40 in `docs/design.md`.
+it enforces are R1 to R15, R17 to R22, R23 to R29 and R40 in `docs/design.md`.
 
 ## Tile tags
 
@@ -21,7 +21,8 @@ it enforces are R1 to R15, R17 to R21, R23 to R29 and R40 in `docs/design.md`.
 
 ## Content
 
-`boards`: name, variant, turn length, minimum and most players a side. The
+`boards`: name, variant, turn length, minimum and most players a side, and
+the moves each side has before dusk. The
 settings every board shares (countdown, waits, offer caps) are the module's
 config; `npx flagstone docs module board` lists both.
 
@@ -39,7 +40,8 @@ Both are refused with a code; `REFUSALS` in `shared.ts` has the words.
 - `board:movePlayed` `{ board, side, piece, from, to, taken, check, promotion? }`:
   a move was chosen; its pieces are on their way.
 - `board:matchEnded` `{ board, winner, how }`: how is `checkmate`, or a draw
-  with no winner: `stalemate`, `repetition`, `fifty_moves` or `material`.
+  with no winner: `stalemate`, `repetition`, `fifty_moves` or
+  `material`. At dusk how is `dusk`, with a winner on points or a draw.
 
 ## Components
 
@@ -56,7 +58,7 @@ Both are refused with a code; `REFUSALS` in `shared.ts` has the words.
   numbered arrow per offer with a pip for each point of weight, and a ring
   round a king in check.
 - The turn panel shows whose turn it is, the clock, the offers and who on
-  your side backs them. It shows only inside the enclosure.
+  your side backs them, and from 10 moves before dusk how many are left. It shows only inside the enclosure.
 - Click one of your side's pieces, then a green square, to offer. With
   nothing picked, clicking a square your own piece can reach offers that
   move. A pawn's move to the last rank first shows four pieces to choose

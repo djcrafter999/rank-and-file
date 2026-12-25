@@ -392,12 +392,17 @@ export class BoardRun {
     this.stood.set(key, (this.stood.get(key) ?? 0) + 1);
   }
 
-  /** How the position on the board ends the match, or null if play goes on. Mate comes before any draw (R20, R21). */
+  /** How the position on the board ends the match, or null if play goes on. Mate comes before any draw, and a draw before dusk (R20 to R22). */
   private outcome(): Result | null {
     const { end } = chess.statusOf(this.position);
     if (end !== null) return { winner: end === 'checkmate' ? chess.otherSide(this.position.toMove) : null, how: end };
     const draw = chess.automaticDraw(this.position, this.stood.get(chess.repetitionKey(this.position)) ?? 1);
-    return draw && { winner: null, how: draw };
+    if (draw !== null) return { winner: null, how: draw };
+    // Soot's move ends a move by each side, and raises the number.
+    if (this.position.moveNumber <= this.def.duskMoves) return null;
+    const { points } = this.ctx.use('chess');
+    const lead = chess.material(this.position, 'chalk', points) - chess.material(this.position, 'soot', points);
+    return { winner: lead === 0 ? null : lead > 0 ? 'chalk' : 'soot', how: 'dusk' };
   }
 
   /** Ends the match (R29): everyone is free at once, and the board is Gathering again 15 seconds later. */
