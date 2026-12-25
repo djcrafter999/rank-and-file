@@ -71,3 +71,9 @@ export function isInEnclosure({ enclosure: { from, to } }: BoardLayout, anchor: 
   const [x, y] = [tile.x - anchor.x, tile.y - anchor.y];
   return x >= from.x && x <= to.x && y >= from.y && y <= to.y;
 }
+
+/** Whether a map tile is inside the rope of a board that stands at `anchor`: the squares, the rope itself and the gates. */
+export function isInsideRope({ size }: BoardLayout, anchor: Point, tile: Point): boolean {
+  const [x, y] = [tile.x - anchor.x, tile.y - anchor.y];
+  return x >= 0 && y >= 0 && x <= size + 1 && y <= size + 1;
+}

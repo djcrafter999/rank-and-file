@@ -1,5 +1,6 @@
 import type { EntityId } from '@flagstone-engine/schema';
 import { Blocker, type MapInstance, Name, Position, Sprite, Unsaved } from '@flagstone-engine/sim';
+import type { Piece } from '../chess/rules.ts';
 import type { Point } from './layout.ts';
 
 /** How a figure looks and where it stands, and what its name tag says. */
@@ -20,4 +21,14 @@ export function placeFigure({ entities }: MapInstance, { at, sprite, animation, 
   entities.set(id, Blocker, { movement: true, sight: false });
   entities.set(id, Unsaved, {});
   return id;
+}
+
+/** Puts a statue on the map: a piece with no player. Its badge says what it is, so it has no name tag. */
+export const placeStatue = (instance: MapInstance, at: Point, { side, kind }: Piece): EntityId =>
+  placeFigure(instance, { at, sprite: `rank-and-file:statue_${side}`, animation: kind });
+
+/** Makes a statue one of another kind, for a pawn that is promoted (R19). */
+export function recutStatue({ entities }: MapInstance, statue: EntityId, kind: Piece['kind']): void {
+  const sprite = entities.get(statue, Sprite);
+  if (sprite !== undefined) entities.set(statue, Sprite, { ...sprite, animation: kind });
 }

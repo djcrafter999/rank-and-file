@@ -1,7 +1,7 @@
 import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import { START } from '../chess/rules.ts';
-import { boardGame, ENDINGS, greenOf, hob, playMove, run, said, seated, WELL } from './testing.ts';
+import { boardGame, ENDINGS, greenOf, hob, matchStatues, playMove, run, said, seated, WELL } from './testing.ts';
 
 const GATES = [
   [24, 16],
@@ -30,8 +30,7 @@ scenario('R20, R29: the four-move mate is a win for Chalk, and the board resets'
   for (const bot of [ann, cal, eve]) expect(said(bot, ...ENDINGS)).toEqual([hob('checkmate', { winner: 'Chalk', loser: 'Soot' })]);
 
   // Everyone is free at once.
-  expect(green.entities.ids().filter((id) => green.entities.componentsOf(id).some(([d, v]) =>
-    d.id === 'core:sprite' && String((v as { spriteId: string }).spriteId).includes('statue')))).toEqual([]);
+  expect(matchStatues(world)).toEqual([]);
   for (const [x, y] of GATES) expect(green.grid.blocksMove(x, y, 0)).toBe(false);
   expect(board.seatedAt(ann.self().id)).toBeUndefined();
   expect(await ann.step('north')).toEqual({ ok: true });

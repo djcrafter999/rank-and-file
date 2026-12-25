@@ -102,6 +102,19 @@ const LETTERS: Readonly<Record<Kind, string>> = {
   king: 'k',
 };
 
+/** A move as one word, `e2e4`, or `e7e8q` for a pawn that becomes a queen. */
+export const writeMove = ({ from, to, promotion }: Move): string =>
+  squareName(from) + squareName(to) + (promotion === undefined ? '' : LETTERS[promotion]);
+
+/** Reads a move written that way, or null. */
+export function readMove(text: string): Move | null {
+  const [from, to] = [parseSquare(text.slice(0, 2)), parseSquare(text.slice(2, 4))];
+  const letter = text.slice(4);
+  const promotion = PROMOTIONS.find((kind) => LETTERS[kind] === letter);
+  if (from === null || to === null || (letter !== '' && promotion === undefined)) return null;
+  return promotion === undefined ? { from, to } : { from, to, promotion };
+}
+
 /** Whether a square is on a variant's board. */
 export const isOnBoard = (variant: Variant, square: SquareIndex): boolean =>
   square >= 0 && fileOf(square) < VARIANT_SIZE[variant] && rankOf(square) < VARIANT_SIZE[variant];

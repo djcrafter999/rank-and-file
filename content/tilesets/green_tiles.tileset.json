@@ -1,7 +1,7 @@
 {
   "image": "green_tiles.png",
   "columns": 4,
-  "count": 18,
+  "count": 19,
   "tiles": {
     "6": {
       "blocksMove": true,
@@ -41,6 +41,9 @@
       ]
     },
     "17": {
+      "blocksMove": true
+    },
+    "18": {
       "blocksMove": true
     }
   }
