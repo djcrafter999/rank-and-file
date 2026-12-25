@@ -1,5 +1,6 @@
 {
   "name": "The Goose Dispute",
+  "history": "A goose of Upper Cross laid an egg in Nether Cross. The board is small because the goose would not wait.",
   "variant": "los_alamos",
   "clockMs": 20000,
   "minimum": 1,

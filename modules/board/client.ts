@@ -5,6 +5,7 @@ import { HUD_STYLE, hudContent, renderHud } from './hud.ts';
 import { BoardInput, type Place } from './input.ts';
 import { overlay } from './overlay.ts';
 import { button, rosterContent, RosterPanel } from './roster.ts';
+import { recordContent, RecordPanel } from './record-panel.ts';
 import { type RulesPage, RulesPanel, rulesPages } from './rules-panel.ts';
 import { rows, Speeches } from './umpire.ts';
 import {
@@ -17,6 +18,7 @@ import {
   OfferIntent,
   REFUSALS,
   Seat,
+  Signpost,
   StepInIntent,
   SwitchIntent,
   Switches,
@@ -176,6 +178,36 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
     if (def !== undefined) rules.show([...rulesPages(def, ctx.config), ...morePages]);
     rulesWindow.toggle();
   };
+
+  // A click on a signpost opens its board's record, which stays current while the panel is open (R37).
+  const record = new RecordPanel();
+  let signpost: number | null = null;
+  const recordWindow = ctx.panel({
+    id: 'record',
+    title: 'The signpost',
+    position: 'top-left',
+    mount: (el) => {
+      record.mount(el);
+      return undefined;
+    },
+  });
+  /** Shows the signpost that was clicked last. Out of its sight the panel keeps what it said. */
+  const showRecord = (): void => {
+    const about = signpost === null ? undefined : ctx.entity(signpost)?.get(Signpost);
+    const def = defs.get(about?.board ?? '');
+    if (about !== undefined && def !== undefined) record.show(recordContent(def, about.record));
+  };
+  ctx.onEntityClick((id) => {
+    if (ctx.entity(id)?.get(Signpost) === undefined) return false;
+    // A second click on the same signpost puts the panel away.
+    if (recordWindow.isOpen && signpost === id) recordWindow.close();
+    else recordWindow.open();
+    signpost = id;
+    return true;
+  });
+  ctx.onFrame(() => {
+    if (recordWindow.isOpen) showRecord();
+  });
 
   // A click on an Umpire opens the rules of their board, and what they say is over their head.
   ctx.onEntityClick((id) => {

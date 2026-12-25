@@ -1,5 +1,6 @@
 {
   "name": "The Well Dispute",
+  "history": "First played to decide who owned the well. The well has been dry for a hundred years. The matter is not considered settled.",
   "variant": "standard",
   "clockMs": 30000,
   "minimum": 2,

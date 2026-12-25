@@ -1,5 +1,11 @@
 import { z } from '@flagstone-engine/schema';
-import { ResultSchema } from './shared.ts';
+
+/** How a match ended. A draw has no winner (R12, R20 to R23, R28). */
+export const ResultSchema = z.strictObject({
+  winner: z.enum(['chalk', 'soot']).nullable(),
+  how: z.enum(['checkmate', 'stalemate', 'repetition', 'fifty_moves', 'material', 'dusk', 'dithers', 'abandoned', 'resignation', 'handshake']),
+});
+export type Result = z.output<typeof ResultSchema>;
 
 /** Results a board remembers (R37). */
 export const RESULTS_KEPT = 10;

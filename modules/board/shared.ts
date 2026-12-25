@@ -1,6 +1,6 @@
 import { type EntityId, z } from '@flagstone-engine/schema';
 import { defineComponent, defineEvent, defineIntent, defineModule } from '@flagstone-engine/sim';
-import type { BoardRecord } from './records.ts';
+import { type BoardRecord, RecordSchema, type Result, ResultSchema } from './records.ts';
 import { UMPIRE_EVENTS, UmpireLinesSchema } from './umpire.ts';
 import { type Kind, KINDS, PROMOTIONS, type Side, VARIANTS } from '../chess/rules.ts';
 
@@ -34,6 +34,7 @@ export type BoardConfig = z.output<typeof BoardConfigSchema>;
 /** `content/boards/<name>.json`: one board. Its place on the map is a `board_anchor`. */
 export const BoardSchema = z.strictObject({
   name: z.string().min(1).describe('Shown name.'),
+  history: z.string().min(1).describe('What its signpost says of it.'),
   variant: z.enum(VARIANTS).describe('The rules it plays by: chess, or Los Alamos chess on 6 by 6 squares (R36).'),
   clockMs: z.number().int().positive().describe('Length of a turn (R6).'),
   minimum: z.number().int().min(1).describe('Players a side needs on its squares before the countdown runs (R2).'),
@@ -46,6 +47,13 @@ export type BoardDef = z.output<typeof BoardSchema>;
 /** A board on a map. It stands at the enclosure's local (0,0), the rope's north-west corner. */
 export const BoardAnchorSchema = z.strictObject({
   board: z.string().min(1).describe('The board, e.g. `rank-and-file:well_dispute`.'),
+});
+
+export { type Result, ResultSchema };
+
+/** A board's signpost. It stands wherever the map puts it and opens the board's record. */
+export const BoardSignpostSchema = z.strictObject({
+  board: z.string().min(1).describe('The board it is about.'),
 });
 
 export const PHASES = ['gathering', 'countdown', 'turn', 'playing', 'finished'] as const;
@@ -68,13 +76,6 @@ export const Seat = defineComponent({
   persist: false,
   sync: 'observers',
 });
-
-/** How a match ended. A draw has no winner (R12, R20 to R23, R28). */
-export const ResultSchema = z.strictObject({
-  winner: SideSchema.nullable(),
-  how: z.enum(['checkmate', 'stalemate', 'repetition', 'fifty_moves', 'material', 'dusk', 'dithers', 'abandoned', 'resignation', 'handshake']),
-});
-export type Result = z.output<typeof ResultSchema>;
 
 /** A side's shown name. */
 export const SIDE_NAMES = { chalk: 'Chalk', soot: 'Soot' } as const;
@@ -185,6 +186,15 @@ export const Switches = defineComponent({
 export const Umpire = defineComponent({
   id: 'board:umpire',
   schema: z.strictObject({ board: z.string() }),
+  version: 1,
+  persist: false,
+  sync: 'observers',
+});
+
+/** A signpost: a plain figure that opens a board's record when clicked, and carries the record (R37). */
+export const Signpost = defineComponent({
+  id: 'board:signpost',
+  schema: z.strictObject({ board: z.string(), record: RecordSchema }),
   version: 1,
   persist: false,
   sync: 'observers',
@@ -388,8 +398,8 @@ export const boardModule = defineModule({
   dependsOn: ['chess', 'chat'],
   configSchema: BoardConfigSchema,
   contentTypes: { boards: BoardSchema, umpire_lines: UmpireLinesSchema },
-  entityTypes: { board_anchor: BoardAnchorSchema },
-  components: { Seat, BoardState, BoardRoster, Ballot, Switches, Umpire },
+  entityTypes: { board_anchor: BoardAnchorSchema, board_signpost: BoardSignpostSchema },
+  components: { Seat, BoardState, BoardRoster, Ballot, Switches, Umpire, Signpost },
   intents: { OfferIntent, BackIntent, StepInIntent, SwitchIntent, LeaveIntent },
   events: { MatchStarted, OfferMade, BackMoved, MoveBacked, MovePlayed, Promotion, SteppedIn, Dither, MatchEnded, UmpireSays },
 });

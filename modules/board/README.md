@@ -27,10 +27,12 @@ side that nobody was on when an admin started the match only takes dithers.
 - `board_anchor` `{ board }`: a board, at its enclosure's local (0,0). The
   map script and the server both take the enclosure's shape from
   `layout.ts`.
+- `board_signpost` `{ board }`: the board's signpost, a plain figure that opens
+  its record when clicked. `layout.ts` says where the map script puts it.
 
 ## Content
 
-`boards`: name, variant, turn length, minimum and most players a side, and
+`boards`: name, the history line on its signpost, variant, turn length, minimum and most players a side, and
 the moves each side has before dusk. The
 settings every board shares (countdown, waits, offer caps) are the module's
 config; `npx flagstone docs module board` lists both.
@@ -112,6 +114,7 @@ Players are given as entity IDs. All are broadcast except `board:moveBacked`.
   which piece. A piece with no player is a statue.
 - `board:seat`, on a player: their board, side and square (none on the bench).
 - `board:umpire`, on an Umpire's figure: their board.
+- `board:signpost`, on a signpost: its board and that board's record (R37).
 - `board:switches`, on a seated player and sent only to them: their own white
   flag and offer to shake hands.
 - `board:ballot`, on a seated player and sent only to them: their back,
@@ -128,6 +131,9 @@ Players are given as entity IDs. All are broadcast except `board:moveBacked`.
 - The Players panel (key R) lists both sides with their pieces and dither
   marks. A seated player also has the two switches and Leave match there,
   which asks once more.
+- The record panel, from a click on a signpost, has the board's history, variant,
+  clock, totals and last 10 results, and changes with each new result. Clicking
+  the same signpost again puts it away.
 - The rules panel, from the Rules button on the turn panel or a click on the
   Umpire, has the voting
   rules a page at a time, with the numbers of the board you are at.
@@ -162,9 +168,9 @@ adds nothing. A saved record that does not read is logged and replaced at the ne
 
 ## Files
 
-`layout.ts` is the shape of an enclosure, `records.ts` what a board remembers, `umpire.ts` the Umpire's lines, `run.ts` one board and its match,
+`layout.ts` is the shape of an enclosure, `records.ts` what a board remembers, `figures.ts` the plain figures, `umpire.ts` the Umpire's lines, `run.ts` one board and its match,
 `commands.ts` the commands. In the browser, `view.ts` reads the board's
 state, `overlay.ts` lists what to draw, `input.ts` turns clicks and keys into
-intents `hud.ts` is the turn panel and `roster.ts` the Players panel and
+intents `hud.ts` is the turn panel and `roster.ts` the Players panel, `record-panel.ts` the signpost's and
 `rules-panel.ts` the rules panel; `client.ts` joins them. `testing.ts` has helpers for the scenario tests.
 `engine.test.ts` tests the engine, not the game.
