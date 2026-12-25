@@ -1,5 +1,5 @@
 import type { MapBuilder, MapEditor } from '@flagstone-engine/schema';
-import { boardLayout, isDark, localToSquare, type Point } from '../modules/board/layout.ts';
+import { type BoardLayout, boardLayout, isDark, localToSquare, type Point } from '../modules/board/layout.ts';
 
 /**
  * Builds the green, `rank-and-file:midsummer_cross`.
@@ -7,8 +7,6 @@ import { boardLayout, isDark, localToSquare, type Point } from '../modules/board
  * content/maps/midsummer_cross/ is this script's output. To change the map,
  * edit this script, delete that folder and run:
  *   npx flagstone map script map-scripts/midsummer_cross.ts
- *
- * The Long Game has its rope and nothing inside it until milestone M5.
  */
 
 const T = {
@@ -27,24 +25,48 @@ const T = {
   trunk: 'green_tiles/12',
   canopy: 'green_tiles/13',
   benchSoot: 'green_tiles/16',
-  /** Grass that nobody walks on, inside a rope with no gates. */
-  closed: 'green_tiles/17',
+  /** The Long Game's squares, which nobody walks on. */
+  stoneLight: 'green_tiles/17',
+  stoneDark: 'green_tiles/18',
 } as const;
 
-/** Draws a board's enclosure and places its anchor and its signpost. */
-function board(map: MapEditor, name: string, size: number, anchor: Point): void {
-  const layout = boardLayout(size);
-  const at = (points: readonly Point[]): Point[] => points.map((p) => ({ x: anchor.x + p.x, y: anchor.y + p.y }));
+const shift = (anchor: Point, points: readonly Point[]): Point[] => points.map((p) => ({ x: anchor.x + p.x, y: anchor.y + p.y }));
+
+/** Draws a board's squares, rope and stands. */
+function ropedBoard(map: MapEditor, layout: BoardLayout, anchor: Point, light: string, dark: string): void {
+  const { size } = layout;
   for (let y = 1; y <= size; y++)
     for (let x = 1; x <= size; x++) {
       const square = localToSquare(size, { x, y });
-      if (square !== null) map.set(anchor.x + x, anchor.y + y, isDark(square) ? T.dark : T.light);
+      if (square !== null) map.set(anchor.x + x, anchor.y + y, isDark(square) ? dark : light);
     }
-  map.cells(at(layout.rope), T.rope).cells(at(layout.gates), T.gate).cells(at(layout.stands), T.stands);
-  map.cells(at(layout.bench.chalk), T.benchChalk).cells(at(layout.bench.soot), T.benchSoot);
+  map.cells(shift(anchor, layout.rope), T.rope).cells(shift(anchor, layout.stands), T.stands);
+}
+
+/** Draws a match board's enclosure and places its anchor and its signpost. */
+function board(map: MapEditor, name: string, size: number, anchor: Point): void {
+  const layout = boardLayout(size);
+  ropedBoard(map, layout, anchor, T.light, T.dark);
+  map.cells(shift(anchor, layout.gates), T.gate);
+  map.cells(shift(anchor, layout.bench.chalk), T.benchChalk).cells(shift(anchor, layout.bench.soot), T.benchSoot);
   const props = { board: `rank-and-file:${name}` };
   map.place({ id: name, type: 'board_anchor', ...anchor, props });
-  for (const p of at([layout.signpost])) map.place({ id: `${name}_signpost`, type: 'board_signpost', ...p, props });
+  for (const p of shift(anchor, [layout.signpost])) map.place({ id: `${name}_signpost`, type: 'board_signpost', ...p, props });
+}
+
+/**
+ * The Long Game: a big board of stone, whose rope has no gates since it never
+ * opens (R38). Each village has a lectern two tiles wide on its own side.
+ */
+function longGame(map: MapEditor, anchor: Point): void {
+  const layout = boardLayout(8);
+  ropedBoard(map, layout, anchor, T.stoneLight, T.stoneDark);
+  map.cells(shift(anchor, layout.gates), T.rope);
+  map.place({ id: 'long_game', type: 'longgame_anchor', ...anchor, props: { game: 'rank-and-file:long_game' } });
+  for (const [village, y] of [['upper_cross', 11], ['nether_cross', -2]] as const)
+    for (const x of [4, 5])
+      map.place({ id: `lectern_${village}_${x - 3}`, type: 'longgame_lectern', x: anchor.x + x, y: anchor.y + y, props: { village } });
+  map.place({ id: 'tally_stone', type: 'longgame_tally_stone', x: anchor.x + 10, y: anchor.y + 6 });
 }
 
 export default (b: MapBuilder): string => {
@@ -89,12 +111,6 @@ export default (b: MapBuilder): string => {
   board(green, 'hedge_dispute', 8, { x: 78, y: 16 });
   board(green, 'goose_dispute', 6, { x: 22, y: 52 });
   board(green, 'bridge_toll', 6, { x: 82, y: 52 });
-  // The Long Game's rope never opens (R38), so it has no gates. Each village has a lectern two tiles wide, on its own side.
-  green.rect(50, 34, 10, 10, T.closed).rect(50, 34, 10, 10, T.rope, { outline: true });
-  const longGame = { x: 50, y: 34 };
-  green.place({ id: 'long_game', type: 'longgame_anchor', ...longGame, props: { game: 'rank-and-file:long_game' } });
-  for (const [village, y] of [['upper_cross', 11], ['nether_cross', -2]] as const)
-    for (const x of [4, 5])
-      green.place({ id: `lectern_${village}_${x - 3}`, type: 'longgame_lectern', x: longGame.x + x, y: longGame.y + y, props: { village } });
+  longGame(green, { x: 50, y: 34 });
   return 'Built Midsummer Cross.';
 };

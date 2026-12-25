@@ -2,19 +2,17 @@ import type { EntityId, MapId } from '@flagstone-engine/schema';
 import type {} from '@flagstone-engine/chat/shared';
 import type { ServerContext } from '@flagstone-engine/server';
 import {
-  Blocker,
   type ComponentValue,
   type MapInstance,
   Movement,
   Name,
   PlayerControlled,
   Position,
-  Sprite,
   Unsaved,
 } from '@flagstone-engine/sim';
 import * as chess from '../chess/rules.ts';
-import { placeFigure } from './figures.ts';
-import { type BoardLayout, boardLayout, isInEnclosure, localToSquare, type Point, squareToLocal } from './layout.ts';
+import { placeFigure, placeStatue, recutStatue } from './figures.ts';
+import { type BoardLayout, boardLayout, isInEnclosure, isInsideRope, localToSquare, type Point, squareToLocal } from './layout.ts';
 import {
   BackMoved,
   Ballot,
@@ -200,8 +198,7 @@ export class BoardRun {
 
   /** Inside the rope: the squares, the rope itself and the gates. */
   insideRope(tile: Point): boolean {
-    const { x, y } = this.toLocal(tile);
-    return x >= 0 && y >= 0 && x <= this.layout.size + 1 && y <= this.layout.size + 1;
+    return isInsideRope(this.layout, this.anchor, tile);
   }
 
   // Gathering (R2)
@@ -521,8 +518,7 @@ export class BoardRun {
   private promote(square: chess.SquareIndex, kind: chess.Kind): void {
     const entity = this.pieces.get(square);
     if (entity === undefined || this.seats.has(entity)) return;
-    const sprite = this.instance.entities.get(entity, Sprite);
-    if (sprite !== undefined) this.instance.entities.set(entity, Sprite, { ...sprite, animation: kind });
+    recutStatue(this.instance, entity, kind);
   }
 
   /** The move is done: end the match, or announce a check and start the other side's clock (R20). */
@@ -993,15 +989,8 @@ export class BoardRun {
     return false;
   }
 
-  /** A piece with no player: a plain entity that blocks its tile and is never saved. Its badge says what it is, so it has no name tag. */
   private spawnStatue(square: chess.SquareIndex, piece: chess.Piece): void {
-    const { entities } = this.instance;
-    const id = entities.create();
-    entities.set(id, Position, { ...this.tileOf(square), floor: 0, facing: 'south' });
-    entities.set(id, Sprite, { spriteId: `rank-and-file:statue_${piece.side}`, animation: piece.kind });
-    entities.set(id, Blocker, { movement: true, sight: false });
-    entities.set(id, Unsaved, {});
-    this.pieces.set(square, id);
+    this.pieces.set(square, placeStatue(this.instance, this.tileOf(square), piece));
   }
 
   /** The board in a few lines of text, for `board:state`. */

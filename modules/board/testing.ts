@@ -7,7 +7,7 @@ import { Blocker, type MapInstance, Position, Sprite } from '@flagstone-engine/s
 import type { ScenarioContext, StartGameOptions, TestWorld } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import { isOnBoard, readPosition, squareName } from '../chess/rules.ts';
-import { boardLayout } from './layout.ts';
+import { boardLayout, isInsideRope } from './layout.ts';
 import { type BoardDef, Seat, UmpireSays } from './shared.ts';
 import { fillIn, type UmpireEvent, type UmpireLines, UmpireLinesSchema } from './umpire.ts';
 
@@ -96,6 +96,21 @@ export function at(world: TestWorld, entity: number): { x: number; y: number } |
   const p = greenOf(world).entities.get(entity as EntityId, Position);
   return p === undefined ? undefined : { x: p.x, y: p.y };
 }
+
+/** Where the Long Game stands (docs/content.md, Maps). */
+export const LONG_GAME = { x: 50, y: 34 } as const;
+
+const isStatue = (world: TestWorld, id: EntityId): boolean => greenOf(world).entities.get(id, Sprite)?.spriteId.includes('statue') === true;
+const isLongGames = (world: TestWorld, id: EntityId): boolean => {
+  const p = at(world, id);
+  return p !== undefined && isInsideRope(boardLayout(8), LONG_GAME, p);
+};
+/** Every statue on the green but the Long Game's, which always stand: those of the matches. */
+export const matchStatues = (world: TestWorld): EntityId[] =>
+  greenOf(world).entities.with(Sprite).filter((id) => isStatue(world, id) && !isLongGames(world, id));
+/** The Long Game's statues. */
+export const longGameStatues = (world: TestWorld): EntityId[] =>
+  greenOf(world).entities.with(Sprite).filter((id) => isStatue(world, id) && isLongGames(world, id));
 
 /** Runs a command that must work. */
 export function run(world: TestWorld, line: string): string {

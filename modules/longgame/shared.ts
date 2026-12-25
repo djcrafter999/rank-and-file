@@ -41,6 +41,29 @@ export const Lectern = defineComponent({
   sync: 'observers',
 });
 
+/** The Tally Stone. It opens the tally between the villages. */
+export const TallyStoneSchema = z.strictObject({});
+
+const SquareSchema = z.string().regex(/^[a-h][1-8]$/);
+
+/**
+ * What everyone near the Long Game knows of it. It sits on an unseen entity
+ * in the middle of the board, like a match board's `board:state`.
+ */
+export const LongGameState = defineComponent({
+  id: 'longgame:state',
+  schema: z.strictObject({
+    /** The enclosure's local (0,0) on the map. */
+    anchor: z.strictObject({ x: z.number().int(), y: z.number().int() }),
+    /** One line of chess notation. */
+    position: z.string(),
+    lastMove: z.strictObject({ from: SquareSchema, to: SquareSchema }).nullable(),
+  }),
+  version: 1,
+  persist: false,
+  sync: 'observers',
+});
+
 /** Choose your village, once (R39). */
 export const ChooseIntent = defineIntent({
   name: 'longgame:choose',
@@ -58,8 +81,8 @@ export const longgameModule = defineModule({
   version: '0.1.0',
   dependsOn: ['chess', 'board', 'chat', 'flags'],
   contentTypes: { long_games: LongGameSchema },
-  entityTypes: { longgame_anchor: LongGameAnchorSchema, longgame_lectern: LecternSchema },
-  components: { Lectern },
+  entityTypes: { longgame_anchor: LongGameAnchorSchema, longgame_lectern: LecternSchema, longgame_tally_stone: TallyStoneSchema },
+  components: { Lectern, LongGameState },
   intents: { ChooseIntent },
 });
 
@@ -67,6 +90,10 @@ export const longgameModule = defineModule({
 export interface LongGameApi {
   /** A character's village, or null before they have chosen (R39). */
   village(entity: number): Village | null;
+  /** The position as one line of chess notation. */
+  position(): string;
+  /** The statue on a square (`e4`). */
+  pieceOn(square: string): number | undefined;
 }
 
 declare module '@flagstone-engine/sim' {

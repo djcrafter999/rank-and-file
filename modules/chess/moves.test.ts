@@ -3,11 +3,13 @@ import {
   applyMove,
   parseSquare,
   pieceMoves,
+  readMove,
   type Position,
   readPosition,
   START,
   squareName,
   startPosition,
+  writeMove,
   writePosition,
 } from './rules.ts';
 
@@ -112,4 +114,13 @@ test('a move carries the piece, says what it took and passes the turn', () => {
   expect(capture.taken).toEqual({ side: 'soot', kind: 'pawn' });
   expect(writePosition(capture.position)).toBe('4k3/8/8/3P4/8/8/8/4K3 b - - 0 20');
   expect(() => applyMove(startPosition(), { from: at('e4'), to: at('e5') })).toThrow('No piece');
+});
+
+test('a move is written as one word and reads back', () => {
+  for (const text of ['e2e4', 'e1g1', 'a7a8q', 'h2h1n', 'b7a8r', 'c7c8b']) {
+    const move = readMove(text);
+    expect(move === null ? null : writeMove(move)).toBe(text);
+  }
+  expect(readMove('a7a8q')).toEqual({ from: at('a7'), to: at('a8'), promotion: 'queen' });
+  for (const text of ['', 'e2', 'e2e9', 'a7a8k', 'e2e4 ']) expect(readMove(text), text).toBeNull();
 });

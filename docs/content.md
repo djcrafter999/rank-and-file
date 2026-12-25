@@ -27,7 +27,7 @@ see design.md, Maps, for the local layout):
 
 | Id | Kind | What is in it | Milestone |
 |----|------|---------------|-----------|
-| `rank-and-file:green_tiles` | tileset | grass (3 kinds), grass that blocks walking (inside the Long Game's rope), lane, light square, dark square, rope (blocks walking, not sight), gate open (walkable), bench plank (one with a Chalk trim, one with a Soot trim, so each carries its own bench tag), stands plank, hedge (blocks walking and sight), pond water (blocks walking), oak trunk (blocks both), oak canopy (overhead), starting-square mark, bunting post. Placeholder cells in M1, drawn art in M6 | M1, M6 |
+| `rank-and-file:green_tiles` | tileset | grass (3 kinds), a light and a dark stone square that block walking (the Long Game's), lane, light square, dark square, rope (blocks walking, not sight), gate open (walkable), bench plank (one with a Chalk trim, one with a Soot trim, so each carries its own bench tag), stands plank, hedge (blocks walking and sight), pond water (blocks walking), oak trunk (blocks both), oak canopy (overhead), starting-square mark, bunting post. Placeholder cells in M1, drawn art in M6 | M1, M6 |
 | `rank-and-file:badges` | sprite | 12 frames: pawn, knight, bishop, rook, queen, king in Chalk and in Soot. Drawn over each piece by the overlay. Letters P N B R Q K stand in until M6 | M1, M6 |
 | `rank-and-file:statue_chalk` | sprite | 6 frames, one per piece kind: the body of a Chalk statue | M1, M6 |
 | `rank-and-file:statue_soot` | sprite | 6 frames: the body of a Soot statue | M1, M6 |

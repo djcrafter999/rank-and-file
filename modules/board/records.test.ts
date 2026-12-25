@@ -1,20 +1,14 @@
 import type { Bot } from '@flagstone-engine/bots';
-import type { EntityId } from '@flagstone-engine/schema';
-import { Sprite } from '@flagstone-engine/sim';
 import { scenario, type TestWorld } from '@flagstone-engine/testkit';
 import { expect, test } from 'vitest';
 import { boardLayout } from './layout.ts';
 import { NO_RECORD, type PastResult, recordKey, withResult } from './records.ts';
-import { boardGame, GOOSE, greenOf, playMove, run, seated, WELL } from './testing.ts';
+import { boardGame, GOOSE, greenOf, matchStatues, playMove, run, seated, WELL } from './testing.ts';
 
 const flip = (bot: Bot, which: 'flag' | 'shake') => bot.intent('board:switch', { which, on: true });
 const records = (world: TestWorld) => {
   const board = world.server.modules.use('board');
   return Object.fromEntries(board.boards().map((id) => [id, board.record(id)]));
-};
-const statues = (world: TestWorld): EntityId[] => {
-  const { entities } = greenOf(world);
-  return entities.with(Sprite).filter((id) => entities.get(id, Sprite)?.spriteId.includes('statue') === true);
 };
 
 scenario('R37: three matches give the right totals and results, newest first, and a restart keeps them', async (t) => {
@@ -56,11 +50,11 @@ scenario('R37: three matches give the right totals and results, newest first, an
   // A match is on when the server stops. It is gone, and leaves no result.
   run(world, 'board:start well_dispute');
   await world.advance({ ticks: 2 });
-  expect(statues(world)).toHaveLength(32);
+  expect(matchStatues(world)).toHaveLength(32);
   world.restart();
   await world.advance({ ticks: 20 });
   expect(records(world)).toEqual(all);
-  expect(statues(world)).toEqual([]);
+  expect(matchStatues(world)).toEqual([]);
   const board = world.server.modules.use('board');
   expect(board.boards()).toHaveLength(4);
   for (const id of board.boards()) expect(board.phase(id), id).toBe('gathering');
