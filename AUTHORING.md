@@ -1,11 +1,12 @@
 # Making Rank & File
 
-This folder is a complete, small Flagstone game: a village with an elder,
-a forest east of it with rats, and a quest the elder gives by dialogue
-(bring her 3 rat tails, get 25 gold and a potion). It runs on the RPG kit:
-stats, inventory, combat, NPCs, chat, flags, quests, dialogue, skills,
-shops, trade, parties, guilds and PvP. Change it into your game step by
-step, keeping it valid and its tests passing.
+This guide came with Flagstone's starter game. Rank & File has removed that
+game's village, elder, rats and quest and does not use the RPG kit, so read
+the examples below that name them, `map-scripts/world.ts` or
+`tests/game.test.ts` as examples of the formats, not as files here. What this
+game has is in `docs/content.md`; its map script is
+`map-scripts/midsummer_cross.ts` and its modules are listed in
+`docs/engine-notes.md`.
 
 Run every command in this folder as `npx flagstone <command>`. Every
 command takes `--json` (machine-readable output) and `--help`, and exits

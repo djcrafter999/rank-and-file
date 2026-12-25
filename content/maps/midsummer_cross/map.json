@@ -1,6 +1,6 @@
 {
-  "width": 28,
-  "height": 24,
+  "width": 112,
+  "height": 80,
   "floors": [0],
   "tilesets": ["rank-and-file:placeholder"],
   "layers": [

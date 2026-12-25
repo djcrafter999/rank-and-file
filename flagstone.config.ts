@@ -1,4 +1,4 @@
-import { kitRpg } from '@flagstone-engine/kit-rpg';
+import { chat } from '@flagstone-engine/chat';
 import { defineGame } from '@flagstone-engine/schema';
 
 export default defineGame({
@@ -6,14 +6,15 @@ export default defineGame({
   name: 'Rank & File',
   version: '0.1.0',
   tileSize: 32,
-  startMap: 'rank-and-file:town',
-  startPosition: { x: 6, y: 9 },
+  tickRate: 20,
+  // From any stands tile the whole board and both benches are in view.
+  viewRadius: 16,
+  allowDiagonal: false,
+  startMap: 'rank-and-file:midsummer_cross',
+  startPosition: { x: 56, y: 72 },
   player: { sprite: 'rank-and-file:character', speedMs: 200 },
   modules: [
-    // Every RPG module (`npx flagstone docs modules`); override a module's config by its ID, `false` drops one.
-    ...kitRpg({
-      inventory: { currency: { name: 'gold', sprite: 'rank-and-file:items' }, groundSprite: 'rank-and-file:items' },
-      skills: { startingSkills: ['rank-and-file:firebolt'] },
-    }),
+    // Local speech crosses a big board from the stands.
+    [chat, { localRange: 14, global: true, whisper: true, maxLength: 200 }],
   ],
 });
