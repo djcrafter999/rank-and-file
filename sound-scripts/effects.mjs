@@ -50,7 +50,7 @@ const swell = (rise, fall) => (x) => Math.min(1, x / rise) * (x > fall ? Math.ma
   const b = buffer(0.4);
   wood(b, 0, 330, { seed: 11 });
   thud(b, 0, 260, 12, 0.5);
-  out('knock', b, 0.6);
+  out('knock', b, 0.85);
 }
 { // capture_thud: a heavier knock, and the scuff of someone hauled off
   const b = buffer(0.9);
@@ -63,7 +63,7 @@ const swell = (rise, fall) => (x) => Math.min(1, x / rise) * (x > fall ? Math.ma
   const b = buffer(0.12);
   mix(b, shape(bandpass(noise(0.05, 31), 3500, 4), (s) => Math.exp(-220 * s)), 0, 1.5);
   partials(b, 0, 1900, [[1, 0.3, 0.008], [1.6, 0.15, 0.005]], { attack: 0.0005 });
-  out('tick', b, 0.45);
+  out('tick', b, 0.75);
 }
 { // bell_check: one hand bell
   const b = buffer(2.6);
@@ -114,7 +114,7 @@ const swell = (rise, fall) => (x) => Math.min(1, x / rise) * (x > fall ? Math.ma
     shape(burst, (s) => Math.min(1, s / 0.006) * Math.exp((-9 * s) / (length * 1.6)) * Math.max(0, 1 - s / length));
     for (const [centre, q, g] of [[620, 3, 1], [1150, 4, 0.7], [2500, 3, 0.35]]) mix(b, bandpass(Float32Array.from(burst), centre, q), t, g * gain);
   }
-  out('cough', b, 0.6);
+  out('cough', b, 0.88);
 }
 { // rope_creak: a rope drawn taut, as many small slips of the fibres that quicken and rise
   const b = buffer(1.5);
@@ -126,7 +126,7 @@ const swell = (rise, fall) => (x) => Math.min(1, x / rise) * (x > fall ? Math.ma
     t += 0.028 - 0.016 * x + r() * 0.003;
   }
   thud(b, 1.16, 300, 82, 0.9);
-  out('rope_creak', highpass(b, 90), 0.5);
+  out('rope_creak', highpass(b, 90), 0.75);
 }
 { // long_bell: deep and far off
   const b = buffer(10);

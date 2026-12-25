@@ -12,5 +12,8 @@
       "id": "leaves",
       "pass": "overhead"
     }
-  ]
+  ],
+  "properties": {
+    "music": "rank-and-file:green_afternoon"
+  }
 }

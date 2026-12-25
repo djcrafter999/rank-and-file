@@ -14,7 +14,7 @@ class Watcher {
   private now = 0;
 
   constructor(private readonly bot: Bot) {
-    this.client = clientOf(bot, ['particles']);
+    this.client = clientOf(bot, { only: ['particles'] });
     this.read = bot.received.length;
     this.pass(20_000); // whatever burst before is over
   }
