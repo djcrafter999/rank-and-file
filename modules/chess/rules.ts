@@ -248,3 +248,63 @@ function castlingAfter(rights: string, from: SquareIndex, to: SquareIndex): stri
   const left = [...rights].filter((c) => c !== '-' && !gone.includes(c)).join('');
   return left === '' ? '-' : left;
 }
+
+/** Whether a piece of `by` attacks the square. */
+export function isAttacked(squares: Position['squares'], square: SquareIndex, by: Side): boolean {
+  // Look back from the square: a piece attacks it if the same kind standing here would reach that piece.
+  const me = otherSide(by);
+  for (const kind of KINDS)
+    for (const to of reach(squares, square, { side: me, kind })) {
+      const there = squares[to] ?? null;
+      if (there?.side === by && there.kind === kind) return true;
+    }
+  return false;
+}
+
+/** The square of a side's king, or null if it has none (some test positions). */
+export function kingSquare(p: Position, side: Side): SquareIndex | null {
+  const i = p.squares.findIndex((s) => s?.kind === 'king' && s.side === side);
+  return i < 0 ? null : i;
+}
+
+/** Whether a side's king is attacked. */
+export function inCheck(p: Position, side: Side): boolean {
+  const king = kingSquare(p, side);
+  return king !== null && isAttacked(p.squares, king, otherSide(side));
+}
+
+const leavesKingAttacked = (p: Position, move: Move): boolean => inCheck(applyMove(p, move).position, p.toMove);
+
+/** Every legal move of the side to move, or of one of its pieces, in a fixed order (R15). */
+export function legalMoves(p: Position, from?: SquareIndex): Move[] {
+  return pieceMoves(p, from).filter((m) => !leavesKingAttacked(p, m));
+}
+
+/** Why a move is refused (R15). */
+export type Refusal = 'not_your_piece' | 'cannot_go_there' | 'blocked' | 'king_in_check';
+
+/** Why a move is not legal for the side to move, or null if it is. */
+export function refusal(p: Position, move: Move): Refusal | null {
+  const piece = p.squares[move.from] ?? null;
+  if (piece === null || piece.side !== p.toMove) return 'not_your_piece';
+  if (reach(p.squares, move.from, piece).includes(move.to))
+    return leavesKingAttacked(p, move) ? 'king_in_check' : null;
+  // Could it go there if nothing else stood on the board?
+  const alone: (Piece | null)[] = new Array(SIZE * SIZE).fill(null);
+  alone[move.from] = piece;
+  return reach(alone, move.from, piece).includes(move.to) ? 'blocked' : 'cannot_go_there';
+}
+
+export interface Status {
+  /** The side to move is in check. */
+  readonly check: boolean;
+  /** How the game is over, if it is (R20). */
+  readonly end: 'checkmate' | 'stalemate' | null;
+}
+
+/** What a position means for the side to move (R20). */
+export function statusOf(p: Position): Status {
+  const check = inCheck(p, p.toMove);
+  if (legalMoves(p).length > 0) return { check, end: null };
+  return { check, end: check ? 'checkmate' : 'stalemate' };
+}
