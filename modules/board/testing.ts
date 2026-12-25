@@ -22,24 +22,37 @@ export const GREEN = 'rank-and-file:midsummer_cross' as MapId;
 export const WELL = 'rank-and-file:well_dispute';
 export const HEDGE = 'rank-and-file:hedge_dispute';
 
+/** Each board's enclosure on the map: its anchor, and squares a side (docs/content.md, Maps). */
+const PLACES: Readonly<Record<string, { readonly x: number; readonly y: number; readonly size: number }>> = {
+  [WELL]: { x: 20, y: 16, size: 8 },
+  [HEDGE]: { x: 78, y: 16, size: 8 },
+};
+const placeOf = (board: string) => {
+  const there = PLACES[board];
+  if (there === undefined) throw new Error(`${board} is not in PLACES.`);
+  return there;
+};
+/** A board's name as the commands take it. */
+const nameOf = (board: string): string => board.split(':')[1] ?? board;
+
 export interface BoardGame extends StartGameOptions {
   /** Changes to the Well Dispute's definition. */
   readonly well?: Partial<BoardDef>;
-  /** Makes the Hedge Dispute a board like the Well Dispute. */
-  readonly second?: boolean;
+  /** The same for any board, by ID. */
+  readonly boards?: Readonly<Record<string, Partial<BoardDef>>>;
 }
 
 /** Starts the game, with its boards changed for the test. */
 export async function boardGame(t: ScenarioContext, options: BoardGame = {}): Promise<TestWorld> {
-  const { well = {}, second = false, ...rest } = options;
+  const { well = {}, boards: changes = {}, ...rest } = options;
   const { project } = await openProject(game);
   const boards = project?.content.get('boards') as Map<string, { value: unknown }> | undefined;
-  const entry = boards?.get(WELL);
-  if (project === null || boards === undefined || entry === undefined)
-    throw new Error('The game does not load.');
-  const changed = { ...entry, value: { ...(entry.value as BoardDef), ...well } };
-  boards.set(WELL, changed);
-  if (second) boards.set(HEDGE, changed);
+  if (project === null || boards === undefined) throw new Error('The game does not load.');
+  for (const [id, change] of Object.entries({ [WELL]: well, ...changes })) {
+    const entry = boards.get(id);
+    if (entry === undefined) throw new Error(`There is no board ${id}.`);
+    boards.set(id, { ...entry, value: { ...(entry.value as BoardDef), ...change } });
+  }
   return t.startGame(project, rest);
 }
 
@@ -49,14 +62,17 @@ export function greenOf(world: TestWorld): MapInstance {
   return instance;
 }
 
-/** The tile of a square of the Well Dispute: a1 is (21,24). */
-export function tileOf(square: string, anchor = { x: 20, y: 16 }): { x: number; y: number } {
-  return { x: anchor.x + 1 + 'abcdefgh'.indexOf(square.charAt(0)), y: anchor.y + 9 - Number(square.charAt(1)) };
+/** The tile of a board's square: a1 of the Well Dispute is (21,24). */
+export function tileOf(square: string, board = WELL): { x: number; y: number } {
+  const { x, y, size } = placeOf(board);
+  return { x: x + 1 + 'abcdefgh'.indexOf(square.charAt(0)), y: y + size + 1 - Number(square.charAt(1)) };
 }
 
-/** Whether a tile is on a side's bench of the Well Dispute. */
-export const onBench = (side: 'chalk' | 'soot', tile: { x: number; y: number } | undefined): boolean =>
-  tile !== undefined && boardLayout(8).bench[side].some((p) => p.x + 20 === tile.x && p.y + 16 === tile.y);
+/** Whether a tile is on a side's bench of a board. */
+export const onBench = (side: 'chalk' | 'soot', tile: { x: number; y: number } | undefined, board = WELL): boolean => {
+  const { x, y, size } = placeOf(board);
+  return tile !== undefined && boardLayout(size).bench[side].some((p) => p.x + x === tile.x && p.y + y === tile.y);
+};
 
 /** Where an entity stands, on the server. */
 export function at(world: TestWorld, entity: number): { x: number; y: number } | undefined {
@@ -71,10 +87,10 @@ export function run(world: TestWorld, line: string): string {
   return result.output;
 }
 
-/** Moves players to squares of the Well Dispute, as an admin. */
-export async function place(world: TestWorld, places: Readonly<Record<string, string>>): Promise<void> {
+/** Moves players to squares of a board, as an admin. */
+export async function place(world: TestWorld, places: Readonly<Record<string, string>>, board = WELL): Promise<void> {
   for (const [name, square] of Object.entries(places)) {
-    const { x, y } = tileOf(square);
+    const { x, y } = tileOf(square, board);
     run(world, `teleport ${name} ${x} ${y}`);
   }
   await world.advance({ ticks: 1 });
@@ -113,12 +129,12 @@ export function hob(about: UmpireEvent, words: Readonly<Record<string, string | 
 }
 
 /** Offers a move as the only voter of the side and waits until its 1.5 seconds are over. */
-export async function playMove(world: TestWorld, bot: Bot, move: string): Promise<void> {
+export async function playMove(world: TestWorld, bot: Bot, move: string, id = WELL): Promise<void> {
   const board = world.server.modules.use('board');
   const offered = await offer(bot, move);
   if (!offered.ok) throw new Error(`${move}: ${offered.code}`);
-  while (board.phase(WELL) === 'turn') await world.advance({ ticks: 1 });
-  while (board.phase(WELL) === 'playing') await world.advance({ ticks: 1 });
+  while (board.phase(id) === 'turn') await world.advance({ ticks: 1 });
+  while (board.phase(id) === 'playing') await world.advance({ ticks: 1 });
 }
 
 /** Bots by name, each seated on a square, with a match just started from a position (default: the start). */
@@ -126,27 +142,28 @@ export async function seated<N extends string>(
   world: TestWorld,
   places: Readonly<Record<N, string>>,
   position?: string,
+  board = WELL,
 ): Promise<Record<N, Bot>> {
   const names = Object.keys(places) as N[];
   const bots = await world.bots(...names);
-  if (position !== undefined) run(world, `board:set well_dispute ${position}`);
-  await place(world, places);
-  run(world, 'board:start well_dispute');
+  if (position !== undefined) run(world, `board:set ${nameOf(board)} ${position}`);
+  await place(world, places, board);
+  run(world, `board:start ${nameOf(board)}`);
   return Object.fromEntries(names.map((n, i) => [n, bots[i]])) as Record<N, Bot>;
 }
 
-/** Every way the entities on the Well Dispute differ from its position: empty when all is right. */
-export function mismatches(world: TestWorld): string[] {
+/** Every way the entities on a board differ from its position: empty when all is right. */
+export function mismatches(world: TestWorld, id = WELL): string[] {
   const board = world.server.modules.use('board');
-  const position = readPosition(board.position(WELL) ?? '');
+  const position = readPosition(board.position(id) ?? '');
   if (position === null) return ['no position'];
   const green = greenOf(world);
   const out: string[] = [];
   for (const [i, piece] of position.squares.entries()) {
     const square = squareName(i);
-    const { x, y } = tileOf(square);
-    const entity = board.pieceOn(WELL, square);
-    const there = green.index.at(x, y, 0).filter((id) => green.entities.has(id, Blocker));
+    const { x, y } = tileOf(square, id);
+    const entity = board.pieceOn(id, square);
+    const there = green.index.at(x, y, 0).filter((e) => green.entities.has(e, Blocker));
     if (piece === null) {
       if (entity !== undefined || there.length > 0) out.push(`${square} should be empty`);
       continue;
@@ -158,7 +175,7 @@ export function mismatches(world: TestWorld): string[] {
     const seat = green.entities.get(entity as EntityId, Seat);
     const sprite = green.entities.get(entity as EntityId, Sprite);
     const right =
-      board.seatedAt(entity) === WELL
+      board.seatedAt(entity) === id
         ? seat?.side === piece.side
         : sprite?.spriteId === `rank-and-file:statue_${piece.side}` && sprite.animation === piece.kind;
     if (!right) out.push(`${square} holds the wrong piece`);

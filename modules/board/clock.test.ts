@@ -1,7 +1,7 @@
 import { scenario, type TestWorld } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import { applyMove, legalMoves, readPosition, squareName, START, startPosition, writePosition } from '../chess/rules.ts';
-import { back, boardGame, ENDINGS, hob, offer, run, said, seated, WELL } from './testing.ts';
+import { back, boardGame, ENDINGS, HEDGE, hob, offer, place, run, said, seated, WELL } from './testing.ts';
 
 /** Ticks until the position changes, from now. */
 async function ticksToMove(world: TestWorld, limit = 700): Promise<number> {
@@ -151,4 +151,32 @@ scenario('R12, R13: a forced move is no dither', async (t) => {
   await seated(world, { ann: 'a1' }, '7k/7p/8/8/8/8/1q6/K7 w');
   await ticksToMove(world);
   expect(run(world, 'board:state well_dispute')).toContain('dither marks: Chalk 0, Soot 0');
+});
+
+scenario('R6: the Hedge Dispute has its own minute, and is called at 50 seconds, while the Well Dispute keeps its 30', async (t) => {
+  const world = await boardGame(t, { boards: { [HEDGE]: { umpire: 'rank-and-file:umpire_hob' } } });
+  const board = world.server.modules.use('board');
+  const [ann, bea, dot, eve] = await world.bots('ann', 'bea', 'dot', 'eve');
+  if (!ann || !bea || !dot || !eve) throw new Error('no bots');
+  await place(world, { ann: 'e2', bea: 'd2' });
+  await place(world, { dot: 'e2', eve: 'd2' }, HEDGE);
+  run(world, 'board:start well_dispute');
+  run(world, 'board:start hedge_dispute');
+  const start = world.tick;
+  // One back each, so neither side has a majority.
+  for (const [first, second] of [[ann, bea], [dot, eve]] as const) {
+    await offer(first, 'e2e4');
+    await offer(second, 'g1f3');
+  }
+  const played: Record<string, number> = {};
+  const called: Record<string, number> = {};
+  while (Object.keys(played).length < 2 && world.tick - start < 1300) {
+    await world.advance({ ticks: 1 });
+    for (const [id, bot] of [[WELL, ann], [HEDGE, dot]] as const) {
+      if (board.phase(id) === 'playing') played[id] ??= world.tick - start;
+      if (said(bot, 'last_ten_seconds').length > 0) called[id] ??= world.tick - start;
+    }
+  }
+  expect(played).toEqual({ [WELL]: 600, [HEDGE]: 1200 });
+  expect(called).toEqual({ [WELL]: 400, [HEDGE]: 1000 });
 });

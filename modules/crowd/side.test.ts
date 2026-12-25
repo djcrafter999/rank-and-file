@@ -7,7 +7,7 @@ import { SIDE_CHANNEL } from './shared.ts';
 const heard = (bot: Bot) => bot.heard().filter((l) => l.channel === SIDE_CHANNEL).map((l) => `${l.from}: ${l.text}`);
 
 scenario('R30: a line to the side reaches that side of that match, bench included, and nobody else', async (t) => {
-  const world = await boardGame(t, { second: true });
+  const world = await boardGame(t);
   // Ben is a chalk pawn that Sid takes, so he is on the bench.
   const { ann, ben, sid } = await seated(world, { ann: 'e1', ben: 'e4', sid: 'd5' }, '4k3/8/8/3p4/4P3/8/8/4K3 b');
   const [eve, zoe, yan] = await world.bots('eve', 'zoe', 'yan');

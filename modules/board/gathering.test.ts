@@ -101,24 +101,23 @@ scenario('R3: strays go to the stands, and statues fill the empty squares', asyn
 });
 
 scenario('R40: a player seated on one board is not seated by another', async (t) => {
-  const world = await boardGame(t, { second: true, well: { minimum: 1 } });
+  const world = await boardGame(t, { boards: { [HEDGE]: { minimum: 1 } } });
   const board = world.server.modules.use('board');
   const [ann, bea, cal] = await world.bots('ann', 'bea', 'cal');
   if (!ann || !bea || !cal) throw new Error('no bots');
   await place(world, { ann: 'e2' });
   run(world, 'board:start well_dispute');
   // An admin drops Ann on the second board, among players of both sides.
-  const second = { x: 78, y: 16 };
   for (const [name, square] of [
     ['ann', 'a2'],
     ['cal', 'd7'],
   ] as const) {
-    const { x, y } = tileOf(square, second);
+    const { x, y } = tileOf(square, HEDGE);
     run(world, `teleport ${name} ${x} ${y}`);
   }
   await world.advance({ seconds: 2 });
   expect(board.phase(HEDGE)).toBe('gathering'); // Ann does not count for Chalk
-  const { x, y } = tileOf('e2', second);
+  const { x, y } = tileOf('e2', HEDGE);
   run(world, `teleport bea ${x} ${y}`);
   await world.advance({ seconds: 21 });
   expect(board.phase(HEDGE)).toBe('turn');
