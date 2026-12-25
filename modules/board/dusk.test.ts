@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 import * as chess from '../chess/rules.ts';
 import { hudContent } from './hud.ts';
 import { BoardState } from './shared.ts';
-import { boardGame, ENDINGS, hob, playMove, said, seated, WELL } from './testing.ts';
+import { boardGame, ENDINGS, GOOSE, hob, playMove, said, seated, WELL } from './testing.ts';
 import { boardView } from './view.ts';
 
 /**
@@ -27,19 +27,19 @@ function shuffle(p: chess.Position, stood: ReadonlySet<string>): chess.Move {
 }
 
 /** Shuffles until the match ends and returns how many moves were played. */
-async function shuffleToTheEnd(world: TestWorld, chalk: Bot, soot: Bot): Promise<number> {
+async function shuffleToTheEnd(world: TestWorld, chalk: Bot, soot: Bot, id = WELL): Promise<number> {
   const board = world.server.modules.use('board');
   const stood = new Set<string>();
   for (let played = 0; ; played++) {
-    if (board.phase(WELL) !== 'turn') {
+    if (board.phase(id) !== 'turn') {
       await world.advance({ ticks: 1 });
       return played;
     }
-    const p = chess.readPosition(board.position(WELL) ?? '');
+    const p = chess.readPosition(board.position(id) ?? '');
     if (p === null) throw new Error('no position');
     stood.add(chess.repetitionKey(p));
     const { from, to } = shuffle(p, stood);
-    await playMove(world, p.toMove === 'chalk' ? chalk : soot, chess.squareName(from) + chess.squareName(to));
+    await playMove(world, p.toMove === 'chalk' ? chalk : soot, chess.squareName(from) + chess.squareName(to), id);
   }
 }
 
@@ -68,6 +68,14 @@ scenario(
   },
   120_000,
 );
+
+scenario('R22, R36: on a small board dusk is after 40 moves each', async (t) => {
+  const world = await boardGame(t, { boards: { [GOOSE]: { umpire: 'rank-and-file:umpire_hob' } } });
+  const { ann, cal } = await seated(world, { ann: 'd1', cal: 'd6' }, '3k2/ppp3/6/6/PPP3/R2K2 w', GOOSE);
+  expect(await shuffleToTheEnd(world, ann, cal, GOOSE)).toBe(80);
+  expect(endOf(ann)).toEqual({ board: GOOSE, winner: 'chalk', how: 'dusk', players: expect.any(Array) });
+  expect(said(cal, 'dusk_rule')).toEqual([hob('dusk_rule', { board: 'The Goose Dispute', result: 'Chalk wins on points.' })]);
+}, 60_000);
 
 scenario("R22: the count is the board's own, and the panel says so from 10 moves before", async (t) => {
   const world = await boardGame(t, { well: { duskMoves: 12 } });

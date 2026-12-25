@@ -133,8 +133,8 @@ Players are given as entity IDs. All are broadcast except `board:moveBacked`.
   rules a page at a time, with the numbers of the board you are at.
 - Click one of your side's pieces, then a green square, to offer. With
   nothing picked, clicking a square your own piece can reach offers that
-  move. A pawn's move to the last rank first shows four pieces to choose
-  from: the queen on the square itself, the others behind it. Keys 1 to 9 back an offer. From
+  move. A pawn's move to the last rank first shows the pieces to choose
+  from (four, or three on a small board): the queen on the square itself, the others behind it. Keys 1 to 9 back an offer. From
   a bench, click a statue and press B to step in. Clicks off the squares
   still walk.
 
@@ -145,7 +145,7 @@ Players are given as entity IDs. All are broadcast except `board:moveBacked`.
 | Command | Does |
 |---------|------|
 | `board:state <board>` | Prints the phase, position, clock and seats |
-| `board:set <board> <position>` | Sets the position the next match starts from, in chess notation |
+| `board:set <board> <position>` | Sets the position the next match starts from, in chess notation (6 rows of 6 for a small board) |
 | `board:seat <board> <player> <square>` | Between matches, carries a player to the square, where a start seats them; in a match, puts them in a statue's place |
 | `board:seat <board> <player> off` | Unseats a player; a statue takes their square |
 | `board:start <board>` | Starts a match now, whoever is there |

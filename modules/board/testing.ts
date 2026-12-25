@@ -21,11 +21,15 @@ const game = fileURLToPath(new URL('../..', import.meta.url));
 export const GREEN = 'rank-and-file:midsummer_cross' as MapId;
 export const WELL = 'rank-and-file:well_dispute';
 export const HEDGE = 'rank-and-file:hedge_dispute';
+export const GOOSE = 'rank-and-file:goose_dispute';
+export const BRIDGE = 'rank-and-file:bridge_toll';
 
 /** Each board's enclosure on the map: its anchor, and squares a side (docs/content.md, Maps). */
 const PLACES: Readonly<Record<string, { readonly x: number; readonly y: number; readonly size: number }>> = {
   [WELL]: { x: 20, y: 16, size: 8 },
   [HEDGE]: { x: 78, y: 16, size: 8 },
+  [GOOSE]: { x: 22, y: 52, size: 6 },
+  [BRIDGE]: { x: 82, y: 52, size: 6 },
 };
 const placeOf = (board: string) => {
   const there = PLACES[board];
