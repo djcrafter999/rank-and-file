@@ -172,7 +172,14 @@ moment is 100 players in view of one another around one board. That is
 **unconfirmed**: the engine's 100 players were spread over a field, with
 a 99th-percentile tick of 26 to 44 ms, most of it with 1,000 NPCs that
 this game does not have. Budget: 100 players, 99th-percentile tick under
-25 ms. M3 measures 32 seated players and M7 the full green.
+25 ms. M7 measures the full green.
+
+Measured in M3 (`tests/full-board.test.ts`, engine 1.3.0, 2026-12-25): 32
+seated players and 8 in the stands play a 45-move game, with everyone
+voting, calling and heckling. Over 4,050 ticks the median was 0.5 ms, the
+99th percentile 3.8 ms and the longest 10.4 ms with the test alone, and
+5.0 and 15.4 ms with the whole suite running. These bots run in the
+server's own process, so the cost of real connections is not in it.
 
 ## Engine gaps
 
@@ -229,6 +236,17 @@ engine-bug-report skill, never as an issue or comment on its repository.
   buttons and are covered by scenario tests instead.
 - **Engine's answer:** missing, confirmed 2026-12-24; open issue 10.
 - **Message draft:** none; the issue covers it.
+
+### A capture can't bring in more than 20 new bots
+
+- **Needed for:** pictures of a full board (M3, M7).
+- **What happens:** a capture's bot tries to log in before it registers.
+  The 21st new name meets the server's limit on failed logins, and the
+  capture stops with `rate_limited`.
+- **Stand-in in the game:** `captures/full-board.ts` registers its accounts
+  first, with `/auth/register`. Issue #111 here tracks removing it.
+- **Engine's answer:** not asked yet on 2026-12-25; no engine issue covers
+  it.
 
 ### No spectator camera
 

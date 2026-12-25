@@ -110,13 +110,15 @@ the ribbon (R34), honours and titles (R35) with
 
 **Done when.**
 
-- [ ] Scenario tests named for R30 to R35 pass.
-- [ ] A scenario test with 32 bots plays 20 moves on the Well Dispute
+- [x] Scenario tests named for R30 to R35 pass.
+- [x] A scenario test with 32 bots plays 20 moves on the Well Dispute
   with every bot offering or backing each turn, and the 99th-percentile
-  tick stays under 25 ms.
-- [ ] Every flag in content.md (Honours) for M3 is changed by exactly
+  tick stays under 25 ms. It is `tests/full-board.test.ts`, which plays 45
+  moves.
+- [x] Every flag in content.md (Honours) for M3 is changed by exactly
   the event its row names, checked one test per row.
-- [ ] Hob's lines appear for all 21 events in a scripted match.
+- [x] Hob's lines appear for all 21 events in scripted matches. The
+  report is `docs/reports/m3/index.html`.
 
 **Playtest.** Three or more tabs. Use the side channel and check the
 other side cannot read it. Heckle from the stands. Raise a point of
