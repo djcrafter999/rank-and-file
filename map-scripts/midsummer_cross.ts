@@ -84,6 +84,7 @@ export default (b: MapBuilder): string => {
   green.rect(97, 36, 7, 9, T.water).rect(96, 37, 9, 7, T.water);
 
   green.place({ id: 'start', type: 'spawn_point', x: 56, y: 72 });
+  green.place({ id: 'noticeboard', type: 'board_noticeboard', x: 58, y: 68 });
   board(green, 'well_dispute', 8, { x: 20, y: 16 });
   board(green, 'hedge_dispute', 8, { x: 78, y: 16 });
   board(green, 'goose_dispute', 6, { x: 22, y: 52 });

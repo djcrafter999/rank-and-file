@@ -4,8 +4,8 @@ import { expect } from 'vitest';
 import { MoveBacked } from './shared.ts';
 import { back, boardGame, greenOf, offer, playMove, run, seated, WELL } from './testing.ts';
 
-/** The board events a player was sent, by name without the prefix, and the last event of a name. */
-const names = (bot: Bot) => bot.events().filter((e) => e.name.startsWith('board:') && e.name !== 'board:umpireSays').map((e) => e.name.slice(6));
+/** The match events a player was sent, by name without the prefix, and the last event of a name. */
+const names = (bot: Bot) => bot.events().filter((e) => e.name.startsWith('board:') && !['board:umpireSays', 'board:welcome'].includes(e.name)).map((e) => e.name.slice(6));
 const last = (bot: Bot, name: string) => bot.events().filter((e) => e.name === `board:${name}`).at(-1)?.data;
 
 scenario('a match with a capture, a check and a mate raises each event once, at its moment', async (t) => {
