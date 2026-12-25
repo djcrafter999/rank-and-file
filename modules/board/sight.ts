@@ -34,13 +34,30 @@ const seenFrom = ({ size, anchor }: Place, eye: Point): Box => ({
   bottom: anchor.y + 1 + size - eye.y,
 });
 
+/** The turn panel's width without its frame, in CSS pixels: what it likes, and the least it can do with. */
+const PANEL_WIDTH = { most: 270, least: 200 } as const;
+/** What the panel's frame, its padding and its distance from the window's edge take. */
+const PANEL_ROUND = 40;
+/** From the middle of a corner square of a big board to the far side of the board, in tiles. */
+const FARTHEST = 7.5;
+
 /**
- * What to tell a player who may walk (R24) and can't see every square: where
- * to stand, or to fold the chat. Empty when the whole board is in sight.
+ * How wide the turn panel may be, in CSS pixels, to stay beside a big board
+ * for a player on any square of it. In a window too narrow for that it stops
+ * at the least it can do with.
+ */
+export function panelWidth(view: { readonly width: number; readonly tileSize: number; readonly zoom: number }): number {
+  const beside = view.width / 2 - FARTHEST * view.tileSize * view.zoom - PANEL_ROUND;
+  return Math.floor(Math.max(PANEL_WIDTH.least, Math.min(PANEL_WIDTH.most, beside)));
+}
+
+/**
+ * What to tell a player who can't see every square: where to stand, if they
+ * may walk (R24), or to fold the chat. Empty when the whole board is in sight.
  *
  * `eye` is the middle of the view on the map, in tiles.
  */
-export function sightHint(board: Place, eye: Point, sight: Sight): string {
+export function sightHint(board: Place, eye: Point, sight: Sight, walks: boolean): string {
   const clear = (from: Point): boolean => {
     const squares = seenFrom(board, from);
     return within(squares, sight.window) && !overlap(squares, sight.panel);
@@ -49,6 +66,8 @@ export function sightHint(board: Place, eye: Point, sight: Sight): string {
     const hidden = sight.chat !== null && overlap(seenFrom(board, eye), sight.chat);
     return hidden ? 'The chat is over part of the board. Press C to fold it away.' : '';
   }
+  // ENGINE-GAP: https://github.com/djcrafter999/rank-and-file/issues/158. Remove when a game can say how many tiles its view must show.
+  if (!walks) return 'Your window cuts off part of the board. Zoom the page out a little to see all of it.';
   const row = board.size / 2;
   // The columns of the stands beside the rope. The right one comes first: the turn panel is on the right, so it is clear of the board there.
   for (const [side, x] of [
