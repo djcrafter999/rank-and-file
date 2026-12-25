@@ -1,9 +1,11 @@
 import type { Bot } from '@flagstone-engine/bots';
-import { Sprite } from '@flagstone-engine/sim';
+import { type ComponentValue, Sprite } from '@flagstone-engine/sim';
 import type { TestWorld } from '@flagstone-engine/testkit';
 import { greenOf, LONG_GAME as ANCHOR, run } from '../board/testing.ts';
-import { readPosition, squareName } from '../chess/rules.ts';
-import type { Village } from './shared.ts';
+import { type Kind, readPosition, squareName, START } from '../chess/rules.ts';
+import { longHud } from './hud.ts';
+import type { LongBallot, LongGameState, Village } from './shared.ts';
+import { longView } from './view.ts';
 
 /** Helpers for the module's scenario tests. */
 
@@ -39,4 +41,33 @@ export function wrongStatues(world: TestWorld): string[] {
     const right = JSON.stringify(looks) === JSON.stringify(wanted) && game.pieceOn(square) === there[0];
     return right ? [] : [`${square} holds ${looks.join(', ') || 'nothing'}`];
   });
+}
+
+export const offer = (bot: Bot, move: string, promotion?: string) =>
+  bot.intent('longgame:offer', { from: move.slice(0, 2), to: move.slice(2, 4), ...(promotion && { promotion }) });
+export const back = (bot: Bot, number: number) => bot.intent('longgame:back', { offer: number });
+
+/** Bots by name, each of a village, inside the enclosure. */
+export async function villagers<N extends string>(world: TestWorld, of: Readonly<Record<N, Village | null>>): Promise<Record<N, Bot>> {
+  const names = Object.keys(of) as N[];
+  const bots = await world.bots(...names);
+  await gather(world, ...names);
+  for (const [i, bot] of bots.entries()) {
+    const village = of[names[i] as N];
+    if (village !== null) await choose(bot, village);
+  }
+  return Object.fromEntries(names.map((n, i) => [n, bots[i]])) as Record<N, Bot>;
+}
+
+export const NAMES: Readonly<Record<Kind, string>> = { pawn: 'Pawn', knight: 'Knight', bishop: 'Bishop', rook: 'Rook', queen: 'Queen', king: 'King' };
+
+/** What the browser's panels are given for a player of a village, half an hour before the turn ends. */
+export function seenBy(
+  village: Village | null,
+  state: Partial<ComponentValue<typeof LongGameState>> = {},
+  ballot?: ComponentValue<typeof LongBallot>,
+) {
+  const view = longView({ anchor: { ...ANCHOR }, position: START, endsAt: 1_800_000, offers: [], lastMove: null, ...state });
+  if (view === null) throw new Error('The position does not read.');
+  return { village, view, hud: longHud({ title: 'The Long Game', view, names: NAMES, village, ballot, now: 0 }) };
 }

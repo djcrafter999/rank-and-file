@@ -170,6 +170,14 @@ export const HUD_STYLE = `
 .rf-button.on { background: #f2c14e; border-color: #f2c14e; color: #1c1a16; }
 `;
 
+/** Seconds as the clock shows them: from 100 on as minutes, or as `1:02:03`. */
+export function clockText(seconds: number): string {
+  if (seconds < 100) return String(seconds);
+  const two = (n: number): string => String(n).padStart(2, '0');
+  const [h, m, s] = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
+  return h > 0 ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
+}
+
 /** Puts the content into the HUD's element. Text only: names come from players. */
 export function renderHud(root: HTMLElement, content: HudContent, told: string, good: boolean): void {
   const el = (tag: string, className: string, text = '', ...children: HTMLElement[]): HTMLElement => {
@@ -179,7 +187,7 @@ export function renderHud(root: HTMLElement, content: HudContent, told: string, 
     e.append(...children);
     return e;
   };
-  const clock = el('span', 'rf-hud-clock', content.seconds === null ? '' : String(content.seconds));
+  const clock = el('span', 'rf-hud-clock', content.seconds === null ? '' : clockText(content.seconds));
   clock.classList.toggle('low', content.side !== null && content.seconds !== null && content.seconds <= 10);
   root.replaceChildren(
     el('div', 'rf-hud-top', '', el('span', 'rf-hud-title', content.title), clock),

@@ -1,11 +1,12 @@
 import type {} from '@flagstone-engine/flags/shared';
 import type { EntityId } from '@flagstone-engine/schema';
 import { defineServer } from '@flagstone-engine/server';
-import { OK, reject } from '@flagstone-engine/sim';
+import { type IntentResult, OK, reject } from '@flagstone-engine/sim';
 import { placeFigure } from '../board/figures.ts';
 import { parseSquare, writePosition } from '../chess/rules.ts';
+import type { Voter } from './game.ts';
 import { LongGameRun } from './run.ts';
-import { ChooseIntent, Lectern, type LongGameApi, longgameModule, VILLAGE_FLAG, VILLAGE_IDS, VILLAGES, villageOf } from './shared.ts';
+import { ChooseIntent, Lectern, LongBackIntent, LongOfferIntent, type LongGameApi, longgameModule, VILLAGE_FLAG, VILLAGE_IDS, VILLAGES, villageOf } from './shared.ts';
 
 export const longgame = defineServer(longgameModule, (ctx): LongGameApi => {
   const flags = ctx.use('flags');
@@ -15,7 +16,9 @@ export const longgame = defineServer(longgameModule, (ctx): LongGameApi => {
   if (place === undefined) ctx.log('No map has a longgame_anchor, so there is no Long Game.');
   for (const { entity } of more) ctx.log(`There is one Long Game; the anchor ${entity.id} is left out.`);
 
-  const run = place === undefined ? undefined : new LongGameRun(ctx, place);
+  const def = ctx.content('long_games').get(place?.props.game ?? '');
+  if (place !== undefined && def === undefined) ctx.log(`${place.entity.id} names '${place.props.game}', which is not in content/long_games.`);
+  const run = place === undefined || def === undefined ? undefined : new LongGameRun(ctx, place, def);
   if (run !== undefined)
     ctx.system({
       id: 'longgame:run',
@@ -33,6 +36,30 @@ export const longgame = defineServer(longgameModule, (ctx): LongGameApi => {
     return OK;
   });
 
+  // Offers and backs (R38). Where someone stands and their village say if they have a say.
+  const vote = (entity: EntityId, cast: (run: LongGameRun, voter: Voter) => string | null): IntentResult => {
+    const voter = run?.voter(entity) ?? 'not_at_the_long_game';
+    const refused = run === undefined || typeof voter === 'string' ? String(voter) : cast(run, voter);
+    return refused === null ? OK : reject(refused);
+  };
+  ctx.intent(LongOfferIntent, (_instance, entity, { from, to, promotion }) => {
+    const [a, b] = [parseSquare(from), parseSquare(to)];
+    if (a === null || b === null) return reject('cannot_go_there');
+    return vote(entity, ({ game }, voter) => game.offer(voter, { from: a, to: b, ...(promotion && { promotion }) }));
+  });
+  ctx.intent(LongBackIntent, (_instance, entity, { offer }) => vote(entity, ({ game }, voter) => game.back(voter, offer)));
+
+  ctx.command({
+    name: 'longgame:advance',
+    role: 'admin',
+    usage: '',
+    description: 'Ends the current turn of the Long Game now, as if its clock had run out.',
+    run() {
+      if (run === undefined) return { ok: false, output: 'There is no Long Game on any map.' };
+      run.endTurn();
+      return { ok: true, output: run.describe() };
+    },
+  });
   ctx.command({
     name: 'longgame:village',
     role: 'admin',
@@ -43,7 +70,10 @@ export const longgame = defineServer(longgameModule, (ctx): LongGameApi => {
       if (player === undefined) return { ok: false, output: `Nobody called ${who || '(nothing)'} is playing.` };
       const chosen = VILLAGE_IDS.find((id) => id === name);
       if (chosen === undefined && name !== 'none') return { ok: false, output: `'${name}' is not a village. Use ${VILLAGE_IDS.join(', ')} or none.` };
+      const before = village(player.entity);
       flags.set(player.entity, VILLAGE_FLAG, chosen === undefined ? 0 : VILLAGES[chosen].flag);
+      // A back this turn was for the village they have left.
+      if (chosen !== before) run?.withdraw(player.entity);
       return { ok: true, output: chosen === undefined ? `${player.name} may choose a village again.` : `${player.name} is of ${VILLAGES[chosen].name}.` };
     },
   });
@@ -77,6 +107,8 @@ export const longgame = defineServer(longgameModule, (ctx): LongGameApi => {
   return {
     village,
     position: () => (run === undefined ? '' : writePosition(run.game.position)),
+    ticksLeft: () => run?.game.ticksLeft ?? 0,
+    offers: () => run?.offerViews() ?? [],
     pieceOn: (name) => {
       const square = parseSquare(name);
       return square === null ? undefined : run?.statues.get(square);

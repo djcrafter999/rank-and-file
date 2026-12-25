@@ -12,6 +12,52 @@ which plays Chalk, and 2 is Nether Cross, which plays Soot. The intent
 `not_at_the_long_game`. `ctx.use('longgame').village(entity)` gives it.
 
 The panel, from a click on a lectern, asks the question until it is answered.
+`longgame:village`, when it changes a village, withdraws the character's back.
+
+## The turn (R38)
+
+A turn lasts 36,000 ticks (`clockMs` in `long_games`). A player with the village of the side to
+move, inside the enclosure, may offer and back. The caps on offers are the
+`board` module's, and so are the reasons for refusing a move. Votes are kept by
+character, so a back stays when its player walks off or logs out. Every back
+counts 1, whoever's piece moves.
+
+When the clock runs out, and never sooner, the most backed offer is played, the
+earliest of a tie. A turn with no offer plays a legal move picked by the world's
+seeded generator. The statues go to their squares at once, and the other
+side's clock starts in the same tick: there is no 1.5 seconds of play as on a match board (R14).
+
+## Intents
+
+- `longgame:choose` `{ village }`: chooses a village, once.
+- `longgame:offer` `{ from, to, promotion? }`: offers a move, and backs it. A live
+  move offered again is a back.
+- `longgame:back` `{ offer }`: moves your back to an offer by its number.
+
+All are refused with a code; `REFUSALS` in `shared.ts` has the words for the
+Long Game's own, and `REFUSALS` in the `board` module for the rest.
+
+## Events
+
+- `longgame:movePlayed` `{ side, piece, from, to, taken, check, mate, by,
+  promotion? }`, broadcast. `by` is the name of whoever offered the move, or null
+  when nobody did.
+
+## Components
+
+- `longgame:state`, on an unseen entity in the middle of the board: the position,
+  when the turn ends, the offers with their counts and the last move.
+- `longgame:ballot`, on a player with a village and sent only to them: their
+  back, and the offers they have left. Nobody is told who else backs what.
+- `longgame:lectern`, on a lectern: its village.
+
+## In the browser
+
+The overlay, the clicks and the number keys are the `board` module's, and work in
+the enclosure as on a match board. The turn panel shows there too; it gives way
+to the Long Game's panel, which a click on a lectern opens and which has the
+position, the clock and the offers with a button to back each. Someone with no
+village who clicks the board gets that panel and its question.
 
 ## The board (R38, R5)
 
@@ -22,8 +68,7 @@ a statue. The module sets them at boot, from the saved game or on the starting
 squares, and moves them by hand: no transfer lands on a blocked tile.
 
 `game.ts` is one game with no world in it: where it began and every move since,
-from which the position follows. `longgame:state`, on an unseen entity in the
-middle of the board, tells everyone near.
+from which the position follows.
 
 ## Placed entity types
 
@@ -43,12 +88,13 @@ and played by whoever stands on them.
 
 | Command | Does |
 |---------|------|
+| `longgame:advance` | Ends the current turn now, as if its clock had run out |
 | `longgame:village <player> <upper_cross\|nether_cross\|none>` | Changes a character's village; with `none` they may choose again |
 
 ## Files
 
 `shared.ts` has the definitions, `game.ts` the game, `run.ts` its board on the
 map and `server.ts` the server's part. In the browser, `view.ts` gives the state
-to the `board` module's overlay, `panel.ts` is the panel and `client.ts` joins
-them. `testing.ts` has helpers for the
+to the `board` module's overlay and clicks, `hud.ts` is what the turn panel says,
+`panel.ts` is the panel and `client.ts` joins them. `testing.ts` has helpers for the
 scenario tests.

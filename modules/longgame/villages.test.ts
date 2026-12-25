@@ -5,12 +5,12 @@ import { expect, test } from 'vitest';
 import { boardGame, greenOf, run } from '../board/testing.ts';
 import { longGameContent, QUESTION } from './panel.ts';
 import { Lectern, LongGameSchema, VILLAGE_FLAG, villageOf } from './shared.ts';
-import { choose, gather } from './testing.ts';
+import { choose, gather, seenBy } from './testing.ts';
 import longGame from '../../content/long_games/long_game.json' with { type: 'json' };
 
-const def = LongGameSchema.parse(longGame);
-/** What the panel asks a character whose flag holds this. */
-const asked = (flag: number) => longGameContent({ def, village: villageOf(flag) }).question;
+/** What the panel says to a character whose flag holds this. */
+const panel = (flag: number) => longGameContent({ ...seenBy(villageOf(flag)), def: LongGameSchema.parse(longGame) });
+const asked = (flag: number) => panel(flag).question;
 
 scenario('R39: a character is asked for their village once, and the answer is kept', async (t) => {
   const world = await boardGame(t);
@@ -26,7 +26,7 @@ scenario('R39: a character is asked for their village once, and the answer is ke
   expect([flag(una), flag(ned)]).toEqual([1, 2]);
   expect(world.server.modules.use('longgame').village(una.self().id)).toBe('upper_cross');
   expect(asked(flag(una))).toBeNull();
-  expect(longGameContent({ def, village: 'nether_cross' }).you).toBe('You are of Nether Cross, and speak for Soot.');
+  expect(panel(2).you).toBe('You are of Nether Cross, and speak for Soot.');
 
   world.restart();
   const again = await world.bot('una');

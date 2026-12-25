@@ -1,11 +1,12 @@
 import type { EntityId } from '@flagstone-engine/schema';
 import type { PlacedOf, ServerContext } from '@flagstone-engine/server';
-import { type ComponentValue, type MapInstance, PlayerControlled, Position, Unsaved } from '@flagstone-engine/sim';
-import { placeStatue } from '../board/figures.ts';
+import { type ComponentValue, type MapInstance, Name, PlayerControlled, Position, Unsaved } from '@flagstone-engine/sim';
+import { placeStatue, recutStatue } from '../board/figures.ts';
 import { boardLayout, isInEnclosure, isInsideRope, type Point, squareToLocal } from '../board/layout.ts';
 import * as chess from '../chess/rules.ts';
-import { LongGame } from './game.ts';
-import { type longgameModule, LongGameState } from './shared.ts';
+import { LongGame, type TurnRules, type Voter } from './game.ts';
+import type {} from '@flagstone-engine/flags/shared';
+import { LongBallot, type LongGameDef, type longgameModule, LongGameState, LongMovePlayed, type LongOfferView, VILLAGE_FLAG, villageOf, VILLAGES } from './shared.ts';
 
 type Ctx = ServerContext<typeof longgameModule>;
 
@@ -25,21 +26,29 @@ export class LongGameRun {
   private sent = '';
   private readonly ctx: Ctx;
   private readonly place: PlacedOf<unknown>;
+  private readonly rules: TurnRules;
+  /** The tick the running turn ends at. */
+  private endsAt: number;
+  /** What each player near was last told of their own votes. */
+  private readonly ballots = new Map<EntityId, string>();
 
-  constructor(ctx: Ctx, place: PlacedOf<unknown>) {
+  constructor(ctx: Ctx, place: PlacedOf<unknown>, def: LongGameDef) {
     this.ctx = ctx;
     this.place = place;
+    const { offersPerPlayer, offersPerTurn } = ctx.use('board').config;
+    this.rules = { turnTicks: ctx.world.ticksFor(def.clockMs), offersPerPlayer, offersPerTurn };
     this.game = this.load();
+    this.endsAt = ctx.world.tick + this.game.ticksLeft;
   }
 
   private load(): LongGame {
     const saved = this.ctx.store.get(GAME_KEY);
-    if (saved === undefined) return new LongGame();
+    if (saved === undefined) return new LongGame(this.rules);
     try {
-      return LongGame.read(saved);
+      return LongGame.read(this.rules, saved);
     } catch (error) {
       this.ctx.log(`The saved Long Game does not read, so a new one starts: ${String(error)}`);
-      return new LongGame();
+      return new LongGame(this.rules);
     }
   }
 
@@ -68,8 +77,114 @@ export class LongGameRun {
   /** Runs every tick, after the tick's intents. */
   tick(): void {
     if (this.stateEntity === null) this.setStatues();
+    this.game.ticksLeft = this.endsAt - this.ctx.world.tick;
+    if (this.game.ticksLeft <= 0) this.endTurn();
     if (this.ctx.world.tick % SWEEP_EVERY === 0) this.sweep();
     this.publish();
+  }
+
+  // The turn (R38)
+
+  /** Who a player speaks for here, or why they have no say. */
+  voter(entity: EntityId): Voter | string {
+    return this.hasNear(entity) ? (this.villager(entity) ?? 'no_village') : 'not_at_the_long_game';
+  }
+
+  /** Who a player speaks for, wherever they stand, or null with no village. */
+  private villager(entity: EntityId): Voter | null {
+    const village = villageOf(this.ctx.use('flags').get(entity, VILLAGE_FLAG));
+    if (village === null) return null;
+    const { entities } = this.instance;
+    return {
+      character: entities.get(entity, PlayerControlled)?.characterId ?? '',
+      name: entities.get(entity, Name)?.name ?? '?',
+      side: VILLAGES[village].side,
+    };
+  }
+
+  /** Takes back a player's back on the running turn. */
+  withdraw(entity: EntityId): void {
+    this.game.backs.delete(this.instance.entities.get(entity, PlayerControlled)?.characterId ?? '');
+  }
+
+  /**
+   * The clock ran out, or an admin ended the turn. The most backed offer is
+   * played; with none, a legal move picked by the world's seeded generator,
+   * and nobody is marked for it.
+   */
+  endTurn(): void {
+    const { game, instance } = this;
+    const offer = game.best();
+    const legal = chess.legalMoves(game.position);
+    const move = offer?.move ?? legal[this.ctx.world.rng.int(0, Math.max(0, legal.length - 1))];
+    if (move === undefined) {
+      this.startGame();
+      return;
+    }
+    const { piece, promotion, taken, takenOn, rook } = game.play(move);
+    this.endsAt = this.ctx.world.tick + game.ticksLeft;
+    // As on any board (R14): the taken piece leaves first, then the mover goes to its square, then in castling the rook.
+    const loser = takenOn === null ? undefined : this.statues.get(takenOn);
+    if (takenOn !== null) this.statues.delete(takenOn);
+    if (loser !== undefined) instance.entities.destroy(loser);
+    this.moveStatue(move);
+    const mover = this.statues.get(move.to);
+    if (promotion !== null && mover !== undefined) recutStatue(instance, mover, promotion);
+    if (rook !== null) this.moveStatue(rook);
+    const { position } = game;
+    instance.events.emit(LongMovePlayed, {
+      side: piece.side,
+      piece: piece.kind,
+      from: chess.squareName(move.from),
+      to: chess.squareName(move.to),
+      taken: taken?.kind ?? null,
+      check: chess.inCheck(position, position.toMove),
+      mate: chess.statusOf(position).end === 'checkmate',
+      by: offer?.byName ?? null,
+      ...(promotion && { promotion }),
+    });
+  }
+
+  private startGame(): void {
+    this.game = new LongGame(this.rules);
+    this.endsAt = this.ctx.world.tick + this.game.ticksLeft;
+    this.setStatues();
+  }
+
+  private moveStatue({ from, to }: chess.Move): void {
+    const statue = this.statues.get(from);
+    if (statue === undefined) return;
+    this.statues.delete(from);
+    this.statues.set(to, statue);
+    this.putOnSquare(statue, to);
+  }
+
+  private putOnSquare(statue: EntityId, square: chess.SquareIndex): void {
+    const at = this.instance.entities.get(statue, Position);
+    const { x, y } = this.tileOf(square);
+    if (at !== undefined && (at.x !== x || at.y !== y)) this.instance.entities.set(statue, Position, { ...at, x, y });
+  }
+
+  offerViews(): LongOfferView[] {
+    return this.game.offers.map(({ move, byName }, i) => ({
+      number: i + 1,
+      from: chess.squareName(move.from),
+      to: chess.squareName(move.to),
+      ...(move.promotion && { promotion: move.promotion }),
+      by: byName,
+      backs: this.game.backsOn(i + 1),
+    }));
+  }
+
+  /** The game in a few lines of text, for the admin commands. */
+  describe(): string {
+    const { position, moves, ticksLeft } = this.game;
+    return [
+      `position: ${chess.writePosition(position)}`,
+      `moves: ${moves.length}`,
+      `clock: ${(ticksLeft / this.ctx.world.tickRate).toFixed(1)} s`,
+      ...this.offerViews().map((o) => `offer ${o.number}: ${o.from}${o.to}${o.promotion ? ` ${o.promotion}` : ''} by ${o.by}, ${o.backs} back(s)`),
+    ].join('\n');
   }
 
   /** Puts a statue on every square that holds a piece, in place of those that stood there. */
@@ -91,14 +206,10 @@ export class LongGameRun {
       const to = free.shift() ?? this.toMap({ x: -3, y: 5 });
       this.instance.requestTransfer(id, { map: this.place.mapId, ...to, floor: 0 });
     }
-    for (const [square, statue] of this.statues) {
-      const at = entities.get(statue, Position);
-      const { x, y } = this.tileOf(square);
-      if (at !== undefined && (at.x !== x || at.y !== y)) entities.set(statue, Position, { ...at, x, y });
-    }
+    for (const [square, statue] of this.statues) this.putOnSquare(statue, square);
   }
 
-  /** Sends the game's state to everyone near, when it has changed. */
+  /** Sends the game's state to everyone near, and to each player with a village their own votes, when they have changed. */
   private publish(): void {
     const { entities } = this.instance;
     if (this.stateEntity === null || !entities.exists(this.stateEntity)) {
@@ -112,11 +223,22 @@ export class LongGameRun {
     const state: ComponentValue<typeof LongGameState> = {
       anchor: this.toMap({ x: 0, y: 0 }),
       position: chess.writePosition(position),
+      endsAt: (this.endsAt * 1000) / this.ctx.world.tickRate,
+      offers: this.offerViews(),
       lastMove: last === undefined ? null : { from: chess.squareName(last.from), to: chess.squareName(last.to) },
     };
     const text = JSON.stringify(state);
-    if (text === this.sent) return;
+    if (text !== this.sent) entities.set(this.stateEntity, LongGameState, state);
     this.sent = text;
-    entities.set(this.stateEntity, LongGameState, state);
+    for (const id of entities.with(PlayerControlled)) {
+      const voter = this.villager(id);
+      if (voter === null) continue;
+      const ballot = { mine: this.game.backs.get(voter.character) ?? null, offersLeft: this.game.offersLeft(voter.character) };
+      const words = JSON.stringify(ballot);
+      if (this.ballots.get(id) === words && entities.has(id, LongBallot)) continue;
+      this.ballots.set(id, words);
+      entities.set(id, LongBallot, ballot);
+    }
+    for (const id of this.ballots.keys()) if (!entities.exists(id)) this.ballots.delete(id);
   }
 }
