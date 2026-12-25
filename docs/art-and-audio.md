@@ -46,9 +46,9 @@ earlier.
 | `rank-and-file:statue_chalk` | sprite | 6 frames | Statues | M6 | M6 |
 | `rank-and-file:statue_soot` | sprite | 6 frames | Statues | M6 | M6 |
 | `rank-and-file:villager` | sprite | 4 facings x 2 walk frames plus idle | Players | M6 | M6 (scaffold character) |
-| `rank-and-file:umpire` | sprite | 5 frames (Hob, Ottoline, Pip, Marrow, Wenna) | Umpire figures | M6 | M6 (plain figures) |
+| `rank-and-file:umpire` | sprite | 5 frames (Hob, Ottoline, Pip, Marrow, Wenna) | Umpire figures | M6 | M6 |
 | `rank-and-file:furniture` | sprite | 4 frames: signpost, noticeboard, lectern, Tally Stone | Placed figures | M6 | M6 |
-| `rank-and-file:markers` | sprite | 17 frames: arrow head, discs 1-9, last-move corner, lit dot, call mark, ribbon, check ring, white flag, handshake | Overlay and HUD | M6 | M6 (plain shapes from the effect layer) |
+| `rank-and-file:markers` | sprite | 32 frames: arrow head pointing east, discs 1-9, last-move corners, lit dot, call mark, ribbon, check ring, white flag, handshake, then the arrow head's 15 other ways, clockwise | Overlay and HUD | M6 | M6 |
 | Parchment theme | UI theme | colours and one border image | All panels | M6 | M6 |
 
 ## Lighting, particles and weather

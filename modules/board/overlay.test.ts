@@ -7,7 +7,7 @@ import { KINDS } from '../chess/rules.ts';
 import { clientOf, drawn } from './drawing.ts';
 import { hudContent } from './hud.ts';
 import { BoardInput } from './input.ts';
-import { BADGE_UP, BADGES, MARKERS, STATUE_BADGE_DOWN } from './overlay.ts';
+import { BADGE_UP, BADGES, MARKERS, STATUE_BADGE_ASIDE, STATUE_BADGE_DOWN } from './overlay.ts';
 import { Ballot, BoardRoster, BoardState, Seat } from './shared.ts';
 import { at, back, boardGame, offer, playMove, run, seated, tileOf, WELL } from './testing.ts';
 import { benchOf, boardView, inEnclosure } from './view.ts';
@@ -50,7 +50,8 @@ scenario('the overlay has a badge on all 32 pieces and one numbered arrow per li
     [...'abcdefgh'].map((file) => {
       const { x, y } = tileOf(`${file}${rank}`);
       const player = ['e2', 'd2', 'e7'].includes(`${file}${rank}`);
-      return `${x + 0.5},${y + 0.5 + (player ? -BADGE_UP : STATUE_BADGE_DOWN)}`;
+      // The king behind Cal has its badge beside Cal's.
+      return `${x + 0.5 - (file + rank === 'e8' ? STATUE_BADGE_ASIDE : 0)},${y + 0.5 + (player ? -BADGE_UP : STATUE_BADGE_DOWN)}`;
     }),
   );
   expect(badges.map(({ x, y }) => `${x},${y}`).sort()).toEqual(wanted.sort());

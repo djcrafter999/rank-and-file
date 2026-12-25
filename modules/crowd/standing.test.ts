@@ -71,8 +71,8 @@ scenario('R34: a benched player can wear the ribbon, drawn on them where they st
   const where = (id: number) => sid.see(id)?.get(Position);
   const bench = at(world, ann.self().id) ?? { x: 0, y: 0 };
   expect(ribbons(standing(sid), where)).toMatchObject([
-    { frame: 13, x: bench.x + 0.22, y: bench.y + 0.74 },
-    { frame: 13, x: 25.22, y: 18.74 }, // e7
+    { frame: 13, x: bench.x + 0.75, y: bench.y + 0.75 },
+    { frame: 13, x: 25.75, y: 18.75 }, // e7
   ]);
 });
 

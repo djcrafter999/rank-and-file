@@ -1,16 +1,21 @@
 import type { EffectItem } from '@flagstone-engine/client';
 import * as chess from '../chess/rules.ts';
 import { squareToLocal } from './layout.ts';
-import { type BoardView, isStatue } from './view.ts';
+import { type BoardView, isStatue, middleOf } from './view.ts';
 
 /** Frames of `rank-and-file:markers`. */
 const MARK = { disc: 0, lastMove: 10, lit: 11, check: 14 } as const;
+/** The arrow heads, one for each way a piece can go: clockwise from east, each with its point in the middle of its frame. */
+export const HEADS = [0, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31] as const;
 export const MARKERS = 'rank-and-file:markers';
 export const BADGES = 'rank-and-file:badges';
 
 const SIDE_COLOR: Readonly<Record<chess.Side, number>> = { chalk: 0x8fb8dc, soot: 0xb5532d };
 const MINE = 0xf2c14e;
 const OTHER = 0xffffff;
+const CHECK = 0xe8483a;
+/** How far from the middle of its square an offer's arrow starts, so that it is clear of the name over the piece's head. */
+const CLEAR_OF_NAME = 0.5;
 /** Pips shown at most under an offer's number; the turn list has the exact count. */
 const MAX_PIPS = 8;
 
@@ -20,6 +25,18 @@ const MAX_PIPS = 8;
  */
 export const BADGE_UP = 26 / 32;
 export const STATUE_BADGE_DOWN = 6 / 32;
+export const STATUE_BADGE_ASIDE = 14 / 32;
+
+/** Where the badge of the piece on a square is during a match. */
+export function badgeSpot(view: BoardView, square: chess.SquareIndex, side: chess.Side): { x: number; y: number } {
+  const { x, y } = middleOf(view, square);
+  if (!isStatue(view, square, side)) return { x, y: y - BADGE_UP };
+  // A player right in front of a statue has their badge at the same height, so the statue's moves over.
+  const front = chess.squareAt(chess.fileOf(square), chess.rankOf(square) - 1);
+  const piece = view.position.squares[front];
+  const covered = piece != null && !isStatue(view, front, piece.side);
+  return { x: covered ? x - STATUE_BADGE_ASIDE : x, y: y + STATUE_BADGE_DOWN };
+}
 
 export interface OverlayInput {
   readonly view: BoardView;
@@ -42,10 +59,7 @@ export function overlay({ view, badges, selected, lit, choices = [], mine }: Ove
     const p = squareToLocal(state.size, { file: chess.fileOf(square) + 1, rank: chess.rankOf(square) + 1 });
     return { x: state.anchor.x + p.x, y: state.anchor.y + p.y };
   };
-  const middle = (square: chess.SquareIndex): { x: number; y: number } => {
-    const p = corner(square);
-    return { x: p.x + 0.5, y: p.y + 0.5 };
-  };
+  const middle = (square: chess.SquareIndex) => middleOf(view, square);
   const square = (name: string): chess.SquareIndex => chess.parseSquare(name) ?? 0;
   /** A square's outline, inside its edges. */
   const frame = (at: chess.SquareIndex, color: number, alpha: number, width = 0.07): void => {
@@ -65,11 +79,11 @@ export function overlay({ view, badges, selected, lit, choices = [], mine }: Ove
     for (const name of [state.lastMove.from, state.lastMove.to]) {
       const { x, y } = corner(square(name));
       out.push({ kind: 'rect', x, y, w: 1, h: 1, color: MINE, alpha: 0.25 });
-      frame(square(name), MINE, 0.8);
+      out.push({ kind: 'sprite', sprite: MARKERS, frame: MARK.lastMove, ...middle(square(name)) });
     }
 
   if (view.checked !== null && !gathering)
-    out.push({ kind: 'sprite', sprite: MARKERS, frame: MARK.check, ...middle(view.checked) });
+    out.push({ kind: 'sprite', sprite: MARKERS, frame: MARK.check, ...middle(view.checked), tint: CHECK });
 
   if (selected !== null) frame(selected, 0x3fa34d, 1, 0.09);
   for (const s of lit) out.push({ kind: 'sprite', sprite: MARKERS, frame: MARK.lit, ...middle(s) });
@@ -80,8 +94,7 @@ export function overlay({ view, badges, selected, lit, choices = [], mine }: Ove
     if (piece === null) continue;
     const badge = badges[piece.kind] + (piece.side === 'chalk' ? 0 : 6);
     if (gathering) frame(s, SIDE_COLOR[piece.side], 0.9, 0.06);
-    const { x, y } = middle(s);
-    out.push({ kind: 'sprite', sprite: BADGES, frame: badge, x, y: gathering ? y : isStatue(view, s, piece.side) ? y + STATUE_BADGE_DOWN : y - BADGE_UP });
+    out.push({ kind: 'sprite', sprite: BADGES, frame: badge, ...(gathering ? middle(s) : badgeSpot(view, s, piece.side)) });
   }
 
   for (const offer of state.offers) {
@@ -90,19 +103,19 @@ export function overlay({ view, badges, selected, lit, choices = [], mine }: Ove
     const color = offer.number === mine ? MINE : OTHER;
     const length = Math.hypot(to.x - from.x, to.y - from.y);
     const [dx, dy] = [(to.x - from.x) / length, (to.y - from.y) / length];
-    const line = (x1: number, y1: number, x2: number, y2: number): void => {
-      out.push({ kind: 'line', x1, y1, x2, y2, color: 0x1c1c1c, width: 0.17, alpha: 0.55 });
-      out.push({ kind: 'line', x1, y1, x2, y2, color, width: 0.1, alpha: 0.95 });
-    };
-    const tip = { x: to.x - dx * 0.1, y: to.y - dy * 0.1 };
-    line(from.x, from.y, tip.x, tip.y);
-    line(tip.x, tip.y, tip.x - dx * 0.28 - dy * 0.2, tip.y - dy * 0.28 + dx * 0.2);
-    line(tip.x, tip.y, tip.x - dx * 0.28 + dy * 0.2, tip.y - dy * 0.28 - dx * 0.2);
+    const start = { x1: from.x + dx * CLEAR_OF_NAME, y1: from.y + dy * CLEAR_OF_NAME };
+    // The line ends inside the head, whose point is a little past the middle of the square.
+    const end = { x2: to.x - dx * 0.15, y2: to.y - dy * 0.15 };
+    out.push({ kind: 'line', ...start, ...end, color: 0x2a1c12, width: 0.17, alpha: 0.7 });
+    out.push({ kind: 'line', ...start, ...end, color, width: 0.1 });
+    const way = (Math.round((Math.atan2(dy, dx) / Math.PI) * 8) + 16) % 16;
+    out.push({ kind: 'sprite', sprite: MARKERS, frame: HEADS[way] ?? 0, x: to.x + dx * 0.1, y: to.y + dy * 0.1, tint: color });
     // The number sits on the arrow, nearer its head, so two offers of one piece keep apart.
     // Offers of one move that differ in the new piece stand side by side across it.
     const twins = state.offers.filter((o) => o.from === offer.from && o.to === offer.to);
     const aside = (twins.indexOf(offer) - (twins.length - 1) / 2) * 0.62;
-    const disc = { x: from.x + dx * length * 0.62 - dy * aside, y: from.y + dy * length * 0.62 + dx * aside };
+    const along = Math.min(length * 0.62, length - 0.5);
+    const disc = { x: from.x + dx * along - dy * aside, y: from.y + dy * along + dx * aside };
     if (offer.promotion !== undefined) {
       const frame = badges[offer.promotion] + (position.toMove === 'chalk' ? 0 : 6);
       out.push({ kind: 'sprite', sprite: BADGES, frame, x: disc.x, y: disc.y - 0.6 });

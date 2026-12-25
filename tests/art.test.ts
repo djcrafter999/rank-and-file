@@ -1,8 +1,8 @@
 import { scenario } from '@flagstone-engine/testkit';
 import { expect, test } from 'vitest';
 import { clientOf, drawn, itemsOf, PROJECT } from '../modules/board/drawing.ts';
-import { BADGES } from '../modules/board/overlay.ts';
-import { boardGame, greenOf, seated } from '../modules/board/testing.ts';
+import { BADGES, HEADS, MARKERS } from '../modules/board/overlay.ts';
+import { boardGame, greenOf, offer, playMove, seated } from '../modules/board/testing.ts';
 import { KINDS } from '../modules/chess/rules.ts';
 import { draw, matchesGolden, readPng } from './golden.ts';
 
@@ -45,4 +45,46 @@ scenario('the Well Dispute at the start looks as it should, and no badge is on a
       expect(left < x + w && right > x && top < y + h && bottom - 0.1 > y, `${name} is under a badge`).toBe(false);
     }
   matchesGolden(picture, 'well-dispute-start');
+});
+
+scenario('an offer, the last move, a call and a ribbon look as they should', async (t) => {
+  const world = await boardGame(t);
+  const { ann, sid } = await seated(world, { ann: 'e2', bea: 'd2', sid: 'e7', tom: 'd8' });
+  for (const [by, move] of [[ann, 'a2a3'], [sid, 'g8f6'], [ann, 'h2h3'], [sid, 'b8c6']] as const) {
+    await playMove(world, by, move);
+    await world.advance({ ticks: 1 });
+  }
+  await offer(ann, 'g1f3');
+  expect(await sid.intent('crowd:call', { square: 'g1' })).toEqual({ ok: true });
+  await world.advance({ ticks: 2 });
+  const client = clientOf(sid);
+  const count = (frame: number) => drawn(client, MARKERS).filter((i) => i.frame === frame).length;
+  // Number 1, the last move's two squares, the call, and a ribbon a side.
+  expect([1, 10, 12, 13].map(count)).toEqual([1, 2, 1, 2]);
+  matchesGolden(draw(PROJECT, greenOf(world), WELL_AREA, itemsOf(client)).picture, 'well-dispute-marks');
+});
+
+test('each arrow head points its own way, clockwise from east', () => {
+  // Each head is lopsided along its own way: more of it lies behind its point than ahead.
+  const markers = readPng(new URL('../content/sprites/markers.png', import.meta.url));
+  for (const [i, frame] of HEADS.entries()) {
+    let [x, y] = [0, 0];
+    for (let k = 0; k < 32 * 32; k++)
+      if ((markers.data[(Math.floor(k / 32) * markers.width + frame * 32 + (k % 32)) * 4 + 3] ?? 0) > 0) {
+        x += 15.5 - (k % 32);
+        y += 15.5 - Math.floor(k / 32);
+      }
+    const way = (Math.round((Math.atan2(y, x) / Math.PI) * 8) + 16) % 16;
+    expect(way, `frame ${frame}`).toBe(i);
+  }
+});
+
+test('each Umpire has a figure of their own', () => {
+  const sheet = readPng(new URL('../content/sprites/umpire.png', import.meta.url));
+  const animations = PROJECT.sprites.get('rank-and-file:umpire' as never)?.animations ?? {};
+  const pictures = ['hob', 'ottoline', 'pip', 'marrow', 'wenna'].map((name) => {
+    const [frame = -1] = animations[name]?.frames ?? [];
+    return Array.from({ length: 32 }, (_, y) => Buffer.from(sheet.data.subarray((y * sheet.width + frame * 32) * 4, (y * sheet.width + frame * 32 + 32) * 4)).toString('hex')).join();
+  });
+  expect(new Set(pictures).size).toBe(5);
 });
