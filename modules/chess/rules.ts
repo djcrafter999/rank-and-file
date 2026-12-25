@@ -2,8 +2,6 @@
  * The rules of chess with no world in them (docs/design.md, R16 and on).
  * Pure functions over plain values: the server decides with them, and the
  * browser lights up squares with them.
- *
- * Not here yet: the small boards (M4).
  */
 
 export const KINDS = ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'] as const;
@@ -16,11 +14,23 @@ export interface Piece {
   readonly kind: Kind;
 }
 
-/** A square by index: a1 is 0, b1 is 1, a2 is 8, h8 is 63. */
+/** Chess, or the Los Alamos chess of the small boards: 6 by 6, no bishops, no pawn's double step, no castling (R36). */
+export const VARIANTS = ['standard', 'los_alamos'] as const;
+export type Variant = (typeof VARIANTS)[number];
+
+/** Squares a side. */
+export const VARIANT_SIZE: Readonly<Record<Variant, number>> = { standard: 8, los_alamos: 6 };
+
+/**
+ * A square by index: a1 is 0, b1 is 1, a2 is 8, h8 is 63. A small board is
+ * the corner from a1 to f6 of the same grid, so a square has one index on
+ * every board.
+ */
 export type SquareIndex = number;
 
 export interface Position {
-  /** 64 squares, a1 first. */
+  readonly variant: Variant;
+  /** 64 squares, a1 first. Those off a small board are always empty. */
   readonly squares: readonly (Piece | null)[];
   readonly toMove: Side;
   /** Castling rights as standard notation writes them (`KQkq` or `-`): which kings and rooks have not moved. */
@@ -36,6 +46,10 @@ export interface Position {
 /** What a pawn may become, the usual choice first (R19). */
 export const PROMOTIONS = ['queen', 'knight', 'rook', 'bishop'] as const;
 export type Promotion = (typeof PROMOTIONS)[number];
+
+/** What a pawn may become under a variant's rules: no bishop on a small board (R36). */
+export const promotionsOf = (variant: Variant): readonly Promotion[] =>
+  variant === 'standard' ? PROMOTIONS : PROMOTIONS.filter((kind) => kind !== 'bishop');
 
 export interface Move {
   readonly from: SquareIndex;
@@ -58,8 +72,10 @@ export interface Applied {
   readonly rook: Move | null;
 }
 
-export const SIZE = 8;
+/** Squares in a row of the grid that indexes count on. */
+const SIZE = 8;
 export const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+export const SMALL_START = 'rnqknr/pppppp/6/6/PPPPPP/RNQKNR w - - 0 1';
 
 export const otherSide = (side: Side): Side => (side === 'chalk' ? 'soot' : 'chalk');
 /** File and rank count from 0 here. */
@@ -86,13 +102,18 @@ const LETTERS: Readonly<Record<Kind, string>> = {
   king: 'k',
 };
 
-/** Writes a position as one line of standard chess notation (FEN). */
+/** Whether a square is on a variant's board. */
+export const isOnBoard = (variant: Variant, square: SquareIndex): boolean =>
+  square >= 0 && fileOf(square) < VARIANT_SIZE[variant] && rankOf(square) < VARIANT_SIZE[variant];
+
+/** Writes a position as one line of standard chess notation (FEN). A small board has 6 rows of 6. */
 export function writePosition(p: Position): string {
+  const size = VARIANT_SIZE[p.variant];
   const rows: string[] = [];
-  for (let rank = SIZE - 1; rank >= 0; rank--) {
+  for (let rank = size - 1; rank >= 0; rank--) {
     let row = '';
     let empty = 0;
-    for (let file = 0; file < SIZE; file++) {
+    for (let file = 0; file < size; file++) {
       const piece = p.squares[squareAt(file, rank)] ?? null;
       if (piece === null) {
         empty++;
@@ -108,14 +129,20 @@ export function writePosition(p: Position): string {
   return `${rows.join('/')} ${side} ${p.castling} ${p.enPassant} ${p.quietMoves} ${p.moveNumber}`;
 }
 
-/** Reads a line of standard chess notation. The last four fields may be left out. Null if it is not one. */
+/**
+ * Reads a line of standard chess notation; the number of rows tells the
+ * variant. The last four fields may be left out. Null if it is not one, or
+ * has what a small board's rules leave out (R36).
+ */
 export function readPosition(line: string): Position | null {
   const [board, side = 'w', castling = '-', enPassant = '-', quiet = '0', number = '1', ...rest] = line.trim().split(/\s+/);
   if (board === undefined || rest.length > 0 || (side !== 'w' && side !== 'b')) return null;
   if (!/^(-|K?Q?k?q?)$/.test(castling) || castling === '') return null;
   if (!/^(-|[a-h][36])$/.test(enPassant) || !/^\d+$/.test(quiet) || !/^[1-9]\d*$/.test(number)) return null;
   const rows = board.split('/');
-  if (rows.length !== SIZE) return null;
+  const variant = VARIANTS.find((v) => VARIANT_SIZE[v] === rows.length);
+  if (variant === undefined || (variant === 'los_alamos' && (castling !== '-' || enPassant !== '-'))) return null;
+  const size = rows.length;
   const squares: (Piece | null)[] = new Array(SIZE * SIZE).fill(null);
   for (const [i, row] of rows.entries()) {
     let file = 0;
@@ -125,13 +152,14 @@ export function readPosition(line: string): Position | null {
         continue;
       }
       const kind = KINDS.find((k) => LETTERS[k] === ch.toLowerCase());
-      if (kind === undefined || file >= SIZE) return null;
-      squares[squareAt(file, SIZE - 1 - i)] = { side: ch === ch.toLowerCase() ? 'soot' : 'chalk', kind };
+      if (kind === undefined || file >= size || (variant === 'los_alamos' && kind === 'bishop')) return null;
+      squares[squareAt(file, size - 1 - i)] = { side: ch === ch.toLowerCase() ? 'soot' : 'chalk', kind };
       file++;
     }
-    if (file !== SIZE) return null;
+    if (file !== size) return null;
   }
   return {
+    variant,
     squares,
     toMove: side === 'w' ? 'chalk' : 'soot',
     castling,
@@ -141,9 +169,9 @@ export function readPosition(line: string): Position | null {
   };
 }
 
-/** The position every standard match starts from. */
-export function startPosition(): Position {
-  const p = readPosition(START);
+/** The position every match of a variant starts from. */
+export function startPosition(variant: Variant = 'standard'): Position {
+  const p = readPosition(variant === 'standard' ? START : SMALL_START);
   if (p === null) throw new Error('The starting position does not read.');
   return p;
 }
@@ -171,10 +199,13 @@ const KNIGHT = [
   [-1, 2],
 ] as const;
 
-const onBoard = (file: number, rank: number): boolean => file >= 0 && rank >= 0 && file < SIZE && rank < SIZE;
+/** A position's pieces, and the board they stand on. */
+type Pieces = Pick<Position, 'variant' | 'squares'>;
 
 /** Squares a piece could step to by its own movement, stopping at pieces, ignoring check. */
-function reach(squares: Position['squares'], from: SquareIndex, piece: Piece): SquareIndex[] {
+function reach({ variant, squares }: Pieces, from: SquareIndex, piece: Piece): SquareIndex[] {
+  const size = VARIANT_SIZE[variant];
+  const onBoard = (file: number, rank: number): boolean => file >= 0 && rank >= 0 && file < size && rank < size;
   const out: SquareIndex[] = [];
   const f = fileOf(from);
   const r = rankOf(from);
@@ -190,10 +221,10 @@ function reach(squares: Position['squares'], from: SquareIndex, piece: Piece): S
   switch (piece.kind) {
     case 'pawn': {
       const up = piece.side === 'chalk' ? 1 : -1;
-      const home = piece.side === 'chalk' ? 1 : SIZE - 2;
+      const home = piece.side === 'chalk' ? 1 : size - 2;
       if (onBoard(f, r + up) && !squares[squareAt(f, r + up)]) {
         out.push(squareAt(f, r + up));
-        if (r === home && !squares[squareAt(f, r + 2 * up)]) out.push(squareAt(f, r + 2 * up));
+        if (variant === 'standard' && r === home && !squares[squareAt(f, r + 2 * up)]) out.push(squareAt(f, r + 2 * up));
       }
       for (const df of [-1, 1]) {
         if (!onBoard(f + df, r + up)) continue;
@@ -206,13 +237,13 @@ function reach(squares: Position['squares'], from: SquareIndex, piece: Piece): S
       slide(KNIGHT, 1);
       break;
     case 'bishop':
-      slide(DIAGONAL, SIZE);
+      slide(DIAGONAL, size);
       break;
     case 'rook':
-      slide(ORTHOGONAL, SIZE);
+      slide(ORTHOGONAL, size);
       break;
     case 'queen':
-      slide([...ORTHOGONAL, ...DIAGONAL], SIZE);
+      slide([...ORTHOGONAL, ...DIAGONAL], size);
       break;
     case 'king':
       slide([...ORTHOGONAL, ...DIAGONAL], 1);
@@ -242,10 +273,10 @@ const CASTLINGS: readonly Castling[] = (['chalk', 'soot'] as const).flatMap((sid
   ].map((c) => ({ ...c, side, right: side === 'chalk' ? c.right.toUpperCase() : c.right }));
 });
 
-/** The castling a move is, if it is a king's two-square move from its first square. */
-function castlingOf(squares: Position['squares'], { from, to }: Move): Castling | undefined {
+/** The castling a move is, if it is a king's two-square move from its first square. There is none on a small board (R36). */
+function castlingOf({ variant, squares }: Pieces, { from, to }: Move): Castling | undefined {
   const piece = squares[from];
-  if (piece?.kind !== 'king') return undefined;
+  if (variant !== 'standard' || piece?.kind !== 'king') return undefined;
   return CASTLINGS.find((c) => c.side === piece.side && c.king.from === from && c.king.to === to);
 }
 
@@ -254,7 +285,7 @@ function castlingRefusal(p: Position, c: Castling): Refusal | null {
   const rook = p.squares[c.rook.from];
   if (!p.castling.includes(c.right) || rook?.kind !== 'rook' || rook.side !== c.side) return 'castling_moved';
   if (c.between.some((s) => p.squares[s])) return 'blocked';
-  return c.path.some((s) => isAttacked(p.squares, s, otherSide(c.side))) ? 'castling_attacked' : null;
+  return c.path.some((s) => isAttacked(p, s, otherSide(c.side))) ? 'castling_attacked' : null;
 }
 
 /** The square of the pawn a move takes en passant, or null if it is no such move (R18). */
@@ -271,7 +302,7 @@ function enPassantOn(p: Position, { from, to }: Move): SquareIndex | null {
 /** Whether a move takes a pawn to the last rank (R19). */
 export function promotes(p: Position, { from, to }: Move): boolean {
   const piece = p.squares[from];
-  return piece?.kind === 'pawn' && rankOf(to) === (piece.side === 'chalk' ? SIZE - 1 : 0);
+  return piece?.kind === 'pawn' && rankOf(to) === (piece.side === 'chalk' ? VARIANT_SIZE[p.variant] - 1 : 0);
 }
 
 /** A move as the rules list it: a queen where a promotion names no piece, and no choice where there is none (R19). */
@@ -286,8 +317,8 @@ export function pieceMoves(p: Position, from?: SquareIndex): Move[] {
   const out: Move[] = [];
   for (const [square, piece] of p.squares.entries()) {
     if (piece === null || piece.side !== p.toMove || (from !== undefined && from !== square)) continue;
-    for (const to of reach(p.squares, square, piece))
-      if (promotes(p, { from: square, to })) for (const promotion of PROMOTIONS) out.push({ from: square, to, promotion });
+    for (const to of reach(p, square, piece))
+      if (promotes(p, { from: square, to })) for (const promotion of promotionsOf(p.variant)) out.push({ from: square, to, promotion });
       else out.push({ from: square, to });
   }
   return out;
@@ -301,7 +332,7 @@ export function applyMove(p: Position, move: Move): Applied {
   const takenOn = enPassantOn(p, { from, to }) ?? (p.squares[to] ? to : null);
   const taken = takenOn === null ? null : (p.squares[takenOn] ?? null);
   const twoSteps = piece.kind === 'pawn' && Math.abs(to - from) === 2 * SIZE;
-  const rook = castlingOf(p.squares, { from, to })?.rook ?? null;
+  const rook = castlingOf(p, { from, to })?.rook ?? null;
   const squares = [...p.squares];
   squares[from] = null;
   if (takenOn !== null) squares[takenOn] = null;
@@ -317,6 +348,7 @@ export function applyMove(p: Position, move: Move): Applied {
     takenOn,
     rook,
     position: {
+      variant: p.variant,
       squares,
       toMove: otherSide(p.toMove),
       castling: castlingAfter(p.castling, from, to),
@@ -336,12 +368,12 @@ function castlingAfter(rights: string, from: SquareIndex, to: SquareIndex): stri
 }
 
 /** Whether a piece of `by` attacks the square. */
-export function isAttacked(squares: Position['squares'], square: SquareIndex, by: Side): boolean {
+export function isAttacked(p: Pieces, square: SquareIndex, by: Side): boolean {
   // Look back from the square: a piece attacks it if the same kind standing here would reach that piece.
   const me = otherSide(by);
   for (const kind of KINDS)
-    for (const to of reach(squares, square, { side: me, kind })) {
-      const there = squares[to] ?? null;
+    for (const to of reach(p, square, { side: me, kind })) {
+      const there = p.squares[to] ?? null;
       if (there?.side === by && there.kind === kind) return true;
     }
   return false;
@@ -356,7 +388,7 @@ export function kingSquare(p: Position, side: Side): SquareIndex | null {
 /** Whether a side's king is attacked. */
 export function inCheck(p: Position, side: Side): boolean {
   const king = kingSquare(p, side);
-  return king !== null && isAttacked(p.squares, king, otherSide(side));
+  return king !== null && isAttacked(p, king, otherSide(side));
 }
 
 const leavesKingAttacked = (p: Position, move: Move): boolean => inCheck(applyMove(p, move).position, p.toMove);
@@ -373,7 +405,7 @@ export function legalMoves(p: Position, from?: SquareIndex): Move[] {
     if (
       c.side === p.toMove &&
       (from === undefined || from === c.king.from) &&
-      castlingOf(p.squares, c.king) !== undefined &&
+      castlingOf(p, c.king) !== undefined &&
       castlingRefusal(p, c) === null
     )
       moves.push(c.king);
@@ -387,20 +419,23 @@ export type Refusal =
   | 'blocked'
   | 'king_in_check'
   | 'castling_moved'
-  | 'castling_attacked';
+  | 'castling_attacked'
+  | 'no_such_promotion';
 
 /** Why a move is not legal for the side to move, or null if it is. */
 export function refusal(p: Position, move: Move): Refusal | null {
   const piece = p.squares[move.from] ?? null;
   if (piece === null || piece.side !== p.toMove) return 'not_your_piece';
-  if (reach(p.squares, move.from, piece).includes(move.to) || enPassantOn(p, move) !== null)
+  if (promotes(p, move) && move.promotion !== undefined && !promotionsOf(p.variant).includes(move.promotion))
+    return 'no_such_promotion';
+  if (reach(p, move.from, piece).includes(move.to) || enPassantOn(p, move) !== null)
     return leavesKingAttacked(p, move) ? 'king_in_check' : null;
-  const castling = castlingOf(p.squares, move);
+  const castling = castlingOf(p, move);
   if (castling !== undefined) return castlingRefusal(p, castling);
   // Could it go there if nothing else stood on the board?
   const alone: (Piece | null)[] = new Array(SIZE * SIZE).fill(null);
   alone[move.from] = piece;
-  return reach(alone, move.from, piece).includes(move.to) ? 'blocked' : 'cannot_go_there';
+  return reach({ variant: p.variant, squares: alone }, move.from, piece).includes(move.to) ? 'blocked' : 'cannot_go_there';
 }
 
 export interface Status {
@@ -425,7 +460,7 @@ export function repetitionKey(p: Position): string {
   return `${board} ${side} ${castling} ${passing ? p.enPassant : '-'}`;
 }
 
-/** Neither side can give mate: bare kings, one knight or bishop, or bishops all on one colour (R21). */
+/** Neither side can give mate: bare kings, one knight or bishop, or bishops all on one colour (R21). On a small board: bare kings or one knight. */
 export function insufficientMaterial(p: Position): boolean {
   const others = [...p.squares.entries()].flatMap(([square, piece]) =>
     piece === null || piece.kind === 'king' ? [] : [{ square, kind: piece.kind }],
