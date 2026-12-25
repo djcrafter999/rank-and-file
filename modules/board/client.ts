@@ -22,10 +22,26 @@ import {
 } from './shared.ts';
 import { benchOf, type BoardView, boardView, inEnclosure, isRunning } from './view.ts';
 
+/** What other modules' browser parts get from `ctx.use('board')`. */
+export interface BoardClientApi {
+  /** This player's place in a match, or null when they are in none. */
+  seat(): Place | null;
+  /** Makes an element of the turn panel, above its buttons. It stays while the words above it change. */
+  hud(make: () => HTMLElement): void;
+  /** Shows a line in the turn panel for a few seconds, as a refusal is shown. */
+  tell(text: string): void;
+}
+
+declare module '@flagstone-engine/client' {
+  interface ClientModuleApis {
+    board: BoardClientApi;
+  }
+}
+
 /** How long a refusal stays in the HUD. */
 const REFUSED_MS = 4000;
 
-export const board = defineClient(boardModule, (ctx) => {
+export const board = defineClient(boardModule, (ctx): BoardClientApi => {
   const defs = ctx.content('boards');
   const { badges, names } = ctx.use('chess');
 
@@ -71,10 +87,11 @@ export const board = defineClient(boardModule, (ctx) => {
   };
 
   let refused = { text: '', until: 0 };
+  const tell = (text: string): void => {
+    refused = { text, until: ctx.clock() + REFUSED_MS };
+  };
   const answer = (result: Promise<IntentResult>): void =>
-    void result.then((r) => {
-      refused = r.ok ? { text: '', until: 0 } : { text: REFUSALS[r.code] ?? `Refused (${r.code}).`, until: ctx.clock() + REFUSED_MS };
-    });
+    void result.then((r) => tell(r.ok ? '' : (REFUSALS[r.code] ?? `Refused (${r.code}).`)));
   const input = new BoardInput({
     seat: mySeat,
     standing: () => me()?.position ?? null,
@@ -143,6 +160,9 @@ export const board = defineClient(boardModule, (ctx) => {
   /** The words of the panel, apart from its buttons, which must not be replaced under a click. */
   let words: HTMLElement | undefined;
   let shown = '';
+  /** What other modules added to the panel. */
+  let extras: HTMLElement | undefined;
+  const made: (() => HTMLElement)[] = [];
   ctx.panel({
     id: 'turn',
     title: 'The match',
@@ -155,10 +175,12 @@ export const board = defineClient(boardModule, (ctx) => {
       hud.className = 'rf-hud';
       hud.hidden = true;
       words = document.createElement('div');
+      extras = document.createElement('div');
+      extras.append(...made.map((make) => make()));
       const buttons = document.createElement('div');
       buttons.className = 'rf-hud-buttons';
       buttons.append(button('Players (R)', () => rosterWindow.toggle()), button('Rules', openRules));
-      hud.append(words, buttons);
+      hud.append(words, extras, buttons);
       el.append(style, hud);
       return undefined;
     },
@@ -201,5 +223,15 @@ export const board = defineClient(boardModule, (ctx) => {
     shown = next;
     renderHud(words, content, text);
   });
-  return {};
+  return {
+    seat: () => {
+      const place = mySeat();
+      return place?.as === 'late' ? null : place;
+    },
+    hud: (make) => {
+      made.push(make);
+      extras?.append(make());
+    },
+    tell,
+  };
 });

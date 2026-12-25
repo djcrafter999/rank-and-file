@@ -225,7 +225,7 @@ abandoned side. Sample lines are in story.md.
 
 | Id | Kind | Who | Milestone |
 |----|------|-----|-----------|
-| `side` | chat channel (R30) | Seated players of one side of one match | M3 |
+| `crowd:side` | chat channel (R30), `/side` in the chat box | Seated players of one side of one match | M3 |
 | `board:state` | admin command | Prints a board's phase, position, clock, seats | M1 |
 | `board:set` | admin command | Sets a board's position from one line of chess notation, and whose turn | M1 |
 | `board:seat` | admin command | Seats or unseats a named player on a board and square | M1 |
@@ -258,7 +258,7 @@ scripts.
 | `board`: leave and return | A character leaves the world, chooses Leave match, or arrives | Makes the piece a statue; reseats a returner on the bench; forfeits an empty side | R27, R28 |
 | `board`: match end | Any ending | Announces, removes statues, opens gates, unseats, writes the record, resets after 15 s | R29, R37 |
 | `board`: overlay and HUD | Each frame in the browser | Draws badges, lit squares, offers, last move, check, the clock and the offer list | pillar 1 |
-| `crowd`: side channel | A line on `side` | Sends it to the sender's side in the sender's match, or refuses | R30 |
+| `crowd`: side channel | A line on `crowd:side` | Sends it to the sender's side in the sender's match, or refuses | R30 |
 | `crowd`: heckle intent | F1 to F8 | Checks the gap and the enclosure; says the line locally | R31 |
 | `crowd`: point of order | P | Checks the player's one use and the turn's one use; adds 10 s | R32 |
 | `crowd`: call intent | Click on an opposing piece | Records the call; on the move, credits right calls | R33 |

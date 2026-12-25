@@ -36,7 +36,7 @@ source again for what the plan leans on. The next section has what was run.
   `ClientContext.decorate`). It is not a sprite tint or a second line, so
   that gap stays open, but it can help tell Chalk from Soot.
 - **`ChatClientApi.submit('/side ...')` sends to the side channel,** so the
-  game's own one-line input for key Y can use it. Opening the chat window's
+  game's own one-line input for key Y uses it. Opening the chat window's
   input on a channel is still missing.
 - **A map saves run-time tile changes only with `persistence.tiles` on,**
   which is off by default. Leave it off, so gates are open after a restart
@@ -72,7 +72,7 @@ file: it catches an engine change under the game. No fallback was needed.
 
 | Module | On? | Config that matters (in words) | Why |
 |--------|-----|--------------------------------|-----|
-| chat | Yes (M1) | Local range 14 so speech crosses a big board from the stands; global and whisper on; longest line 200; flood limit default (5 lines in 5 seconds). The `crowd` module adds the `side` channel in M3. | The argument is the game (R30, R31) |
+| chat | Yes (M1) | Local range 14 so speech crosses a big board from the stands; global and whisper on; longest line 200; flood limit default (5 lines in 5 seconds). The `crowd` module adds the `crowd:side` channel. | The argument is the game (R30, R31) |
 | flags | Yes (M3) | Default limit of 1,000 flags a character; the game uses 18. | Honours and the village (R35, R39) |
 | particles | Yes (M6) | Default cap of 2,000 particles a frame. | Offer glow, capture, check, promotion, mate |
 | audio | Yes (M6) | Music volume 0.4; map music `rank-and-file:green_afternoon`; 16 voices. A map has one music track, so the game's browser code starts `rank-and-file:birdsong` as a named loop. | Knock, tick, bell and the rest |
@@ -93,7 +93,7 @@ the default 10 s, 5 characters an account.
 |----|--------------|------------|-----------|
 | `chess` | Rules library for the standard and Los Alamos variants: legal moves, applying a move, check, mate, stalemate, automatic draws, material count, positions as one line of text. Shared by server and browser. Content type `pieces`. | none | M1 (standard core), M2 (castling, en passant, promotion, draws), M4 (Los Alamos) |
 | `board` | Content types `boards` and `umpire_lines`; placed types `board_anchor`, `board_signpost`, `board_noticeboard`; phases, seating, statues, the rope and gates, the walking guard, offers, backs, the clock, playing moves, the bench, stepping in, leaving, switches, match end, records; the overlay, HUD, roster, rules, welcome and record panels; Umpire figures and lines; the `board:*` commands | chess, chat, flags (from M4, for the welcome flag) | M1, growing to M4 |
-| `crowd` | The `side` channel, heckles (content type `heckles`), points of order, calling, the caller's ribbon, honours, titles, the honours panel | board, chat, flags | M3 |
+| `crowd` | The `crowd:side` channel, heckles (content type `heckles`), points of order, calling, the caller's ribbon, honours, titles, the honours panel | board, chat, flags | M3 |
 | `longgame` | The persistent board, villages, lecterns, the Tally Stone, the chronicle, the `longgame:*` commands | chess, board (overlay drawing), chat, flags | M5 |
 
 ## Hooks and scripts
@@ -198,18 +198,16 @@ engine-bug-report skill, never as an issue or comment on its repository.
 ### A module can't open the chat input on its own channel
 
 - **Needed for:** the side channel (R30), M3.
-- **What works (read in the v1.3.0 source):** the chat module's browser
-  part lets a module add a tab for its channel with a slash word. So the
-  game gets a Side tab, and `/side` lines from any tab.
-- **Stand-in in the game:** key Y opens a one-line input of `crowd`'s
-  own in the turn HUD, which sends its text to the side channel.
-- **Engine's answer:** unconfirmed: not asked yet. Open issue 37 asks
-  for a way to choose the open tab, which would cover most of it.
-- **Message draft:** "chat: let a module open the chat input on one of
-  its channels". A game with its own channel (a side in a match) needs a
-  key that starts typing to that channel. A module can add a tab and a
-  slash word, but can't choose the open tab or focus the input. Related
-  to issue 37.
+- **What works:** the chat module's browser part lets a module add a tab for
+  its channel with a slash word. The game has a Side tab, and `/side` lines
+  from any tab. The channel's ID is `crowd:side`, since the chat module asks
+  that a channel's ID starts with its module's.
+- **Stand-in in the game:** key Y opens a one-line input in the turn panel
+  (`modules/crowd/side-input.ts`), which sends its text with the chat
+  module's `submit('/side ...')`. This is the way of typing the game uses.
+  Issue #103 here tracks removing it.
+- **Engine's answer:** missing on v1.3.0; reported to flagstone-engine on
+  2026-12-25. Its open issue 37, a way to choose the open tab, is related.
 
 ### No per-entity tint and no second line on a name tag
 
