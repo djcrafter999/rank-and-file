@@ -1,3 +1,4 @@
+import { board } from '#board';
 import { chat } from '@flagstone-engine/chat';
 import { defineGame } from '@flagstone-engine/schema';
 
@@ -12,9 +13,10 @@ export default defineGame({
   allowDiagonal: false,
   startMap: 'rank-and-file:midsummer_cross',
   startPosition: { x: 56, y: 72 },
-  player: { sprite: 'rank-and-file:character', speedMs: 200 },
+  player: { sprite: 'rank-and-file:villager', speedMs: 200 },
   modules: [
     // Local speech crosses a big board from the stands.
     [chat, { localRange: 14, global: true, whisper: true, maxLength: 200 }],
+    [board, {}],
   ],
 });

@@ -1,0 +1,115 @@
+{
+  "image": "markers.png",
+  "frameWidth": 32,
+  "frameHeight": 32,
+  "animations": {
+    "idle": {
+      "frames": [
+        0
+      ],
+      "ms": 1000
+    },
+    "arrow_head": {
+      "frames": [
+        0
+      ],
+      "ms": 1000
+    },
+    "disc_1": {
+      "frames": [
+        1
+      ],
+      "ms": 1000
+    },
+    "disc_2": {
+      "frames": [
+        2
+      ],
+      "ms": 1000
+    },
+    "disc_3": {
+      "frames": [
+        3
+      ],
+      "ms": 1000
+    },
+    "disc_4": {
+      "frames": [
+        4
+      ],
+      "ms": 1000
+    },
+    "disc_5": {
+      "frames": [
+        5
+      ],
+      "ms": 1000
+    },
+    "disc_6": {
+      "frames": [
+        6
+      ],
+      "ms": 1000
+    },
+    "disc_7": {
+      "frames": [
+        7
+      ],
+      "ms": 1000
+    },
+    "disc_8": {
+      "frames": [
+        8
+      ],
+      "ms": 1000
+    },
+    "disc_9": {
+      "frames": [
+        9
+      ],
+      "ms": 1000
+    },
+    "last_move": {
+      "frames": [
+        10
+      ],
+      "ms": 1000
+    },
+    "lit": {
+      "frames": [
+        11
+      ],
+      "ms": 1000
+    },
+    "call": {
+      "frames": [
+        12
+      ],
+      "ms": 1000
+    },
+    "ribbon": {
+      "frames": [
+        13
+      ],
+      "ms": 1000
+    },
+    "check": {
+      "frames": [
+        14
+      ],
+      "ms": 1000
+    },
+    "white_flag": {
+      "frames": [
+        15
+      ],
+      "ms": 1000
+    },
+    "handshake": {
+      "frames": [
+        16
+      ],
+      "ms": 1000
+    }
+  }
+}

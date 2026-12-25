@@ -5,7 +5,8 @@ its license. Add a line whenever you import something.
 
 | What | Files in `content/` | Source | License |
 |------|---------------------|--------|---------|
-| Placeholder tiles and sprites | `tilesets/placeholder-tileset.png`, `sprites/placeholder-*.png` | Flagstone template | MIT |
+| Placeholder character | `sprites/villager.png` | Flagstone template | MIT |
+| Placeholder tiles, statues, badges and markers | `tilesets/green_tiles.png`, `sprites/statue_*.png`, `sprites/badges.png`, `sprites/markers.png` | Drawn for this game | This repository's own |
 
 A pack you paid for usually lets you ship it in a game but not share its
 files. If this repository holds such art, keep it private.
