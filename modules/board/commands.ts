@@ -6,7 +6,7 @@ import type { boardModule } from './shared.ts';
 const no = (output: string) => ({ ok: false, output });
 const yes = (output: string) => ({ ok: true, output });
 
-/** The admin commands tests and moderators' tools drive boards with (docs/content.md). All need the admin role. */
+/** The commands tests and admins drive boards with, and the one for moderators, `board:unseat` (docs/content.md). */
 export function registerCommands(ctx: ServerContext<typeof boardModule>, boards: ReadonlyMap<string, BoardRun>): void {
   /** A board by ID, or by the ID's name alone (`well_dispute`). */
   const find = (name: string | undefined): BoardRun | undefined =>
@@ -68,5 +68,24 @@ export function registerCommands(ctx: ServerContext<typeof boardModule>, boards:
   command('reset', '', 'End the match with no result and return to Gathering.', (board) => {
     board.reset();
     return yes(board.describe());
+  });
+
+  ctx.command({
+    name: 'board:unseat',
+    role: 'moderator',
+    usage: '<player>',
+    description: 'Take a player out of their match. Their piece becomes a statue, and they get no seat again until the next match.',
+    run([name = '']) {
+      // By seat, so that it also reaches someone who has just dropped out and may come back.
+      for (const board of boards.values()) {
+        const seat = [...board.seats.values()].find((s) => s.name.toLowerCase() === name.toLowerCase());
+        if (seat === undefined) continue;
+        if (!board.running) return no('No match is running there.');
+        board.unseatForGood(seat.entity);
+        ctx.use('chat').system(`A moderator has taken you out of this match at ${board.def.name}. You may join the next one.`, [seat.entity]);
+        return yes(`${seat.name} is out of the match at ${board.def.name} and their piece is a statue.`);
+      }
+      return no(`Nobody called ${name === '' ? '(nothing)' : name} is in a match.`);
+    },
   });
 }

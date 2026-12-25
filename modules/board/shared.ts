@@ -442,6 +442,7 @@ export const REFUSALS: Readonly<Record<string, string>> = {
   not_a_statue: 'There is no statue there to step in for.',
   already_a_piece: 'You already have a piece.',
   not_on_bench: "Stand on a side's bench to join that side.",
+  unseated: 'A moderator took you out of this match. You may join the next one.',
   bench_first: "The players on that side's bench go first.",
   no_such_promotion: 'There are no bishops on this board. A pawn becomes a queen, a rook or a knight.',
   castling_attacked: 'The king cannot castle out of, through or into check.',

@@ -247,7 +247,7 @@ which the board fills in; `modules/board/README.md` lists them. The gathering ca
 | `board:seat` | admin command | Seats or unseats a named player on a board and square | M1 |
 | `board:start` | admin command | Starts a match now, skipping the countdown | M1 |
 | `board:reset` | admin command | Ends the match with no result and returns to Gathering | M1 |
-| `board:unseat` | moderator command | Removes a named player from their match (their piece becomes a statue) | M7 |
+| `board:unseat` | moderator command | Takes a named player out of their match: their piece becomes a statue, and they get no seat in it again (`docs/moderation.md`) | M7 |
 | `longgame:advance` | admin command | Ends the current Long Game turn now | M5 |
 | `longgame:village` | admin command | Changes a character's village, or with `none` lets them choose again (R39) | M5 |
 
