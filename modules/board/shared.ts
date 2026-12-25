@@ -70,10 +70,10 @@ export const Seat = defineComponent({
   sync: 'observers',
 });
 
-/** How a match ended. A draw has no winner (R12, R20 to R22). */
+/** How a match ended. A draw has no winner (R12, R20 to R22, R28). */
 export const ResultSchema = z.strictObject({
   winner: SideSchema.nullable(),
-  how: z.enum(['checkmate', 'stalemate', 'repetition', 'fifty_moves', 'material', 'dusk', 'dithers']),
+  how: z.enum(['checkmate', 'stalemate', 'repetition', 'fifty_moves', 'material', 'dusk', 'dithers', 'abandoned']),
 });
 export type Result = z.output<typeof ResultSchema>;
 
@@ -101,6 +101,8 @@ export function resultWords({ winner, how }: Result, board: string): { readonly 
         : { short: `Dusk: ${side} wins on points`, line: `It is dusk, and the pieces are counted. ${side} wins ${board} on points.` };
     case 'dithers':
       return { short: `Forfeit: ${side} wins`, line: `${loser} has dithered too often and forfeits. ${side} wins ${board}.` };
+    case 'abandoned':
+      return { short: `${loser} has gone: ${side} wins`, line: `Nobody is left on ${loser}'s side. ${side} wins ${board}.` };
   }
 }
 
@@ -209,6 +211,9 @@ export const StepInIntent = defineIntent({
   schema: z.strictObject({ square: SquareSchema }),
 });
 
+/** Give up your seat for the rest of the match (R27). The browser asks first. */
+export const LeaveIntent = defineIntent({ name: 'board:leave', schema: z.strictObject({}) });
+
 /** A move was chosen and its pieces are being carried (R14). */
 export const MovePlayed = defineEvent({
   name: 'board:movePlayed',
@@ -272,7 +277,7 @@ export const boardModule = defineModule({
   contentTypes: { boards: BoardSchema },
   entityTypes: { board_anchor: BoardAnchorSchema },
   components: { Seat, BoardState, BoardRoster, Ballot },
-  intents: { OfferIntent, BackIntent, StepInIntent },
+  intents: { OfferIntent, BackIntent, StepInIntent, LeaveIntent },
   events: { MovePlayed, Dither, MatchEnded },
 });
 
