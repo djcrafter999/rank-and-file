@@ -94,6 +94,8 @@ export const HONOURS = {
   called_it: 'Calls made right',
   points_of_order: 'Points of order',
   stepped_in: 'Statues replaced',
+  longgame_votes: 'Long Game turns',
+  longgame_wins: 'Long Game wins',
 } as const;
 export type Honour = keyof typeof HONOURS;
 
@@ -147,7 +149,7 @@ export const REFUSALS: Readonly<Record<string, string>> = {
 export const crowdModule = defineModule({
   id: 'crowd',
   version: '0.1.0',
-  dependsOn: ['chess', 'board', 'chat', 'flags'],
+  dependsOn: ['chess', 'board', 'longgame', 'chat', 'flags'],
   configSchema: CrowdConfigSchema,
   contentTypes: { heckles: HeckleSchema },
   components: { Mine, Standing },

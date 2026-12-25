@@ -40,6 +40,9 @@ export const longgame = defineServer(longgameModule, (ctx): LongGameApi => {
     return OK;
   });
 
+  // A character who earned honours while away has them on their next login (R35).
+  ctx.onPlayerEnter((instance, entity) => run?.settle(instance, entity));
+
   // Offers and backs (R38). Where someone stands and their village say if they have a say.
   const vote = (entity: EntityId, cast: (run: LongGameRun, voter: Voter) => string | null): IntentResult => {
     const voter = run?.voter(entity) ?? 'not_at_the_long_game';

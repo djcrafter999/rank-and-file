@@ -143,6 +143,18 @@ export const LongGameEnded = defineEvent({
   broadcast: true,
 });
 
+/**
+ * What a player has earned at the Long Game: turns in which they held a back
+ * when the move was played, and games their village won with their voice in it
+ * (R35). It is raised when it happens, or when a character who was away comes
+ * back. Never sent to a client: it goes to the other modules on the server.
+ */
+export const LongGameHonoured = defineEvent({
+  name: 'longgame:honoured',
+  schema: z.strictObject({ player: z.number().int(), votes: z.number().int(), wins: z.number().int() }),
+  broadcast: false,
+});
+
 /** Choose your village, once (R39). */
 export const ChooseIntent = defineIntent({
   name: 'longgame:choose',
@@ -166,7 +178,7 @@ export const longgameModule = defineModule({
   entityTypes: { longgame_anchor: LongGameAnchorSchema, longgame_lectern: LecternSchema, longgame_tally_stone: TallyStoneSchema },
   components: { Lectern, LongGameState, LongBallot, TallyStone },
   intents: { ChooseIntent, LongOfferIntent, LongBackIntent },
-  events: { LongMovePlayed, LongGameEnded },
+  events: { LongMovePlayed, LongGameEnded, LongGameHonoured },
 });
 
 /** What other modules and tests get from `ctx.use('longgame')`. */

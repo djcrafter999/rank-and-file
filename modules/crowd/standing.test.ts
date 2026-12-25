@@ -100,13 +100,13 @@ scenario('titles: 10, 50 and 250 offers played show as Loud, Caller and Voice of
   });
 });
 
-test('the honours panel lists the fourteen honours, the title and what the next one takes', () => {
+test('the honours panel lists the sixteen honours, the title and what the next one takes', () => {
   const panel = (played: number) => honoursContent((honour: Honour) => (honour === 'offers_played' ? played : 1));
   expect(panel(0)).toMatchObject({ title: 'No title yet', next: 'Loud at 10 offers played. You have 0.' });
   expect(panel(10)).toMatchObject({ title: 'Loud', next: 'Caller at 50 offers played. You have 10.' });
   expect(panel(249)).toMatchObject({ title: 'Caller', next: 'Voice of the Green at 250 offers played. You have 249.' });
   expect(panel(250)).toMatchObject({ title: 'Voice of the Green', next: '' });
-  expect(panel(3).rows).toHaveLength(14);
+  expect(panel(3).rows).toHaveLength(16);
   expect(panel(3).rows).toContainEqual({ name: 'Offers played', count: 3 });
 });
 
