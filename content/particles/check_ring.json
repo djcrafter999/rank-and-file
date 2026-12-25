@@ -1,0 +1,16 @@
+{
+  "burst": 1,
+  "lifetimeMs": 600,
+  "lifetimeSpread": 0,
+  "speed": 0,
+  "size": [0.7, 1.7],
+  "colors": ["#ff5a45", "#e8483a"],
+  "alpha": [1, 0],
+  "sprite": {
+    "id": "rank-and-file:markers",
+    "frames": [14]
+  },
+  "on": [
+    { "event": "board:movePlayed", "at": "checkAt" }
+  ]
+}

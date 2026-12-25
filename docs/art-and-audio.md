@@ -54,7 +54,8 @@ earlier.
 ## Lighting, particles and weather
 
 Lighting and weather are off: it is always a fair afternoon. Particles
-are on from M6:
+are on from M6. An effect in a side's colour is two files, `<name>` for
+Chalk and `<name>_soot` for Soot:
 
 | Effect | Notes |
 |--------|-------|

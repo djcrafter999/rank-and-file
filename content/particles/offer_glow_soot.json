@@ -1,0 +1,12 @@
+{
+  "rate": 6,
+  "lifetimeMs": 1600,
+  "speed": 0.15,
+  "direction": 0,
+  "spread": 60,
+  "size": [0.35, 0.6],
+  "colors": ["#f0a27a", "#b5532d"],
+  "alpha": [0.7, 0],
+  "soft": true,
+  "area": { "w": 0.6, "h": 0.6 }
+}

@@ -450,7 +450,7 @@ export const REFUSALS: Readonly<Record<string, string>> = {
 export const boardModule = defineModule({
   id: 'board',
   version: '0.1.0',
-  dependsOn: ['chess', 'chat', 'flags'],
+  dependsOn: ['chess', 'chat', 'flags', 'particles'],
   configSchema: BoardConfigSchema,
   contentTypes: { boards: BoardSchema, umpire_lines: UmpireLinesSchema },
   entityTypes: { board_anchor: BoardAnchorSchema, board_signpost: BoardSignpostSchema, board_noticeboard: BoardNoticeboardSchema },

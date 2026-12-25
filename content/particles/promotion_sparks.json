@@ -1,0 +1,15 @@
+{
+  "burst": 20,
+  "lifetimeMs": 1000,
+  "speed": 1.4,
+  "direction": 0,
+  "spread": 70,
+  "gravity": -0.4,
+  "size": [0.14, 0.05],
+  "colors": ["#fff3c4", "#f2c14e", "#c98a2b"],
+  "offset": { "x": 0, "y": 0.2 },
+  "area": { "w": 0.7, "h": 0.3 },
+  "on": [
+    { "event": "board:promotion", "at": "at" }
+  ]
+}

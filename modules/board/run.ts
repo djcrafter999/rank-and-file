@@ -1,5 +1,6 @@
 import type { EntityId, MapId } from '@flagstone-engine/schema';
 import type {} from '@flagstone-engine/chat/shared';
+import type {} from '@flagstone-engine/particles/shared';
 import type { ServerContext } from '@flagstone-engine/server';
 import {
   type ComponentValue,
@@ -85,6 +86,8 @@ const GATHERING_EVERY = 5;
 const SWEEP_EVERY = 20;
 /** Time left at which the Umpire calls the last ten seconds. */
 const LAST_CALL_MS = 10_000;
+/** What glows where an offer goes, by the side that made it. */
+const GLOW: Readonly<Record<chess.Side, string>> = { chalk: 'rank-and-file:offer_glow', soot: 'rank-and-file:offer_glow_soot' };
 /** The map layer the rope and gates are on. */
 const LAYER = 'ground';
 
@@ -135,6 +138,8 @@ export class BoardRun {
   private readonly carried = new Map<EntityId, { readonly tick: number; readonly to: string }>();
   /** The unseen entity that holds what everyone near knows. */
   stateEntity: EntityId | null = null;
+  /** The unseen entity that glows on each square an offer goes to. */
+  private readonly glows = new Map<chess.SquareIndex, EntityId>();
   /** The Umpire's figure and their lines. */
   private umpire: EntityId | null = null;
   private readonly says: UmpireLines | undefined;
@@ -214,6 +219,7 @@ export class BoardRun {
   tick(): void {
     this.placeUmpire();
     this.advance();
+    this.placeGlows();
     this.publish();
   }
 
@@ -626,6 +632,25 @@ export class BoardRun {
     const why = how === 'repetition' || how === 'fifty_moves' || how === 'material' ? this.says?.draws[how] : undefined;
     const count = how === 'dusk' ? this.says?.dusk?.[winner === null ? 'level' : 'won'] : undefined;
     this.announce(ABOUT[how], { ...sides, ...(why && { why }), ...(count && { result: fillIn(count, sides) }) });
+  }
+
+  /** Has a glow in the side's colour on every square that a live offer goes to, and on no other. */
+  private placeGlows(): void {
+    const wanted = new Set(this.phase === 'turn' ? this.offers.map((o) => o.move.to) : []);
+    const { entities } = this.instance;
+    for (const [square, glow] of this.glows)
+      if (!wanted.has(square)) {
+        entities.destroy(glow);
+        this.glows.delete(square);
+      }
+    for (const square of wanted) {
+      if (this.glows.has(square)) continue;
+      const glow = entities.create();
+      entities.set(glow, Position, { ...this.tileOf(square), floor: 0, facing: 'south' });
+      entities.set(glow, Unsaved, {});
+      this.ctx.use('particles').attach(glow, GLOW[this.position.toMove]);
+      this.glows.set(square, glow);
+    }
   }
 
   /** Puts the Umpire beside the rope, if they are not there: a plain figure that blocks its tile and is never saved. */

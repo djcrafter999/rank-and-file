@@ -3,6 +3,8 @@ import type { Bot } from '@flagstone-engine/bots';
 import { chatModule } from '@flagstone-engine/chat/shared';
 import { defineClient, type EffectItem, type HeadlessClient, headlessClient } from '@flagstone-engine/client';
 import { flags } from '@flagstone-engine/flags/client';
+import { particles } from '@flagstone-engine/particles/client';
+import { particlesModule } from '@flagstone-engine/particles/shared';
 import { clientContent, openProject } from '@flagstone-engine/server';
 import { chess } from '../chess/client.ts';
 import { chessModule } from '../chess/shared.ts';
@@ -22,6 +24,7 @@ const { project } = await openProject(fileURLToPath(new URL('../..', import.meta
 if (project === null) throw new Error('The game does not load.');
 export const PROJECT = project;
 const content = clientContent(project, 0, {
+  ...particlesModule.contentTypes,
   ...chessModule.contentTypes,
   ...boardModule.contentTypes,
   ...crowdModule.contentTypes,
@@ -31,17 +34,17 @@ const content = clientContent(project, 0, {
 /** The game needs chat to be there, and draws nothing with it; its real browser part needs a page. */
 const chat = defineClient(chatModule, () => ({ channel: () => {}, submit: () => {}, print: () => {} }));
 
-/** The game's browser part without a page, fed what a bot was sent. */
-export function clientOf(bot: Bot): HeadlessClient {
-  const client = headlessClient({ content, modules: [chat, flags, chess, board, longgame, crowd] });
+/** The game's browser part without a page, or `only` some modules of it, fed what a bot was sent. */
+export function clientOf(bot: Bot, only?: readonly string[]): HeadlessClient {
+  const client = headlessClient({ content, modules: [chat, flags, particles, chess, board, longgame, crowd], ...(only && { only }) });
   for (const message of bot.received) client.receive(message);
   return client;
 }
 
-/** Everything the browser draws over the green. */
-export const itemsOf = (client: HeadlessClient): readonly EffectItem[] =>
+/** Everything the browser draws over the green, some time after the page opened. */
+export const itemsOf = (client: HeadlessClient, nowMs = 0): readonly EffectItem[] =>
   client.effects({
-    nowMs: 0,
+    nowMs,
     tileSize: 32,
     zoom: 1,
     originX: 0,
