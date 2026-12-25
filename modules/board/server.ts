@@ -85,6 +85,7 @@ export const board = defineServer(boardModule, (ctx): BoardApi => {
       const b = boards.get(id);
       return b === undefined ? undefined : writePosition(b.position);
     },
+    record: (id) => boards.get(id)?.record,
     offers: (id) => boards.get(id)?.offerViews() ?? [],
     pieceOn: (id, name) => {
       const square = parseSquare(name);

@@ -40,6 +40,7 @@ import {
   Umpire,
   UmpireSays,
 } from './shared.ts';
+import { type BoardRecord, NO_RECORD, recordKey, RecordSchema, withResult } from './records.ts';
 import { fillIn, type UmpireEvent, type UmpireLines } from './umpire.ts';
 
 type Ctx = ServerContext<typeof boardModule>;
@@ -88,8 +89,8 @@ const LAST_CALL_MS = 10_000;
 const LAYER = 'ground';
 
 /**
- * One board and the match on it. Everything here is in memory: after a
- * restart every board is Gathering (R37).
+ * One board and the match on it. All but the record is in memory: after a
+ * restart every board is Gathering and still has its record (R37).
  */
 export class BoardRun {
   readonly id: string;
@@ -110,8 +111,12 @@ export class BoardRun {
   private readonly stood = new Map<string, number>();
   /** Pieces each side started this match with: the most players it may seat (R26). */
   private started = { chalk: 0, soot: 0 };
-  /** Sides that have had a player this match. One that never had any, after `board:start`, is not abandoned (R28). */
-  private readonly peopled = new Set<chess.Side>();
+  /** The characters each side has had this match. A side that never had any, after `board:start`, is not abandoned (R28). */
+  private readonly peopled = { chalk: new Set<string>(), soot: new Set<string>() };
+  /** Moves played this match, by both sides together. */
+  private moves = 0;
+  /** What the board remembers of its matches (R37). */
+  record: BoardRecord;
   /** The side of each character who left this match (R27). */
   private readonly leavers = new Map<string, chess.Side>();
   /** Dither marks this match (R12). */
@@ -146,9 +151,18 @@ export class BoardRun {
     this.position = chess.startPosition(def.variant);
     this.mapId = mapId;
     this.anchor = anchor;
+    this.record = this.loadRecord();
     this.layout = boardLayout(chess.VARIANT_SIZE[def.variant]);
     this.says = [...ctx.content('umpire_lines').values()].find((set) => set.figure === def.umpire);
     if (this.says === undefined) ctx.log(`${id} names the umpire '${def.umpire}', who has no lines in content/umpire_lines.`);
+  }
+
+  private loadRecord(): BoardRecord {
+    const saved = this.ctx.store.get(recordKey(this.id));
+    if (saved === undefined) return NO_RECORD;
+    const read = RecordSchema.safeParse(saved);
+    if (!read.success) this.ctx.log(`The saved record of ${this.id} does not read, so the board starts a new one: ${read.error.message}`);
+    return read.success ? read.data : NO_RECORD;
   }
 
   /** The map copy the board is on. The green is shared, so there is one. */
@@ -260,7 +274,8 @@ export class BoardRun {
     this.count();
     this.dithers = { chalk: 0, soot: 0 };
     this.started = { chalk: 0, soot: 0 };
-    this.peopled.clear();
+    for (const side of [this.peopled.chalk, this.peopled.soot]) side.clear();
+    this.moves = 0;
     this.leavers.clear();
     this.result = null;
     this.lastMove = null;
@@ -348,7 +363,7 @@ export class BoardRun {
   private startTurn(): void {
     const { world, config } = this.ctx;
     const side = this.position.toMove;
-    if (this.peopled.has(side) && this.seatedOn(side).length === 0) {
+    if (this.peopled[side].size > 0 && this.seatedOn(side).length === 0) {
       this.finish({ winner: chess.otherSide(side), how: 'abandoned' });
       return;
     }
@@ -460,6 +475,7 @@ export class BoardRun {
     if (promotion !== null) this.promote(move.to, promotion);
     if (rook !== null) this.movePiece(rook);
     this.position = position;
+    this.moves++;
     this.count();
     this.lastMove = move;
     this.offers = [];
@@ -573,6 +589,9 @@ export class BoardRun {
   private finish(result: Result): void {
     const { world, config } = this.ctx;
     const players = this.seatedPlayers();
+    const { chalk, soot } = this.peopled;
+    this.record = withResult(this.record, { ...result, moves: this.moves, players: { chalk: chalk.size, soot: soot.size } });
+    this.ctx.store.set(recordKey(this.id), this.record);
     this.clearBoard();
     this.result = result;
     this.phase = 'finished';
@@ -841,7 +860,7 @@ export class BoardRun {
     const { entities } = this.instance;
     const seat: SeatedPlayer = { entity, name: entities.get(entity, Name)?.name ?? '?', side, square, flag: false, shake: false };
     this.seats.set(entity, seat);
-    this.peopled.add(side);
+    this.peopled[side].add(this.characterOf(entity) ?? '');
     if (square !== null) this.pieces.set(square, entity);
     this.setSquare(seat, square);
     this.halt(entity);
@@ -1000,6 +1019,7 @@ export class BoardRun {
       `${this.def.name} (${this.id}): ${this.phase}`,
       `position: ${chess.writePosition(this.position)}`,
       `clock: ${left}`,
+      `record: Chalk ${this.record.chalk}, Soot ${this.record.soot}, draws ${this.record.draws}`,
       `dither marks: Chalk ${this.dithers.chalk}, Soot ${this.dithers.soot}`,
       `seats: ${seats.length === 0 ? 'none' : seats.join(', ')}`,
       ...this.offerViews().map((o) => `offer ${o.number}: ${o.from}${o.to}${o.promotion ? ` ${o.promotion}` : ''} by ${o.by}, ${o.backs} back(s), weight ${o.weight}`),

@@ -1,5 +1,6 @@
 import { type EntityId, z } from '@flagstone-engine/schema';
 import { defineComponent, defineEvent, defineIntent, defineModule } from '@flagstone-engine/sim';
+import type { BoardRecord } from './records.ts';
 import { UMPIRE_EVENTS, UmpireLinesSchema } from './umpire.ts';
 import { type Kind, KINDS, PROMOTIONS, type Side, VARIANTS } from '../chess/rules.ts';
 
@@ -414,6 +415,8 @@ export interface BoardApi {
   phase(board: string): Phase | undefined;
   /** A board's position as one line of chess notation. */
   position(board: string): string | undefined;
+  /** What a board remembers of its matches (R37). */
+  record(board: string): BoardRecord | undefined;
   /** The live offers, as everyone near sees them. */
   offers(board: string): readonly OfferView[];
   /** The entity on a square (`e4`): a player or a statue. */
