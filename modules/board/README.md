@@ -4,6 +4,9 @@ The boards on the green and the matches played on them: phases, seating,
 the rope and gates, offers, backs, the clock and playing moves. The rules
 it enforces are R1 to R15, R17 to R22, R23 to R29 and R40 in `docs/design.md`.
 
+A taken player stays seated on their side's bench (R24): they walk freely,
+offer and back like anyone else, and count as a head for early play.
+
 ## Tile tags
 
 | Tag | Meaning |
@@ -49,7 +52,7 @@ Both are refused with a code; `REFUSALS` in `shared.ts` has the words.
 
 - `board:state`, on an unseen entity in the middle of each board: what
   everyone near knows (phase, position, clock, dither marks, offers and their counts).
-- `board:seat`, on a player: their board and side.
+- `board:seat`, on a player: their board, side and square (none on the bench).
 - `board:ballot`, on a seated player and sent only to them: their back,
   the offers they have left, and who on their side backs what.
 

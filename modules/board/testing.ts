@@ -5,6 +5,7 @@ import { openProject } from '@flagstone-engine/server';
 import { Blocker, type MapInstance, Position, Sprite } from '@flagstone-engine/sim';
 import type { ScenarioContext, StartGameOptions, TestWorld } from '@flagstone-engine/testkit';
 import { readPosition, squareName } from '../chess/rules.ts';
+import { boardLayout } from './layout.ts';
 import { type BoardDef, Seat } from './shared.ts';
 
 /** Helpers for the module's scenario tests. */
@@ -49,6 +50,10 @@ export function greenOf(world: TestWorld): MapInstance {
 export function tileOf(square: string, anchor = { x: 20, y: 16 }): { x: number; y: number } {
   return { x: anchor.x + 1 + 'abcdefgh'.indexOf(square.charAt(0)), y: anchor.y + 9 - Number(square.charAt(1)) };
 }
+
+/** Whether a tile is on a side's bench of the Well Dispute. */
+export const onBench = (side: 'chalk' | 'soot', tile: { x: number; y: number } | undefined): boolean =>
+  tile !== undefined && boardLayout(8).bench[side].some((p) => p.x + 20 === tile.x && p.y + 16 === tile.y);
 
 /** Where an entity stands, on the server. */
 export function at(world: TestWorld, entity: number): { x: number; y: number } | undefined {

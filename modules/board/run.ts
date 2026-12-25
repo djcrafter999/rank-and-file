@@ -38,8 +38,8 @@ export interface SeatedPlayer {
   readonly entity: EntityId;
   readonly name: string;
   readonly side: chess.Side;
-  /** The square of the piece they are. */
-  square: chess.SquareIndex;
+  /** The square of the piece they are, or null once they are on the bench (R24). */
+  square: chess.SquareIndex | null;
 }
 
 /** A move offered this turn. */
@@ -234,9 +234,9 @@ export class BoardRun {
     throw new Error(`No tileset of ${this.mapId} has a tile tagged '${BOARD_TAGS.rope}'.`);
   }
 
-  /** Whether a player is held on their square: seated here and inside the rope (R4). */
+  /** Whether a player is held on their square: a piece, and inside the rope (R4). The bench may walk (R24). */
   holds(entity: EntityId): boolean {
-    if (!this.seats.has(entity)) return false;
+    if (this.seats.get(entity)?.square == null) return false;
     const at = this.instance.entities.get(entity, Position);
     return at !== undefined && this.insideRope(at);
   }
@@ -252,24 +252,26 @@ export class BoardRun {
     }
   }
 
-  /** Carries every player inside the rope who is not a piece of this board to the stands (R3, R5). */
+  /** Carries every player inside the rope who is not a piece of this board to the stands, or to their bench (R3, R5). */
   clearStrays(): void {
     const { entities } = this.instance;
     for (const id of entities.with(PlayerControlled, Position)) {
       const at = entities.get(id, Position);
       if (at === undefined || at.floor !== 0 || !this.insideRope(at)) continue;
-      if (!this.seats.has(id) && !this.beingCarried(id)) this.carryToStands(id);
+      const seat = this.seats.get(id);
+      if ((seat !== undefined && seat.square !== null) || this.beingCarried(id)) continue;
+      this.carryToFree(id, seat === undefined ? this.layout.stands : this.layout.bench[seat.side]);
     }
   }
 
-  /** Carries a player to a free stands tile that nobody else is on their way to. */
-  private carryToStands(entity: EntityId): void {
+  /** Carries a player to a free one of some tiles that nobody else is on their way to. */
+  private carryToFree(entity: EntityId, tiles: readonly Point[]): void {
     const promised = new Set([...this.carried.entries()].filter(([id]) => this.beingCarried(id)).map(([, c]) => c.to));
-    const free = this.layout.stands
+    const free = tiles
       .map((p) => this.toMap(p))
       .find((p) => !promised.has(`${p.x},${p.y}`) && this.instance.isFree(p.x, p.y, 0));
-    // With every stands tile taken, the engine finds the nearest free tile beside them.
-    this.carry(entity, free ?? this.toMap(this.layout.stands[0] ?? { x: 0, y: 0 }));
+    // With every tile taken, the engine finds the nearest free tile beside them.
+    this.carry(entity, free ?? this.toMap(tiles[0] ?? { x: 0, y: 0 }));
   }
 
   private startTurn(): void {
@@ -382,7 +384,7 @@ export class BoardRun {
     this.pieces.delete(from);
     this.pieces.set(to, mover);
     const seat = this.seats.get(mover);
-    if (seat !== undefined) seat.square = to;
+    if (seat !== undefined) this.setSquare(seat, to);
     this.carry(mover, this.tileOf(to));
   }
 
@@ -449,12 +451,22 @@ export class BoardRun {
     this.ctx.use('chat').system(text, near);
   }
 
-  /** Takes a piece off the board: a statue is gone, a player goes to the stands and is free (the bench comes in M2). */
+  /** Takes a piece off the board: a statue is gone, and a player goes to their side's bench, still seated (R24). */
   private remove(entity: EntityId): void {
-    if (this.seats.has(entity)) {
-      this.unseat(entity);
-      this.carryToStands(entity);
-    } else this.instance.entities.destroy(entity);
+    const seat = this.seats.get(entity);
+    if (seat === undefined) {
+      this.instance.entities.destroy(entity);
+      return;
+    }
+    this.setSquare(seat, null);
+    this.carryToFree(entity, this.layout.bench[seat.side]);
+  }
+
+  /** Sets which piece a seated player is, and tells everyone who sees them. */
+  private setSquare(seat: SeatedPlayer, square: chess.SquareIndex | null): void {
+    seat.square = square;
+    const name = square === null ? null : chess.squareName(square);
+    this.instance.entities.set(seat.entity, Seat, { board: this.id, side: seat.side, square: name });
   }
 
   // Offers and backs (R7, R8, R9)
@@ -507,7 +519,7 @@ export class BoardRun {
     return [...this.seats.values()].filter((s) => this.backs.get(s.entity) === offer.number);
   }
 
-  /** A back counts 1, or 2 when the offer moves the backer's own piece (R9). */
+  /** A back counts 1, or 2 when the offer moves the backer's own piece (R9). From the bench it is always 1 (R24). */
   private weight(offer: Offer): number {
     return this.backers(offer).reduce((n, s) => n + (s.square === offer.move.from ? 2 : 1), 0);
   }
@@ -605,9 +617,10 @@ export class BoardRun {
   /** Makes a player the piece on a square. They must stand there, or be on their way by transfer. */
   private seat(entity: EntityId, square: chess.SquareIndex, side: chess.Side): void {
     const { entities } = this.instance;
-    this.seats.set(entity, { entity, name: entities.get(entity, Name)?.name ?? '?', side, square });
+    const seat: SeatedPlayer = { entity, name: entities.get(entity, Name)?.name ?? '?', side, square };
+    this.seats.set(entity, seat);
     this.pieces.set(square, entity);
-    entities.set(entity, Seat, { board: this.id, side });
+    this.setSquare(seat, square);
     // Walking stops here; the step under way is dropped, so they stay on the square.
     const movement = entities.get(entity, Movement);
     if (movement !== undefined) entities.set(entity, Movement, { ...movement, path: [], step: null });
@@ -620,7 +633,7 @@ export class BoardRun {
     this.sent.delete(entity);
     const { entities } = this.instance;
     if (!entities.exists(entity)) return;
-    entities.set(entity, Seat, { board: null, side: null });
+    entities.set(entity, Seat, { board: null, side: null, square: null });
     entities.set(entity, Ballot, { mine: null, offersLeft: 0, backs: [] });
   }
 
@@ -642,7 +655,7 @@ export class BoardRun {
     const seat = this.seats.get(entity);
     if (seat === undefined) return;
     this.unseat(entity);
-    if (this.pieces.get(seat.square) !== entity) return;
+    if (seat.square === null) return;
     const piece = this.position.squares[seat.square];
     if (piece) this.spawnStatue(seat.square, piece);
   }
@@ -680,7 +693,7 @@ export class BoardRun {
   describe(): string {
     const { tick, tickRate } = this.ctx.world;
     const left = this.endsAt === null ? '-' : `${((this.endsAt - tick) / tickRate).toFixed(1)} s`;
-    const seats = [...this.seats.values()].map((s) => `${s.name} (${s.side} ${chess.squareName(s.square)})`);
+    const seats = [...this.seats.values()].map((s) => `${s.name} (${s.side} ${s.square === null ? 'bench' : chess.squareName(s.square)})`);
     return [
       `${this.def.name} (${this.id}): ${this.phase}`,
       `position: ${chess.writePosition(this.position)}`,

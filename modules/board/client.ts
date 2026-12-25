@@ -38,10 +38,10 @@ export const board = defineClient(boardModule, (ctx) => {
     const id = ctx.self();
     return id === null ? undefined : ctx.entity(id);
   };
-  const mySeat = (): { view: BoardView; side: Side } | null => {
+  const mySeat = (): { view: BoardView; side: Side; benched: boolean } | null => {
     const seat = me()?.get(Seat);
     const view = views().find((v) => v.state.board === seat?.board);
-    return seat?.side == null || view === undefined ? null : { view, side: seat.side };
+    return seat?.side == null || view === undefined ? null : { view, side: seat.side, benched: seat.square === null };
   };
 
   let refused = { text: '', until: 0 };
@@ -107,6 +107,7 @@ export const board = defineClient(boardModule, (ctx) => {
       def: defs.get(view.state.board),
       names,
       side: seat?.side ?? null,
+      benched: seat?.benched ?? false,
       ballot: me()?.get(Ballot),
       choosing: input.choices.length > 0,
       forfeitAt: ctx.config.dithersToForfeit,
