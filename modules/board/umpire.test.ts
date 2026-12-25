@@ -270,11 +270,33 @@ test('words over a head are broken into rows', () => {
   expect(rows('Check. Somebody tell the king.', 16)).toBe('Check. Somebody\ntell the king.');
 });
 
-test('lines said close together float above each other', () => {
-  const over = new Speeches();
-  expect(over.add('Carried.', 0, 4000)).toBe(0);
-  expect(over.add('Taken.\nTo the bench with you.', 0, 4000)).toBeCloseTo(0.42);
-  expect(over.add('Check.', 1500, 4000)).toBeCloseTo(1.26);
-  // The first two are gone by now.
-  expect(over.add('Ten seconds!', 4000, 4000)).toBeCloseTo(0.42);
+test('lines said close together float apart', () => {
+  const over = new Speeches(4000);
+  expect(over.add('Carried.', 0)).toBe(0);
+  // Said at once: right over the first.
+  expect(over.add('Taken.\nTo the bench with you.', 0)).toBeCloseTo(0.54);
+  // A quarter of the way on, both are a quarter of a tile higher, and there is no room under them.
+  expect(over.add('Check.', 1000)).toBeCloseTo(0.54 + 0.84 + 0.12 + 0.25);
+  // By now the first has made room for one row under it.
+  expect(over.add('Ten seconds!', 3000)).toBe(0);
+  // Once all have gone, a line has the usual place.
+  expect(over.add('Mate.\nSomebody\ntell the king.', 8000)).toBe(0);
+});
+
+test('two lines said 0 to 4 seconds apart never overlap while both can be seen, nor does a third', () => {
+  const words = (rows: number): string => Array(rows).fill('x').join('\n');
+  for (let first = 0; first <= 4000; first += 100)
+    for (let second = 0; second <= 4000; second += 400)
+      for (const sizes of [[1, 1, 1], [3, 1, 2], [1, 4, 1], [4, 4, 4]]) {
+        const over = new Speeches(4000);
+        const lines = [0, first, first + second].map((from, i) => ({ from, rows: sizes[i] ?? 1, up: over.add(words(sizes[i] ?? 1), from) }));
+        for (const [i, a] of lines.entries())
+          for (const b of lines.slice(i + 1))
+            for (let now = b.from; now < a.from + 4000; now += 200) {
+              // Where the engine draws the lowest row's foot, and a row is 0.42 tiles.
+              const [one, two] = [a, b].map((l) => l.up + (now - l.from) / 4000).map((foot, k) => [foot, foot + 0.42 * (k === 0 ? a : b).rows] as const);
+              if (one === undefined || two === undefined) throw new Error('two lines');
+              expect(one[1] <= two[0] || two[1] <= one[0], `${first} and ${second} ms apart, ${now} ms in`).toBe(true);
+            }
+      }
 });

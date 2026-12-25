@@ -60,7 +60,9 @@ line may hold blanks the board fills in, and `validate` refuses any other:
 
 The Umpire is a plain figure at the enclosure's Umpire tile. The module puts it
 there at boot, it blocks its tile, and it is never saved. What they say goes to
-everyone in the enclosure as a line of chat, and floats over their head.
+everyone in the enclosure as a line of chat, and floats over their head. Words
+rise as they float, so each new line goes to the lowest place that is free of the
+older ones.
 Clicking them opens the rules panel.
 
 ## Intents

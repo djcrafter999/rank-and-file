@@ -111,18 +111,38 @@ export function rows(text: string, width: number): string {
   return out.join('\n');
 }
 
-/** Height in tiles of one row of the words over a head. */
+/** Height in tiles of one row of the words over a head, and the least space between two lines said. */
 const ROW = 0.42;
+const GAP = 0.12;
+/** How far floating words rise in their time, in tiles. The engine moves all of them at one speed. */
+const RISE = 1;
 
-/** The words over one figure's head, so that a line said while others still float goes above them. */
+/**
+ * The words over one figure's head. Words rise as they float, so what was
+ * said earlier has moved up by now. Each new line goes to the lowest place
+ * with room for it: under the older lines once they have risen enough, or
+ * above them. Lines rise side by side, so what is apart stays apart.
+ */
 export class Speeches {
-  private floating: { readonly until: number; readonly rows: number }[] = [];
+  private floating: { readonly from: number; readonly up: number; readonly height: number }[] = [];
+  private readonly ms: number;
 
-  /** Adds words that float for `ms` from `now`, and gives how many tiles above the usual place they go. */
-  add(words: string, now: number, ms: number): number {
-    this.floating = this.floating.filter((s) => s.until > now);
-    const up = this.floating.reduce((n, s) => n + s.rows, 0) * ROW;
-    this.floating.push({ until: now + ms, rows: words.split('\n').length });
+  /** For words that float for `ms`. */
+  constructor(ms: number) {
+    this.ms = ms;
+  }
+
+  /** Adds words said `now`, and gives how many tiles above the usual place they go. */
+  add(words: string, now: number): number {
+    this.floating = this.floating.filter((s) => s.from + this.ms > now);
+    const height = words.split('\n').length * ROW;
+    const taken = this.floating.map((s) => {
+      const up = s.up + ((now - s.from) / this.ms) * RISE;
+      return { from: up - GAP, to: up + s.height + GAP };
+    });
+    const free = (up: number): boolean => taken.every((t) => up + height <= t.from || up >= t.to);
+    const up = [0, ...taken.map((t) => t.to)].sort((a, b) => a - b).find(free) ?? 0;
+    this.floating.push({ from: now, up, height });
     return up;
   }
 }
