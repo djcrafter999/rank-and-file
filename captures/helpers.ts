@@ -7,6 +7,8 @@ type Bot = Awaited<ReturnType<CaptureContext['bot']>>;
 const BOARDS = {
   well_dispute: { x: 20, y: 16, size: 8 },
   hedge_dispute: { x: 78, y: 16, size: 8 },
+  goose_dispute: { x: 22, y: 52, size: 6 },
+  bridge_toll: { x: 82, y: 52, size: 6 },
 } as const;
 type Board = keyof typeof BOARDS;
 

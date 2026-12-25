@@ -1,5 +1,5 @@
 import type { ServerContext } from '@flagstone-engine/server';
-import { parseSquare, readPosition } from '../chess/rules.ts';
+import { isOnBoard, parseSquare, readPosition } from '../chess/rules.ts';
 import type { BoardRun } from './run.ts';
 import type { boardModule } from './shared.ts';
 
@@ -36,6 +36,7 @@ export function registerCommands(ctx: ServerContext<typeof boardModule>, boards:
     if (board.running) return no('A match is running; reset the board first.');
     const position = readPosition(args.join(' '));
     if (position === null) return no('That is not a position in standard chess notation.');
+    if (position.variant !== board.def.variant) return no(`${board.def.name} has ${board.layout.size} by ${board.layout.size} squares.`);
     board.setPosition(position);
     return yes(board.describe());
   });
@@ -49,7 +50,7 @@ export function registerCommands(ctx: ServerContext<typeof boardModule>, boards:
       return yes(`${player.name} is not seated any more.`);
     }
     const square = parseSquare(where ?? '');
-    if (square === null) return no(`'${where ?? ''}' is not a square.`);
+    if (square === null || !isOnBoard(board.def.variant, square)) return no(`'${where ?? ''}' is not a square.`);
     if (!board.running) {
       board.carry(player.entity, board.tileOf(square));
       return yes(`${player.name} is carried to ${where}, and is seated when a match starts.`);

@@ -1,0 +1,9 @@
+{
+  "name": "The Bridge Toll",
+  "variant": "los_alamos",
+  "clockMs": 30000,
+  "minimum": 1,
+  "most": 12,
+  "duskMoves": 40,
+  "umpire": "rank-and-file:umpire_marrow"
+}

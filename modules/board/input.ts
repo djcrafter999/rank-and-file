@@ -54,7 +54,7 @@ export class BoardInput {
       return [];
     }
     const back = chess.rankOf(move.to) === 0 ? 1 : -1;
-    return chess.PROMOTIONS.map((kind, i) => ({
+    return chess.promotionsOf(seat.view.position.variant).map((kind, i) => ({
       square: chess.squareAt(chess.fileOf(move.to), chess.rankOf(move.to) + back * i),
       kind,
     }));

@@ -1,0 +1,9 @@
+{
+  "name": "The Goose Dispute",
+  "variant": "los_alamos",
+  "clockMs": 20000,
+  "minimum": 1,
+  "most": 12,
+  "duskMoves": 40,
+  "umpire": "rank-and-file:umpire_pip"
+}
