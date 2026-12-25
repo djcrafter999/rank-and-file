@@ -1,22 +1,7 @@
-import type { Bot } from '@flagstone-engine/bots';
-import { scenario, type TestWorld } from '@flagstone-engine/testkit';
+import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import { START } from '../chess/rules.ts';
-import { boardGame, greenOf, offer, run, seated, WELL } from './testing.ts';
-
-const lines = (bot: Bot): string[] =>
-  bot
-    .heard()
-    .filter((l) => l.channel === 'system')
-    .map((l) => l.text);
-
-/** Offers a move as the only voter of the side and waits until its 1.5 seconds are over. */
-async function playMove(world: TestWorld, bot: Bot, move: string): Promise<void> {
-  const board = world.server.modules.use('board');
-  expect(await offer(bot, move), move).toEqual({ ok: true });
-  while (board.phase(WELL) === 'turn') await world.advance({ ticks: 1 });
-  while (board.phase(WELL) === 'playing') await world.advance({ ticks: 1 });
-}
+import { boardGame, greenOf, lines, playMove, run, seated, WELL } from './testing.ts';
 
 const GATES = [
   [24, 16],

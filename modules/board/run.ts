@@ -25,6 +25,7 @@ import {
   type OfferView,
   type Phase,
   type Result,
+  resultWords,
   Seat,
   VARIANT_SIZE,
 } from './shared.ts';
@@ -76,6 +77,8 @@ export class BoardRun {
   /** The tick the current phase ends at, if it ends by itself. */
   endsAt: number | null = null;
   private result: Result | null = null;
+  /** How often each position of this match has stood on the board (R21). */
+  private readonly stood = new Map<string, number>();
   private lastMove: chess.Move | null = null;
   /** The legal moves of this turn, and the tick it began. */
   private legal: readonly chess.Move[] = [];
@@ -160,6 +163,8 @@ export class BoardRun {
     } else if (this.phase === 'turn') {
       const move = this.decided();
       if (move !== null) this.play(move);
+      // Only a position set by an admin can start with no move to make.
+      else if (this.legal.length === 0) this.afterMove();
     } else if (this.phase === 'playing' && tick >= (this.endsAt ?? 0)) this.afterMove();
     else if (this.phase === 'finished' && tick >= (this.endsAt ?? 0)) this.reset();
     if (this.running && tick % SWEEP_EVERY === 0) this.sweep();
@@ -186,6 +191,8 @@ export class BoardRun {
    */
   start(): void {
     this.pieces.clear();
+    this.stood.clear();
+    this.count();
     this.result = null;
     this.lastMove = null;
     for (const [square, piece] of this.position.squares.entries()) {
@@ -330,6 +337,7 @@ export class BoardRun {
     if (promotion !== null) this.promote(move.to, promotion);
     if (rook !== null) this.movePiece(rook);
     this.position = position;
+    this.count();
     this.lastMove = move;
     this.offers = [];
     this.backs.clear();
@@ -366,16 +374,30 @@ export class BoardRun {
     if (sprite !== undefined) this.instance.entities.set(entity, Sprite, { ...sprite, animation: kind });
   }
 
-  /** The move is done: announce a check, end the match, or start the other side's clock (R20). */
+  /** The move is done: end the match, or announce a check and start the other side's clock (R20). */
   private afterMove(): void {
-    const { check, end } = chess.statusOf(this.position);
-    const side = this.position.toMove;
-    if (end === 'checkmate') this.finish({ winner: chess.otherSide(side), how: end });
-    else if (end === 'stalemate') this.finish({ winner: null, how: end });
-    else {
-      if (check) this.announce(`Check! ${SIDE_NAMES[side]}'s king is attacked.`);
-      this.startTurn();
+    const over = this.outcome();
+    if (over !== null) {
+      this.finish(over);
+      return;
     }
+    const side = this.position.toMove;
+    if (chess.inCheck(this.position, side)) this.announce(`Check! ${SIDE_NAMES[side]}'s king is attacked.`);
+    this.startTurn();
+  }
+
+  /** Counts the position now on the board (R21). */
+  private count(): void {
+    const key = chess.repetitionKey(this.position);
+    this.stood.set(key, (this.stood.get(key) ?? 0) + 1);
+  }
+
+  /** How the position on the board ends the match, or null if play goes on. Mate comes before any draw (R20, R21). */
+  private outcome(): Result | null {
+    const { end } = chess.statusOf(this.position);
+    if (end !== null) return { winner: end === 'checkmate' ? chess.otherSide(this.position.toMove) : null, how: end };
+    const draw = chess.automaticDraw(this.position, this.stood.get(chess.repetitionKey(this.position)) ?? 1);
+    return draw && { winner: null, how: draw };
   }
 
   /** Ends the match (R29): everyone is free at once, and the board is Gathering again 15 seconds later. */
@@ -385,11 +407,7 @@ export class BoardRun {
     this.result = result;
     this.phase = 'finished';
     this.endsAt = world.tick + world.ticksFor(config.resetMs);
-    this.announce(
-      result.winner === null
-        ? `Stalemate. ${this.def.name} is a draw.`
-        : `Checkmate! ${SIDE_NAMES[result.winner]} wins ${this.def.name}.`,
-    );
+    this.announce(resultWords(result, this.def.name).line);
     this.instance.events.emit(MatchEnded, { board: this.id, ...result });
   }
 

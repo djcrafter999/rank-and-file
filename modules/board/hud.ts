@@ -1,6 +1,6 @@
 import type { ComponentValue } from '@flagstone-engine/sim';
 import * as chess from '../chess/rules.ts';
-import type { Ballot, BoardDef } from './shared.ts';
+import { type Ballot, type BoardDef, resultWords } from './shared.ts';
 import type { BoardView } from './view.ts';
 
 /** What the turn HUD says, as plain data, so tests can read it without a page. */
@@ -48,10 +48,7 @@ export function hudContent(input: {
     countdown: 'Starting',
     turn: `${SIDE_NAMES[toMove]} to move.${check}`,
     playing: `${SIDE_NAMES[chess.otherSide(toMove)]} moves.${check}`,
-    finished:
-      state.result === null || state.result.winner === null
-        ? 'Stalemate: a draw'
-        : `Checkmate: ${SIDE_NAMES[state.result.winner]} wins`,
+    finished: state.result === null ? 'The match is over' : resultWords(state.result, '').short,
   }[state.phase];
   const hint = (): string => {
     switch (state.phase) {

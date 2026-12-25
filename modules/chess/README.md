@@ -19,8 +19,11 @@ browser (lit squares) and tests all use the same code.
   `castling_attacked`; null if it is legal.
 - `statusOf(position)`: check, checkmate and stalemate for the side to move
   (R20).
+- `automaticDraw(position, times)`: a draw by repetition, 50 quiet moves a
+  side or too few pieces (R21). The caller counts positions by
+  `repetitionKey(position)`.
 
-The automatic draws come later in M2, the small boards in M4.
+The small boards come in M4.
 
 ## Content
 
