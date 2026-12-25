@@ -1,0 +1,60 @@
+import { fileURLToPath } from 'node:url';
+import type { Bot } from '@flagstone-engine/bots';
+import { chatModule } from '@flagstone-engine/chat/shared';
+import { defineClient, type EffectItem, type HeadlessClient, headlessClient } from '@flagstone-engine/client';
+import { flags } from '@flagstone-engine/flags/client';
+import { clientContent, openProject } from '@flagstone-engine/server';
+import { chess } from '../chess/client.ts';
+import { chessModule } from '../chess/shared.ts';
+import { crowd } from '../crowd/client.ts';
+import { crowdModule } from '../crowd/shared.ts';
+import { longgame } from '../longgame/client.ts';
+import { longgameModule } from '../longgame/shared.ts';
+import { board } from './client.ts';
+import { boardModule } from './shared.ts';
+import { GREEN } from './testing.ts';
+
+/** Helpers for tests of what the browser draws. */
+
+export type SpriteItem = Extract<EffectItem, { kind: 'sprite' }>;
+
+const { project } = await openProject(fileURLToPath(new URL('../..', import.meta.url)));
+if (project === null) throw new Error('The game does not load.');
+export const PROJECT = project;
+const content = clientContent(project, 0, {
+  ...chessModule.contentTypes,
+  ...boardModule.contentTypes,
+  ...crowdModule.contentTypes,
+  ...longgameModule.contentTypes,
+});
+
+/** The game needs chat to be there, and draws nothing with it; its real browser part needs a page. */
+const chat = defineClient(chatModule, () => ({ channel: () => {}, submit: () => {}, print: () => {} }));
+
+/** The game's browser part without a page, fed what a bot was sent. */
+export function clientOf(bot: Bot): HeadlessClient {
+  const client = headlessClient({ content, modules: [chat, flags, chess, board, longgame, crowd] });
+  for (const message of bot.received) client.receive(message);
+  return client;
+}
+
+/** Everything the browser draws over the green. */
+export const itemsOf = (client: HeadlessClient): readonly EffectItem[] =>
+  client.effects({
+    nowMs: 0,
+    tileSize: 32,
+    zoom: 1,
+    originX: 0,
+    originY: 0,
+    width: 3584,
+    height: 2560,
+    bounds: { x0: 0, y0: 0, x1: 112, y1: 80 },
+    mapId: GREEN,
+    floor: 0,
+    highestFloor: 0,
+    underRoof: false,
+  }).world;
+
+/** The sprites the browser draws over the green, by sheet. */
+export const drawn = (client: HeadlessClient, sprite: string): SpriteItem[] =>
+  itemsOf(client).filter((i): i is SpriteItem => i.kind === 'sprite' && i.sprite === sprite);

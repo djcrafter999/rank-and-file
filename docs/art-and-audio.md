@@ -19,7 +19,8 @@ and plain shapes drawn for this game) with letters over heads until M6. Every so
   walk. A player on a square wears the piece as a badge floating above
   the head (a hat silhouette: pawn's cap, knight's horse-head hood,
   bishop's mitre, rook's tower hat, queen's coronet, king's crown).
-  Statues are the same silhouettes in stone on a plinth.
+  Statues are the same silhouettes in stone on a plinth, with the badge
+  on the robe, so that it covers nobody in the rank behind.
 - **UI feel:** parchment panels, ink text, a sandglass for the clock,
   numbered wooden discs for offers.
 

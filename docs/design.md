@@ -382,8 +382,8 @@ modules: **chess**, **board**, **crowd**, **longgame**. Config is in
 | H | Honours panel |
 | Click an Umpire, signpost, lectern or the Tally Stone | Rules, board record, Long Game, village tally |
 
-On screen: a board overlay (piece badge and letter on every piece,
-last move, lit squares, offer arrows with numbers and counts, the
+On screen: a board overlay (a badge on every piece, over a player's head
+and on a statue's robe, last move, lit squares, offer arrows with numbers and counts, the
 ribbon, check on the king's square) and a turn HUD (whose turn, the
 clock, the offer list, dither marks, flag and handshake counts, buttons for the
 roster and rules panels).
