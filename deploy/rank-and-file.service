@@ -1,4 +1,6 @@
 # systemd unit for running the game without Docker (docs/deploy.md).
+# docs/operations.md is the guide for this game. A stop or a restart saves
+# first: matches in progress end, and the Long Game goes on where it was.
 # Copy to /etc/systemd/system/rank-and-file.service, then:
 #   sudo systemctl daemon-reload && sudo systemctl enable --now rank-and-file
 [Unit]

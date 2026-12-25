@@ -341,6 +341,7 @@ dusk rule caps the worst case at 60 minutes on the 30 second board.
   Moderators have the engine's mute, kick and ban, and `board:unseat`,
   which takes a player out of one match (`docs/moderation.md`).
 - **Logging out mid-match** is R27. A restart mid-match is R37.
+- **A backup** holds all of the above; `docs/operations.md` restores one.
 
 ## Maps
 
