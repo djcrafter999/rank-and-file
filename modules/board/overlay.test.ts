@@ -185,7 +185,7 @@ scenario('the turn panel names the turn, the clock and the offers, and backers o
     const view = state === undefined ? null : boardView(state);
     if (view === null) throw new Error('No board in view.');
     const side = bot.self().get(Seat)?.side ?? null;
-    return hudContent({ view, def: undefined, names, side, ballot: bot.self().get(Ballot), now: (view.state.endsAt ?? 0) - 12_400 });
+    return hudContent({ view, def: undefined, names, side, ballot: bot.self().get(Ballot), forfeitAt: 3, now: (view.state.endsAt ?? 0) - 12_400 });
   };
   expect(hud(ann)).toMatchObject({
     status: 'Chalk to move.',

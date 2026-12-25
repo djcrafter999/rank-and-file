@@ -42,11 +42,13 @@ Both are refused with a code; `REFUSALS` in `shared.ts` has the words.
 - `board:matchEnded` `{ board, winner, how }`: how is `checkmate`, or a draw
   with no winner: `stalemate`, `repetition`, `fifty_moves` or
   `material`. At dusk how is `dusk`, with a winner on points or a draw.
+  `dithers` is a forfeit for three dither marks.
+- `board:dither` `{ board, side, marks }`: a turn ended with no offer.
 
 ## Components
 
 - `board:state`, on an unseen entity in the middle of each board: what
-  everyone near knows (phase, position, clock, offers and their counts).
+  everyone near knows (phase, position, clock, dither marks, offers and their counts).
 - `board:seat`, on a player: their board and side.
 - `board:ballot`, on a seated player and sent only to them: their back,
   the offers they have left, and who on their side backs what.

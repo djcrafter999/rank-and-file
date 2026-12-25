@@ -109,6 +109,7 @@ export const board = defineClient(boardModule, (ctx) => {
       side: seat?.side ?? null,
       ballot: me()?.get(Ballot),
       choosing: input.choices.length > 0,
+      forfeitAt: ctx.config.dithersToForfeit,
       now,
     });
     const text = now < refused.until ? refused.text : '';

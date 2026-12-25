@@ -25,6 +25,7 @@ export const BoardConfigSchema = z.strictObject({
   resetMs: ms(15_000, 'From the end of a match to Gathering (R29).'),
   offersPerPlayer: z.number().int().positive().default(2).describe('New offers one player may make in a turn (R7).'),
   offersPerTurn: z.number().int().min(1).max(9).default(9).describe('Different offers a turn holds (R7).'),
+  dithersToForfeit: z.number().int().positive().default(3).describe('Dither marks that lose a side the match (R12).'),
 });
 export type BoardConfig = z.output<typeof BoardConfigSchema>;
 
@@ -66,10 +67,10 @@ export const Seat = defineComponent({
   sync: 'observers',
 });
 
-/** How a match ended. A draw has no winner (R20 to R22). */
+/** How a match ended. A draw has no winner (R12, R20 to R22). */
 export const ResultSchema = z.strictObject({
   winner: SideSchema.nullable(),
-  how: z.enum(['checkmate', 'stalemate', 'repetition', 'fifty_moves', 'material', 'dusk']),
+  how: z.enum(['checkmate', 'stalemate', 'repetition', 'fifty_moves', 'material', 'dusk', 'dithers']),
 });
 export type Result = z.output<typeof ResultSchema>;
 
@@ -78,6 +79,7 @@ const SIDE_NAMES = { chalk: 'Chalk', soot: 'Soot' } as const;
 /** A result in a few words, for the turn panel, and as a sentence, for everyone in the enclosure. */
 export function resultWords({ winner, how }: Result, board: string): { readonly short: string; readonly line: string } {
   const side = winner === null ? '' : SIDE_NAMES[winner];
+  const loser = winner === 'chalk' ? SIDE_NAMES.soot : SIDE_NAMES.chalk;
   const drawn = (short: string, why: string) => ({ short: `${short}: a draw`, line: `${why} ${board} is a draw.` });
   switch (how) {
     case 'checkmate':
@@ -94,6 +96,8 @@ export function resultWords({ winner, how }: Result, board: string): { readonly 
       return winner === null
         ? drawn('Dusk, equal points', 'It is dusk, and the pieces left count the same.')
         : { short: `Dusk: ${side} wins on points`, line: `It is dusk, and the pieces are counted. ${side} wins ${board} on points.` };
+    case 'dithers':
+      return { short: `Forfeit: ${side} wins`, line: `${loser} has dithered too often and forfeits. ${side} wins ${board}.` };
   }
 }
 
@@ -134,6 +138,8 @@ export const BoardState = defineComponent({
     endsAt: z.number().int().nullable(),
     /** Seated players a side. */
     seated: z.strictObject({ chalk: z.number().int(), soot: z.number().int() }),
+    /** Dither marks a side has taken (R12). */
+    dithers: z.strictObject({ chalk: z.number().int(), soot: z.number().int() }),
     offers: z.array(OfferViewSchema),
     lastMove: z.strictObject({ from: SquareSchema, to: SquareSchema }).nullable(),
     /** The result, while the board is Finished. */
@@ -194,6 +200,13 @@ export const MovePlayed = defineEvent({
   broadcast: true,
 });
 
+/** A side let its turn run out with no offer and took a dither mark (R12). */
+export const Dither = defineEvent({
+  name: 'board:dither',
+  schema: z.strictObject({ board: z.string(), side: SideSchema, marks: z.number().int() }),
+  broadcast: true,
+});
+
 /** A match ended with a result (R29). A reset by an admin has none and raises nothing. */
 export const MatchEnded = defineEvent({
   name: 'board:matchEnded',
@@ -228,7 +241,7 @@ export const boardModule = defineModule({
   entityTypes: { board_anchor: BoardAnchorSchema },
   components: { Seat, BoardState, Ballot },
   intents: { OfferIntent, BackIntent },
-  events: { MovePlayed, MatchEnded },
+  events: { MovePlayed, Dither, MatchEnded },
 });
 
 /** What other modules and tests get from `ctx.use('board')`. */
