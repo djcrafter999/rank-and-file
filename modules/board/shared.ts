@@ -53,6 +53,7 @@ export const PHASES = ['gathering', 'countdown', 'turn', 'playing', 'finished'] 
 export type Phase = (typeof PHASES)[number];
 
 const SideSchema = z.enum(['chalk', 'soot']);
+const SquareSchema = z.string().regex(/^[a-h][1-8]$/);
 
 /** Where a player is seated: on the player's entity, for everyone who sees them. */
 export const Seat = defineComponent({
@@ -61,6 +62,8 @@ export const Seat = defineComponent({
     /** Null when the player is not seated. */
     board: z.string().nullable(),
     side: SideSchema.nullable(),
+    /** The square of the piece they are, or null on the bench (R24). */
+    square: SquareSchema.nullable(),
   }),
   version: 1,
   persist: false,
@@ -100,8 +103,6 @@ export function resultWords({ winner, how }: Result, board: string): { readonly 
       return { short: `Forfeit: ${side} wins`, line: `${loser} has dithered too often and forfeits. ${side} wins ${board}.` };
   }
 }
-
-const SquareSchema = z.string().regex(/^[a-h][1-8]$/);
 
 /** A live offer, as everyone near the board sees it. */
 export const OfferViewSchema = z.strictObject({

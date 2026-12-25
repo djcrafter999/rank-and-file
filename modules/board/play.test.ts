@@ -1,9 +1,9 @@
 import type { EntityId } from '@flagstone-engine/schema';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
-import { at, boardGame, greenOf, mismatches, offer, seated, tileOf, WELL } from './testing.ts';
+import { at, boardGame, greenOf, mismatches, offer, onBench, seated, tileOf, WELL } from './testing.ts';
 
-scenario('R14: a taken player goes to the stands and the taker lands exactly on the square', async (t) => {
+scenario('R14, R24: a taken player goes to the bench and the taker lands exactly on the square', async (t) => {
   const world = await boardGame(t);
   const board = world.server.modules.use('board');
   const { ann, cal } = await seated(world, { ann: 'e4', cal: 'd5' }, '4k3/8/8/3p4/4P3/8/8/4K3 w');
@@ -15,8 +15,8 @@ scenario('R14: a taken player goes to the stands and the taker lands exactly on 
   expect(await ann.intent('board:back', { offer: 1 })).toEqual({ ok: false, code: 'move_being_played' });
   expect(at(world, ann.self().id)).toEqual(tileOf('d5'));
   expect(board.pieceOn(WELL, 'd5')).toBe(ann.self().id);
-  expect(board.seatedAt(cal.self().id)).toBeUndefined();
-  expect([16, 17, 18, 31, 32, 33]).toContain(at(world, cal.self().id)?.x);
+  expect(board.seatedAt(cal.self().id)).toBe(WELL);
+  expect(onBench('soot', at(world, cal.self().id))).toBe(true);
   expect(ann.events().find((e) => e.name === 'board:movePlayed')?.data).toEqual({
     board: WELL,
     side: 'chalk',
@@ -77,7 +77,7 @@ scenario(
       ['bea', 'b1c3'],
       ['dot', 'd5a5'],
       ['bea', 'f1b5'],
-      ['dot', 'a5b5'], // Dot takes Bea; Chalk has only statues left
+      ['dot', 'a5b5'], // Dot takes Bea; both of Chalk are on the bench
       [null, ''],
       ['dot', 'g8f6'],
     ] as const;
@@ -91,7 +91,7 @@ scenario(
       expect(mismatches(world), `after ${move}`).toEqual([]);
     }
     expect(board.pieceOn(WELL, 'b5')).toBe(bots.dot.self().id);
-    expect(board.seatedAt(bots.ann.self().id)).toBeUndefined();
+    for (const bot of [bots.ann, bots.bea]) expect(onBench('chalk', at(world, bot.self().id))).toBe(true);
   },
   60_000,
 );

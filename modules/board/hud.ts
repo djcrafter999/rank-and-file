@@ -38,6 +38,8 @@ export function hudContent(input: {
   readonly names: Readonly<Record<chess.Kind, string>>;
   /** This player's side, if seated on this board. */
   readonly side: chess.Side | null;
+  /** Taken, and arguing from the bench (R24). */
+  readonly benched?: boolean;
   readonly ballot: ComponentValue<typeof Ballot> | undefined;
   /** This player is choosing what a pawn becomes (R19). */
   readonly choosing?: boolean;
@@ -46,7 +48,7 @@ export function hudContent(input: {
   /** Server time in ms. */
   readonly now: number;
 }): HudContent {
-  const { view, def, names, side, ballot, choosing = false, forfeitAt, now } = input;
+  const { view, def, names, side, benched = false, ballot, choosing = false, forfeitAt, now } = input;
   const { state, position } = view;
   const toMove = position.toMove;
   const yours = side === toMove;
@@ -68,8 +70,10 @@ export function hudContent(input: {
       case 'turn':
         if (forced) return 'Only one move is legal, so it is played without a vote.';
         if (side === null) return 'You are watching.';
-        if (!yours) return `You are ${SIDE_NAMES[side]}. Wait for your turn.`;
+        if (!yours) return `You are ${SIDE_NAMES[side]}${benched ? ', on the bench' : ''}. Wait for your turn.`;
         if (choosing) return 'Click the piece the pawn becomes: a queen on the last rank, or one behind it.';
+        if (benched && ballot?.offersLeft !== 0)
+          return 'You are on the bench and still have a say: offer any move, or back one. Your back counts 1.';
         return ballot?.offersLeft === 0
           ? 'Your offers are spent. Keys 1 to 9 move your back.'
           : 'Click a piece, then a green square, to offer. Keys 1 to 9 back an offer.';
