@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rank &amp; File: The whole rulebook</title>
+<style>
+:root { --ink: #2a2620; --soft: #6a6152; --paper: #f7f1e1; --card: #fffaf0; --line: #dccfb0; --chalk: #5b8fbb; --soot: #b5532d; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 Georgia, 'Times New Roman', serif; }
+main { max-width: 1000px; margin: 0 auto; padding: 56px 20px 80px; }
+h1 { font-size: 44px; line-height: 1.1; margin: 0 0 12px; }
+h2 { font-size: 27px; margin: 60px 0 8px; }
+p { max-width: 680px; margin: 8px 0; }
+.lead { font-size: 20px; }
+.soft { color: var(--soft); }
+.rope { height: 8px; margin: 28px 0; background: repeating-linear-gradient(90deg, #c8372d 0 14px, #fff 14px 28px); border-radius: 4px; }
+figure { margin: 20px 0 0; }
+img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 6px; image-rendering: pixelated; }
+figcaption { color: var(--soft); font-size: 15px; margin-top: 6px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 20px; }
+table { border-collapse: collapse; width: 100%; margin-top: 14px; background: var(--card); }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border: 1px solid var(--line); }
+th { font-size: 15px; }
+li { margin: 5px 0; max-width: 680px; }
+a { color: #2f6690; }
+</style>
+</head>
+<body>
+<main>
+<h1>The whole rulebook</h1>
+<p class="lead">Every rule of chess is now in the game, and nobody is ever stuck. Taken players argue from the bench, statues can be replaced, people can leave and come back, and every match ends.</p>
+<p class="soft">Milestone 2 of 7, 25 December 2026, on Flagstone 1.3.0. The art is placeholder; the drawn art comes in milestone 6.</p>
+<div class="rope"></div>
+
+<h2>The bench</h2>
+<p>Ann is taken on e4 and carried to Chalk's bench. They still have a say: on the next turn they offer the queen's move from there, Bea backs it, and it is played.</p>
+<figure><img src="bench.gif" alt="Ann is taken, goes to the bench and offers a move from there"><figcaption>A taken player keeps their offers and their back</figcaption></figure>
+<p>From the bench, a player can take over any of their side's statues. Someone who arrives late can do the same, if nobody taken is waiting.</p>
+<figure><img src="step-in.gif" alt="Ann picks the rook statue and presses B"><figcaption>Ann picks the rook on a1 and presses B</figcaption></figure>
+
+<h2>The special moves</h2>
+<div class="two">
+<figure><img src="castling.gif" alt="The king moves two squares and the rook passes it"><figcaption><b>Castling.</b> The king is carried first, then the rook.</figcaption></figure>
+<figure><img src="en-passant.gif" alt="A pawn is taken as it steps past"><figcaption><b>En passant.</b> The passed pawn leaves its own square.</figcaption></figure>
+<figure><img src="promotion.gif" alt="Four pieces to choose from, then two offers"><figcaption><b>Promotion.</b> A queen and a knight are two offers, and the vote decides.</figcaption></figure>
+<figure><img src="promotion-choices.png" alt="Queen, knight, rook and bishop shown on the file"><figcaption><b>The choice.</b> The queen is on the last rank, so a second click there picks it.</figcaption></figure>
+</div>
+
+<h2>How matches end</h2>
+<div class="two">
+<figure><img src="draw.png" alt="The panel says Too few pieces: a draw"><figcaption><b>Automatic draws.</b> Third repetition, 50 quiet moves each, or too few pieces to give mate.</figcaption></figure>
+<figure><img src="dusk.png" alt="The panel says Dusk: Chalk wins on points"><figcaption><b>Dusk.</b> After 60 moves each, the pieces left are counted.</figcaption></figure>
+<figure><img src="dither.png" alt="A dither mark for Chalk"><figcaption><b>Dithers.</b> With no offer the Umpire moves for the side. The third mark forfeits.</figcaption></figure>
+<figure><img src="resigned.png" alt="The panel says Soot resigns: Chalk wins"><figcaption><b>White flags and handshakes.</b> More than half of a side resigns it; more than half of both sides draws.</figcaption></figure>
+</div>
+
+<h2>The panels</h2>
+<div class="two">
+<figure><img src="roster.png" alt="Both sides with their pieces, and three buttons"><figcaption><b>Players (key R).</b> Who is which piece, dither marks, the two switches and Leave match. Tom is on the bench.</figcaption></figure>
+<figure><img src="rules.png" alt="A page about offers and backs"><figcaption><b>Rules.</b> Seven short pages in the Umpire&rsquo;s voice, with the numbers of the board you are at.</figcaption></figure>
+</div>
+
+<h2>Leaving and coming back</h2>
+<div class="two">
+<figure><img src="left.png" alt="A queen statue where Bea stood"><figcaption><b>Gone.</b> Bea has left, and a statue holds the queen&rsquo;s square.</figcaption></figure>
+<figure><img src="returned.png" alt="Bea stands on the bench"><figcaption><b>Back.</b> Bea returns to the same match, on Chalk&rsquo;s bench.</figcaption></figure>
+</div>
+
+<h2>Test results</h2>
+<p>All 129 tests pass, with no content errors.</p>
+<table>
+<tr><th>Area</th><th>What the tests show</th></tr>
+<tr><td>Chess rules</td><td>The legal-move counts match the published ones: 8,902 three moves from the start, and 97,862 and 9,467 from two test positions with castling, en passant and promotion.</td></tr>
+<tr><td>Match rules</td><td>A test is named for each rule of this milestone: R12, R17 to R19 and R21 to R28.</td></tr>
+<tr><td>Dusk</td><td>Two matches are played for all 60 moves a side, one won on points and one drawn.</td></tr>
+<tr><td>The bench</td><td>Taken players offer, back, step in, leave and return. Of two who ask for one statue at once, the first gets it.</td></tr>
+<tr><td>The panels</td><td>The rules pages are checked against the board's own numbers. The panel buttons were pressed by hand-written script in a real browser, not in the test suite.</td></tr>
+</table>
+
+<h2>Choices made on the way</h2>
+<ul>
+<li>If a late arrival has filled a side, a player who left it gets no seat on returning. A side never has more players than the pieces it started with.</li>
+<li>If a move has just given mate, the mate stands, even if someone flips a switch while the move is still being played.</li>
+<li>A side that nobody was on when an admin started the match is not counted as abandoned. It takes dither marks instead.</li>
+</ul>
+
+<h2>Not there yet</h2>
+<ul>
+<li>From the bench, a small window doesn't show the far side of the board. Walking closer to the rope helps.</li>
+<li>In a small window the chat still covers a corner of the board. It is in the backlog as issue 80.</li>
+<li>No people have played it yet, only scripted players.</li>
+</ul>
+
+<h2>What is next</h2>
+<p>Milestone 3, "The crowd": a private channel for each side, heckles, points of order, calling the other side's move, honours and titles, and Hob Quillon, the first Umpire. It starts with issue 27.</p>
+<div class="rope"></div>
+</main>
+</body>
+</html>

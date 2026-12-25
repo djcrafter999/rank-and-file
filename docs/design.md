@@ -311,7 +311,8 @@ rules and its own saved state in the module's key-value store.
 Each match board has an Umpire figure beside the rope. The Umpire is
 the voice of the `board` module: announcements (countdown, check, a
 dither, the result) appear as that Umpire's lines to everyone in the
-enclosure. Clicking an Umpire opens the rules panel. Umpires are plain
+enclosure. Clicking an Umpire opens the rules panel; so
+does the Rules button on the turn HUD. Umpires are plain
 figures placed by the module, not engine NPCs.
 
 ## Progression and economy
@@ -384,7 +385,8 @@ modules: **chess**, **board**, **crowd**, **longgame**. Config is in
 On screen: a board overlay (piece badge and letter on every piece,
 last move, lit squares, offer arrows with numbers and counts, the
 ribbon, check on the king's square) and a turn HUD (whose turn, the
-clock, the offer list, dither marks, flag and handshake counts).
+clock, the offer list, dither marks, flag and handshake counts, buttons for the
+roster and rules panels).
 Movement uses the engine's defaults off the board.
 
 The default UI lacks nothing this game must have; the engine's bag,

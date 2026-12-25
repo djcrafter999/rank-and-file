@@ -76,14 +76,14 @@ Story Act 1, second half.
 
 **Done when.**
 
-- [ ] Scenario tests named for R12, R17, R18, R19, R21 to R28 pass.
-- [ ] A rules test file checks the `chess` module's legal-move counts
+- [x] Scenario tests named for R12, R17, R18, R19, R21 to R28 pass.
+- [x] A rules test file checks the `chess` module's legal-move counts
   from the starting position to depth 3 (20, 400 and 8,902 positions)
   and from two published test positions that exercise castling, en
   passant and promotion.
-- [ ] A scenario test plays 60 moves a side of shuffling and ends "on
+- [x] A scenario test plays 60 moves a side of shuffling and ends "on
   points" (R22).
-- [ ] A scenario test: a taken player on the bench offers a move, it is
+- [x] A scenario test: a taken player on the bench offers a move, it is
   played, and their back counted 1.
 
 **Playtest.** Three tabs. Get one player taken and argue from the

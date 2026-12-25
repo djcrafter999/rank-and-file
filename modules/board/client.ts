@@ -5,6 +5,7 @@ import { HUD_STYLE, hudContent, renderHud } from './hud.ts';
 import { BoardInput, type Place } from './input.ts';
 import { overlay } from './overlay.ts';
 import { button, rosterContent, RosterPanel } from './roster.ts';
+import { RulesPanel, rulesPages } from './rules-panel.ts';
 import {
   BackIntent,
   Ballot,
@@ -120,6 +121,24 @@ export const board = defineClient(boardModule, (ctx) => {
     },
   });
 
+  const rules = new RulesPanel();
+  const rulesWindow = ctx.panel({
+    id: 'rules',
+    title: "The Umpire's rules",
+    position: 'center',
+    mount: (el) => {
+      rules.mount(el);
+      return undefined;
+    },
+  });
+  /** The board whose panel is showing. */
+  let nearBoard = '';
+  const openRules = (): void => {
+    const def = defs.get(nearBoard);
+    if (def !== undefined) rules.show(rulesPages(def, ctx.config));
+    rulesWindow.toggle();
+  };
+
   let hud: HTMLElement | undefined;
   /** The words of the panel, apart from its buttons, which must not be replaced under a click. */
   let words: HTMLElement | undefined;
@@ -138,7 +157,7 @@ export const board = defineClient(boardModule, (ctx) => {
       words = document.createElement('div');
       const buttons = document.createElement('div');
       buttons.className = 'rf-hud-buttons';
-      buttons.append(button('Players (R)', () => rosterWindow.toggle()));
+      buttons.append(button('Players (R)', () => rosterWindow.toggle()), button('Rules', openRules));
       hud.append(words, buttons);
       el.append(style, hud);
       return undefined;
@@ -162,6 +181,7 @@ export const board = defineClient(boardModule, (ctx) => {
             }),
       );
     if (view === undefined) return;
+    nearBoard = view.state.board;
     const now = ctx.clock();
     const content = hudContent({
       view,
