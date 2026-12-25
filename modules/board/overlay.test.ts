@@ -5,7 +5,7 @@ import { scenario } from '@flagstone-engine/testkit';
 import { expect, test } from 'vitest';
 import { KINDS, parseSquare } from '../chess/rules.ts';
 import { clientOf, drawn } from './drawing.ts';
-import { hudContent, placeOf } from './hud.ts';
+import { hudContent, isCrowded, placeOf } from './hud.ts';
 import { BoardInput } from './input.ts';
 import { BADGES, MARKERS, overlay, PLAYER_BADGE, STATUE_BADGE } from './overlay.ts';
 import { Ballot, type BoardDef, BoardRoster, BoardState, REFUSALS, Seat } from './shared.ts';
@@ -167,7 +167,13 @@ scenario('the turn panel names the turn, the clock and the offers, and backers o
     offers: [{ number: 1, text: 'pawn e2 to e4', by: 'ann', weight: 3, mine: true, place: 'leads' }],
     you: 'chalk',
   });
-  expect(hud(ann).offers[0]?.backers.split(', ').sort()).toEqual(['ann', 'bea']);
+  // Ann is named as the one who offered it, so the list holds only the others.
+  expect(hud(ann).offers[0]?.backers).toBe('bea');
+  await offer(ann, 'g1f3');
+  await world.advance({ ticks: 2 });
+  expect(hud(ann).offers.map((o) => [o.by, o.backers])).toEqual([['ann', 'bea'], ['ann', '']]);
+  await back(ann, 1);
+  await world.advance({ ticks: 2 });
   expect(hud(cal).offers[0]).toMatchObject({ weight: 3, mine: false, backers: '' });
   expect(hud(cal)).toMatchObject({ hint: 'Chalk is choosing a move. Your side is next.', you: 'soot' });
 });
@@ -265,8 +271,8 @@ scenario('before a match the panel says who will be what, and how many each side
   const hint = (on: number | null, phase = view.state.phase) =>
     hudContent({ view: { ...view, state: { ...view.state, phase } }, def, names: NAMES, side: null, ballot: undefined, forfeitAt: 3, taken: [e1, a7], on, now: 0 }).hint;
   expect(view.state.phase).toBe('gathering');
-  expect(hint(null)).toBe("Stand on a marked square to be that piece: Chalk's are at the south end, Soot's at the north. Chalk has 1 of the 2 it needs, Soot 1 of 2.");
-  expect(hint(e1)).toBe("You will be Chalk's king. Stay here until the match starts. Chalk has 1 of the 2 it needs, Soot 1 of 2.");
+  expect(hint(null)).toBe("Stand on a marked square to be that piece: Chalk's are at the south end, Soot's at the north. Each side needs 2: Chalk has 1, Soot has 1.");
+  expect(hint(e1)).toBe("You will be Chalk's king. Stay here until the match starts. Each side needs 2: Chalk has 1, Soot has 1.");
   expect(hint(a7, 'countdown')).toMatch(/^You will be Soot's pawn\. Stay on your square/);
   expect(hint(null, 'countdown')).toMatch(/still time to join/);
   // Whoever stands on a starting square is not hidden behind its badge.
@@ -286,4 +292,20 @@ scenario('during a match the panel says which piece you are', async (t) => {
   expect(panel(null, { side: 'chalk', late: false, statue: null }).youAre).toBe('You are Chalk, on the bench');
   // A statue picked from the bench can be moved or stepped in for.
   expect(panel(null, { side: 'chalk', late: false, statue: parseSquare('g1') }).hint).toBe('Click a green square to offer that move, or press B to step in as the knight on g1.');
+});
+
+scenario('with many offers the panel gives each less room, and its hint gets shorter', async (t) => {
+  const world = await boardGame(t);
+  const { ann } = await seated(world, { ann: 'e1', cal: 'e7' });
+  await world.advance({ ticks: 2 });
+  const view = viewOf(ann);
+  const hint = (count: number, offersLeft = 1) => {
+    const offers = [...'abcdefgh'].slice(0, count).map((file, i) => ({ number: i + 1, from: `${file}2`, to: `${file}3`, by: 'bea', backs: 1, weight: 1 }));
+    const ballot = { mine: null, offersLeft, backs: [] } as unknown as Parameters<typeof hudContent>[0]['ballot'];
+    return hudContent({ view: { ...view, state: { ...view.state, offers } }, def: undefined, names: NAMES, side: 'chalk', ballot, forfeitAt: 3, now: 0 }).hint;
+  };
+  expect(hint(4)).toBe('Click a piece, then a green square, to offer. Keys 1 to 9 back an offer.');
+  expect(hint(5)).toBe('Keys 1 to 9 back an offer.');
+  expect(hint(5, 0)).toMatch(/^Your offers are spent/);
+  expect([isCrowded([1, 2, 3, 4]), isCrowded([1, 2, 3, 4, 5])]).toEqual([false, true]);
 });

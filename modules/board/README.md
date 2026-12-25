@@ -144,9 +144,10 @@ the event is about, or the middle of the board. Effects and sounds cue on it. Al
   round a king in check.
 - The turn panel shows whose turn it is, the clock, the offers and who on
   your side backs them, and from 10 moves before dusk how many are left. It shows only inside the enclosure.
+  With more than four offers each gets less room, so that nine fit in a small window.
 - The Players panel (key R) lists both sides with their pieces and dither
   marks. A seated player also has the two switches and Leave match there,
-  which asks once more.
+  which asks once more. In a small window the lists scroll and the buttons stay.
 - The welcome panel says how to play in three sentences and pictures, lists what
   each board is doing and the keys. It opens on a character's first arrival and
   from the noticeboard, and closes when the noticeboard is out of sight. Another

@@ -26,7 +26,7 @@ export interface HudContent {
     readonly mine: boolean;
     /** How it stands against the others: alone in front, level in front, or neither. */
     readonly place: 'leads' | 'level' | '';
-    /** Who on your side backs it. */
+    /** Who else on your side backs it. */
     readonly backers: string;
   }[];
   /** How near dusk is, from 10 moves before it (R22). */
@@ -49,6 +49,9 @@ export function placeOf(offer: { readonly weight: number }, offers: readonly { r
   if (offer.weight < best || best === 0) return '';
   return offers.filter((o) => o.weight === best).length === 1 ? 'leads' : 'level';
 }
+
+/** Whether there are so many offers that the panel gives each less room, so that all of them and its buttons fit in a small window. */
+export const isCrowded = (offers: readonly unknown[]): boolean => offers.length > 4;
 
 /** Moves each before dusk at which the panel starts to say so. */
 const DUSK_NEAR = 10;
@@ -99,7 +102,7 @@ export function hudContent(input: {
   const hint = (): string => {
     switch (state.phase) {
       case 'gathering': {
-        const count = `Chalk has ${here('chalk')} of the ${minimum} it needs, Soot ${here('soot')} of ${minimum}.`;
+        const count = `Each side needs ${minimum}: Chalk has ${here('chalk')}, Soot has ${here('soot')}.`;
         return own === null
           ? `Stand on a marked square to be that piece: Chalk's are at the south end, Soot's at the north. ${count}`
           : `You will be ${own}. Stay here until the match starts. ${count}`;
@@ -129,9 +132,8 @@ export function hudContent(input: {
             : `${SIDE_NAMES[toMove]} is choosing a move. Click a statue and press B to step in.`;
         if (bench !== null && ballot?.offersLeft !== 0)
           return 'You still have a say: offer any move, or back one. Or click a statue and press B to step in.';
-        return ballot?.offersLeft === 0
-          ? 'Your offers are spent. Keys 1 to 9 move your back.'
-          : 'Click a piece, then a green square, to offer. Keys 1 to 9 back an offer.';
+        if (ballot?.offersLeft === 0) return 'Your offers are spent. Keys 1 to 9 move your back.';
+        return isCrowded(state.offers) ? 'Keys 1 to 9 back an offer.' : 'Click a piece, then a green square, to offer. Keys 1 to 9 back an offer.';
       case 'playing':
         return '';
       case 'finished':
@@ -163,7 +165,7 @@ export function hudContent(input: {
         weight: o.weight,
         mine: ballot?.mine === o.number,
         place: placeOf(o, state.offers),
-        backers: yours ? (ballot?.backs ?? []).filter((b) => b.offer === o.number).map((b) => b.name).join(', ') : '',
+        backers: yours ? (ballot?.backs ?? []).filter((b) => b.offer === o.number && b.name !== o.by).map((b) => b.name).join(', ') : '',
       };
     }),
     dusk: near ? (left === 1 ? 'Last move each before dusk.' : `${left} moves each until dusk.`) : '',
@@ -211,6 +213,11 @@ export const HUD_STYLE = `
 .rf-hud-offers li.mine { background: var(--rf-mine); }
 .rf-hud-number, .rf-hud-weight { font-weight: 700; }
 .rf-hud-by { grid-column: 2 / 4; color: var(--rf-soft); font-size: 12px; }
+.crowded > .rf-hud-offers { gap: 2px; }
+.crowded > .rf-hud-offers li { row-gap: 0; padding: 2px 6px; line-height: 1.25; }
+.crowded .rf-hud-by { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-height: 641px) { .crowded :is(.mine, .leads) .rf-hud-by { white-space: normal; } }
+@media (max-height: 640px) { .crowded li:not(.mine, .leads) .rf-hud-by { display: none; } }
 .rf-hud-dithers { margin-top: 2px; color: var(--rf-red); }
 .rf-hud-dusk { margin-top: 2px; color: var(--rf-gold); }
 .rf-hud-switches { margin-top: 2px; white-space: pre-line; }
@@ -232,6 +239,7 @@ export function renderHud(root: HTMLElement, content: HudContent, told: string, 
   };
   /** A side's letter: Chalk's dark on a light round, Soot's light on a dark square. */
   const letter = (side: chess.Side): HTMLElement => el('span', `rf-hud-side ${side}`, SIDE_LETTERS[side]);
+  root.classList.toggle('crowded', isCrowded(content.offers));
   const clock = el('span', 'rf-hud-clock');
   showClock(clock, { seconds: content.seconds, sand: content.sand, low: isLow(content) });
   root.replaceChildren(
@@ -254,7 +262,7 @@ export function renderHud(root: HTMLElement, content: HudContent, told: string, 
           el('span', 'rf-hud-number', String(o.number)),
           el('span', '', o.text),
           el('span', 'rf-hud-weight', o.place === '' ? String(o.weight) : `${o.place} ${o.weight}`),
-          el('span', 'rf-hud-by', `offered by ${o.by}${o.backers === '' ? '' : `, backed by ${o.backers}`}${o.mine ? ' (your back)' : ''}`),
+          el('span', 'rf-hud-by', `${o.mine ? 'your back; ' : ''}offered by ${o.by}${o.backers === '' ? '' : `, backed by ${o.backers}`}`),
         ),
       ),
     ),

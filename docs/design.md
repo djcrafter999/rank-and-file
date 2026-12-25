@@ -399,8 +399,12 @@ Movement uses the engine's defaults off the board.
 The view is centred on the player, so a small window can cut off part of the
 board. The turn HUD narrows to stay beside a big board: in a window of 960 by
 540 a seated player sees every square from any square, with the chat folded.
-Before a match the panel names the piece the player stands on and how many each
-side still needs; during it, which piece they are. A click that offers nothing,
+With more than four offers the panel gives each less room, so that nine of them
+and the buttons fit: names are cut short, and in a window under 640 pixels high
+only the leading offer and the player's own say who offered them.
+The roster's lists scroll in a small window; its buttons stay in sight.
+Before a match the panel names the piece the player stands on, how many each
+side needs and how many it has; during it, which piece they are. A click that offers nothing,
 or a piece that tries to walk, gets a line that says why.
 When something is still out of sight, the HUD says what to do: fold the chat,
 walk to the stands (for a player on the bench) or zoom the page out.
