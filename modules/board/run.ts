@@ -1,4 +1,5 @@
 import type { EntityId, MapId } from '@flagstone-engine/schema';
+import type {} from '@flagstone-engine/audio/shared';
 import type {} from '@flagstone-engine/chat/shared';
 import type {} from '@flagstone-engine/particles/shared';
 import type { ServerContext } from '@flagstone-engine/server';
@@ -84,7 +85,7 @@ const ABOUT: Readonly<Record<Result['how'], UmpireEvent>> = {
 const GATHERING_EVERY = 5;
 /** Ticks between looks for strays inside the rope during a match (R5). */
 const SWEEP_EVERY = 20;
-/** Time left at which the Umpire calls the last ten seconds. */
+/** Time left at which the Umpire calls the last ten seconds, and the clock is heard. */
 const LAST_CALL_MS = 10_000;
 /** What glows where an offer goes, by the side that made it. */
 const GLOW: Readonly<Record<chess.Side, string>> = { chalk: 'rank-and-file:offer_glow', soot: 'rank-and-file:offer_glow_soot' };
@@ -412,9 +413,12 @@ export class BoardRun {
     this.announce('point_of_order', { side: SIDE_NAMES[this.position.toMove], seconds: ms / 1000 });
   }
 
-  /** Calls the last ten seconds of a turn, once, or again after a point of order. */
+  /** Calls the last ten seconds of a turn, once, or again after a point of order. The side to move hears them tick by. */
   private lastCall(): void {
     const { world } = this.ctx;
+    const left = (this.endsAt ?? 0) - world.tick;
+    if (!this.forced && left <= world.ticksFor(LAST_CALL_MS) && left % world.ticksFor(1000) === 0)
+      this.ctx.use('audio').play('rank-and-file:tick', null, this.seatedOn(this.position.toMove).map((s) => s.entity));
     if (this.lastCalled || world.tick < (this.endsAt ?? 0) - world.ticksFor(LAST_CALL_MS)) return;
     this.lastCalled = true;
     this.announce('last_ten_seconds', { side: SIDE_NAMES[this.position.toMove] });

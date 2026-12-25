@@ -1,0 +1,8 @@
+{
+  "file": "cough.ogg",
+  "pitchSpread": 0.08,
+  "range": 24,
+  "on": [
+    { "event": "crowd:orderRaised", "at": "player" }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "file": "horn_promotion.ogg",
+  "range": 28,
+  "on": [
+    { "event": "board:promotion", "at": "at" }
+  ]
+}

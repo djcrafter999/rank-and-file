@@ -1,0 +1,7 @@
+{
+  "file": "chime_called.ogg",
+  "positional": false,
+  "on": [
+    { "event": "crowd:calledIt", "at": "player" }
+  ]
+}

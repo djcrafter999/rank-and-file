@@ -1,0 +1,7 @@
+{
+  "file": "groan.ogg",
+  "range": 24,
+  "on": [
+    { "event": "board:dither", "at": "at" }
+  ]
+}

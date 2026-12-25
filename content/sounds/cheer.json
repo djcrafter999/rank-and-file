@@ -1,0 +1,9 @@
+{
+  "file": "cheer.ogg",
+  "range": 28,
+  "on": [
+    { "event": "board:matchEnded", "at": "at", "when": { "how": "checkmate" } },
+    { "event": "board:matchEnded", "at": "at", "when": { "how": "dusk", "winner": "chalk" } },
+    { "event": "board:matchEnded", "at": "at", "when": { "how": "dusk", "winner": "soot" } }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "file": "capture_thud.ogg",
+  "pitchSpread": 0.06,
+  "range": 24,
+  "on": [
+    { "event": "board:movePlayed", "at": "takenAt" }
+  ]
+}
