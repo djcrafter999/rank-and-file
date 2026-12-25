@@ -65,6 +65,8 @@ declare module '@flagstone-engine/client' {
 const REFUSED_MS = 4000;
 /** How long an Umpire's words float over their head. */
 const SPEECH_MS = 4000;
+/** How far above their tile those words start, in tiles: clear of the name over the head. */
+const OVER_NAME = 0.5;
 
 export const board = defineClient(boardModule, (ctx): BoardClientApi => {
   applyTheme();
@@ -267,10 +269,10 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
   ctx.on(UmpireSays, ({ umpire, text }) => {
     const at = ctx.entity(umpire)?.position;
     if (at === undefined) return;
-    const over = speeches.get(umpire) ?? new Speeches();
+    const over = speeches.get(umpire) ?? new Speeches(SPEECH_MS);
     speeches.set(umpire, over);
     const words = rows(text, 26);
-    const up = over.add(words, ctx.clock(), SPEECH_MS);
+    const up = OVER_NAME + over.add(words, ctx.clock());
     ctx.floatText({ ...at, y: at.y - up }, words, '#ffe9a8', SPEECH_MS);
   });
 
