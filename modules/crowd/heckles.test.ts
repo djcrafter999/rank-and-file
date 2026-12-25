@@ -113,7 +113,7 @@ test('the welcome panel lists every key of the design', async () => {
   const table = design.slice(design.indexOf('## UI and controls'), design.indexOf('On screen: a board overlay'));
   const inputs = [...table.matchAll(/^\| ([^|]+) \|/gm)].map(([, input = '']) => input).filter((i) => !/^(Input|-+|Click .*)$/.test(i));
   const keys = inputs.map((i) => i.replace(/^Keys /, '').replace(/,.*/, ''));
-  expect(keys).toHaveLength(10);
+  expect(keys).toHaveLength(11);
   expect([...BOARD_KEYS, ...CROWD_KEYS].map((k) => k.key).sort()).toEqual(keys.sort());
 });
 

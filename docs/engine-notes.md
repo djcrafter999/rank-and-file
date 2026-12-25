@@ -290,6 +290,17 @@ engine-bug-report skill, never as an issue or comment on its repository.
 - **Engine's answer:** missing on v1.3.0. The report was written on
   2026-12-25 and is in that issue.
 
+### The login page doesn't show the game's name
+
+- **Needed for:** a new player's first page.
+- **What happens:** the login page's heading and the browser tab say
+  "Flagstone", in `flagstone dev` and in a build. The config's `name` is
+  called the "Shown title of the game", but no page shows it.
+- **Stand-in in the game:** none. A module could set the tab's title but not
+  the heading. Issue #161 here tracks it.
+- **Engine's answer:** the same on 1.4.0 (read on 2026-12-25, not run). The
+  report is in that issue.
+
 ### No spectator camera
 
 - **Needed for:** watching a match (pillar 4).

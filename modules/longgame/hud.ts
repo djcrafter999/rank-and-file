@@ -15,19 +15,20 @@ export interface HudInput {
   readonly ballot: ComponentValue<typeof LongBallot> | undefined;
   /** This player is choosing what a pawn becomes (R19). */
   readonly choosing?: boolean;
+  readonly notes?: readonly string[];
   /** Server time in ms. */
   readonly now: number;
 }
 
 /** What the turn panel says of the Long Game, in the shape of a match board's. */
-export function longHud({ title, view, clockMs, names, village, ballot, choosing = false, now }: HudInput): HudContent {
+export function longHud({ title, view, clockMs, names, village, ballot, choosing = false, notes = [], now }: HudInput): HudContent {
   const { state, position } = view;
   const { toMove } = position;
   const mover = VILLAGE_IDS.find((id) => VILLAGES[id].side === toMove) ?? 'upper_cross';
   const { result } = state;
   const hint = (): string => {
     if (result !== null) return 'The next game starts when the clock runs out. The Tally Stone keeps the count.';
-    if (village === null) return 'Click a lectern to choose your village. Then you may have a say.';
+    if (village === null) return 'Click either lectern to choose your village. Then you may have a say.';
     if (village !== mover) return `You are of ${VILLAGES[village].name}. ${VILLAGES[mover].name} is thinking.`;
     if (choosing) return 'Click the piece the pawn becomes: a queen on the last rank, or one behind it.';
     return ballot?.offersLeft === 0
@@ -40,6 +41,7 @@ export function longHud({ title, view, clockMs, names, village, ballot, choosing
     status: result === null ? `${SIDE_NAMES[toMove]} to move.${view.checked === null ? '' : ' Check!'}` : `${resultWords(result)}.`,
     side: result === null ? toMove : null,
     you: result === null && village !== null ? VILLAGES[village].side : null,
+    youAre: village === null ? '' : `You are ${SIDE_NAMES[VILLAGES[village].side]}`,
     seconds,
     sand: sandLeft(seconds, clockMs),
     offers: state.offers.map((o) => {
@@ -57,7 +59,7 @@ export function longHud({ title, view, clockMs, names, village, ballot, choosing
     dusk: '',
     dithers: '',
     switches: '',
-    notes: [],
+    notes,
     hint: hint(),
   };
 }

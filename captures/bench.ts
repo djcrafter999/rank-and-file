@@ -10,7 +10,7 @@ export const bench = capture(async (c) => {
   c.record();
   await c.wait(2500);
   await sid.intent('board:offer', { from: 'd5', to: 'e4' });
-  await says(c, 'You are on the bench');
+  await says(c, 'on the bench');
   await c.wait(1000);
   // Ann offers the queen's move from the bench, and Bea backs it.
   await c.player.click(...tileOf('d1'));

@@ -229,7 +229,7 @@ tick plays only for the side to move, and the right-call chime only
 for the caller.
 
 **Risks.** Hats drawn over heads may hide the name tag or the next
-rank's piece; keep badges 16 pixels and raised half a tile. Drawn art
+rank's piece; keep badges 16 pixels and on the piece's own tile. Drawn art
 can wait: nothing in M7 depends on it but the captures.
 
 ## M7: Fair day

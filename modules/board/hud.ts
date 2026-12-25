@@ -12,6 +12,8 @@ export interface HudContent {
   readonly side: chess.Side | null;
   /** The reader's own side, if they have one. */
   readonly you: chess.Side | null;
+  /** Who the reader is: their side, and their piece or the bench. */
+  readonly youAre: string;
   /** Whole seconds left, or null when nothing runs. */
   readonly seconds: number | null;
   /** What part of the clock's time that is, from 1 to 0: the sand still to run. */
@@ -69,10 +71,14 @@ export function hudContent(input: {
   /** How long the countdown and the wait after a match are. */
   readonly waits?: { readonly countdownMs: number; readonly resetMs: number };
   readonly notes?: readonly string[];
+  /** The starting squares somebody stands on before a match. */
+  readonly taken?: readonly chess.SquareIndex[];
+  /** The square the reader stands on, before a match and as a piece. */
+  readonly on?: chess.SquareIndex | null;
   /** Server time in ms. */
   readonly now: number;
 }): HudContent {
-  const { view, def, names, side, bench = null, ballot, choosing = false, forfeitAt, waits, notes = [], now } = input;
+  const { view, def, names, side, bench = null, ballot, choosing = false, forfeitAt, waits, notes = [], taken = [], on = null, now } = input;
   const { state, position } = view;
   const toMove = position.toMove;
   const yours = side === toMove;
@@ -85,18 +91,30 @@ export function hudContent(input: {
     playing: `${SIDE_NAMES[chess.otherSide(toMove)]} moves.${check}`,
     finished: state.result === null ? 'The match is over' : resultWords(state.result),
   }[state.phase];
+  /** The piece on the square the reader stands on, such as "Chalk's king". */
+  const piece = on === null ? null : (position.squares[on] ?? null);
+  const own = piece === null ? null : `${SIDE_NAMES[piece.side]}'s ${names[piece.kind].toLowerCase()}`;
+  const minimum = def?.minimum ?? 1;
+  const here = (of: chess.Side): number => taken.filter((s) => position.squares[s]?.side === of).length;
   const hint = (): string => {
     switch (state.phase) {
-      case 'gathering':
-        return `Stand on a marked square to be that piece. A match needs ${def?.minimum ?? 1} on each side.`;
+      case 'gathering': {
+        const count = `Chalk has ${here('chalk')} of the ${minimum} it needs, Soot ${here('soot')} of ${minimum}.`;
+        return own === null
+          ? `Stand on a marked square to be that piece: Chalk's are at the south end, Soot's at the north. ${count}`
+          : `You will be ${own}. Stay here until the match starts. ${count}`;
+      }
       case 'countdown':
-        return 'Stay on your square. The rope closes when the clock runs out.';
+        return own === null
+          ? 'There is still time to join: stand on a marked square before the clock runs out.'
+          : `You will be ${own}. Stay on your square: the rope closes when the clock runs out.`;
       case 'turn':
         if (forced) return 'Only one move is legal, so it is played without a vote.';
         if (choosing) return 'Click the piece the pawn becomes: a queen on the last rank, or one behind it.';
         if (bench !== null && bench.statue !== null) {
-          const piece = position.squares[bench.statue];
-          return `Press B to step in as the ${piece ? names[piece.kind] : 'piece'} on ${chess.squareName(bench.statue)}.`;
+          const statue = position.squares[bench.statue];
+          const stepIn = `press B to step in as the ${statue ? names[statue.kind].toLowerCase() : 'piece'} on ${chess.squareName(bench.statue)}.`;
+          return yours && !bench.late ? `Click a green square to offer that move, or ${stepIn}` : `P${stepIn.slice(1)}`;
         }
         if (bench?.late) {
           const waiting = view.players.some((p) => p.side === bench.side && p.square === null);
@@ -107,17 +125,17 @@ export function hudContent(input: {
         if (side === null) return "You are watching. Stand on a side's bench to join it.";
         if (!yours)
           return bench === null
-            ? `You are ${SIDE_NAMES[side]}. It is their turn.`
-            : `You are ${SIDE_NAMES[side]}, on the bench. Click a statue and press B to step in.`;
+            ? `${SIDE_NAMES[toMove]} is choosing a move. Your side is next.`
+            : `${SIDE_NAMES[toMove]} is choosing a move. Click a statue and press B to step in.`;
         if (bench !== null && ballot?.offersLeft !== 0)
-          return 'You are on the bench and still have a say: offer any move, or back one. Or click a statue and press B to step in.';
+          return 'You still have a say: offer any move, or back one. Or click a statue and press B to step in.';
         return ballot?.offersLeft === 0
           ? 'Your offers are spent. Keys 1 to 9 move your back.'
           : 'Click a piece, then a green square, to offer. Keys 1 to 9 back an offer.';
       case 'playing':
         return '';
       case 'finished':
-        return 'The board opens again shortly.';
+        return 'The board opens again shortly. To play again, stand on a marked square; to leave, walk away.';
     }
   };
   // Moves each still has to make, this one included.
@@ -133,6 +151,7 @@ export function hudContent(input: {
     status,
     side: state.phase === 'turn' ? toMove : null,
     you: isRunning(state.phase) ? (side ?? bench?.side ?? null) : null,
+    youAre: side === null ? (bench === null ? '' : `You are on ${SIDE_NAMES[bench.side]}'s bench`) : bench !== null ? `You are ${SIDE_NAMES[side]}, on the bench` : own === null ? `You are ${SIDE_NAMES[side]}` : `You are ${own}`,
     seconds,
     sand: sandLeft(seconds, whole),
     offers: state.offers.map((o) => {
@@ -217,7 +236,7 @@ export function renderHud(root: HTMLElement, content: HudContent, told: string, 
   showClock(clock, { seconds: content.seconds, sand: content.sand, low: isLow(content) });
   root.replaceChildren(
     el('div', 'rf-hud-top', '', el('span', 'rf-hud-title', content.title), clock),
-    ...(content.you === null ? [] : [el('div', 'rf-hud-you', `You are ${SIDE_NAMES[content.you]}`, letter(content.you))]),
+    ...(content.you === null ? [] : [el('div', 'rf-hud-you', content.youAre, letter(content.you))]),
     el('div', `rf-hud-status ${content.side ?? ''}`, '', ...(content.side === null ? [] : [letter(content.side)]), el('span', '', content.status)),
     ...(content.dithers === '' ? [] : [el('div', 'rf-hud-dithers', content.dithers)]),
     ...(content.dusk === '' ? [] : [el('div', 'rf-hud-dusk', content.dusk)]),

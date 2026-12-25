@@ -18,8 +18,12 @@ export const WELCOME = [
   'When the glass runs out, the best-backed move is played.',
 ] as const;
 
+/** Where to find the panel once it is closed. */
+const AGAIN = 'To read this again, click the noticeboard at the crossroads.';
+
 /** The keys of the board module. Other modules add their own. */
 export const BOARD_KEYS: readonly KeyHelp[] = [
+  { key: 'Arrows', does: 'Walk; so do W A S D and a click' },
   { key: '1 to 9', does: 'Back an offer' },
   { key: 'B', does: 'Step in for a statue' },
   { key: 'R', does: 'Players, white flag, leave' },
@@ -85,6 +89,7 @@ const STYLE = `
 .rf-welcome-heading { font-weight: 700; margin-bottom: 2px; }
 .rf-welcome-row { border-top: 1px solid var(--rf-line); padding: 2px 0; }
 .rf-welcome-soft { color: var(--rf-soft); }
+.rf-welcome-again { margin-top: 6px; }
 .rf-welcome-open { color: var(--rf-green); }
 .rf-welcome-board { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 8px; }
 .rf-welcome-key { display: grid; grid-template-columns: 62px 1fr; }
@@ -129,7 +134,10 @@ export class WelcomePanel {
     }
     this.lists = document.createElement('div');
     this.lists.className = 'rf-welcome-lists';
-    root.append(steps, this.lists);
+    const again = document.createElement('div');
+    again.className = 'rf-welcome-soft rf-welcome-again';
+    again.textContent = AGAIN;
+    root.append(steps, this.lists, again);
     el.append(style, root);
     this.shown = '';
   }

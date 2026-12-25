@@ -1,5 +1,5 @@
 import { defineClient, type EffectFrame } from '@flagstone-engine/client';
-import { type IntentResult, MoveToIntent } from '@flagstone-engine/sim';
+import { type IntentResult, MoveToIntent, Name } from '@flagstone-engine/sim';
 import type {} from '@flagstone-engine/audio/client';
 import type {} from '../chess/client.ts';
 import { HUD_STYLE, hudContent, renderHud } from './hud.ts';
@@ -31,7 +31,7 @@ import {
   UmpireSays,
   Welcome,
 } from './shared.ts';
-import { benchOf, type BoardView, boardView, inEnclosure, isRunning } from './view.ts';
+import { benchOf, type BoardView, boardView, inEnclosure, isRunning, squareOnBoard } from './view.ts';
 import { BOARD_KEYS, type KeyHelp, welcomeContent, WelcomePanel } from './welcome-panel.ts';
 
 /** What other modules' browser parts get from `ctx.use('board')`. */
@@ -40,6 +40,8 @@ export interface BoardClientApi {
   seat(): Place | null;
   /** Makes an element of the turn panel, above its buttons. It stays while the words above it change. */
   hud(make: () => HTMLElement): void;
+  /** What to do about squares that the window cuts off or a panel covers, for somebody who may walk. Empty when all are in sight. */
+  sight(board: BoardView['state'], turnPanel: HTMLElement | undefined): string;
   /** Every board in view. */
   views(): readonly BoardView[];
   /** Adds words under a player's name in the Players panel. */
@@ -64,6 +66,8 @@ declare module '@flagstone-engine/client' {
 
 /** How long a refusal, or good news, stays in the HUD. */
 const REFUSED_MS = 4000;
+/** The keys the engine walks on. */
+const WALKING_KEYS: ReadonlySet<string> = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight']);
 /** How long an Umpire's words float over their head. */
 const SPEECH_MS = 4000;
 /** How far above their tile those words start, in tiles: clear of the name over the head. */
@@ -118,6 +122,12 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
     return null;
   };
 
+  /** The squares of a board that somebody stands on. Before a match only players are there. */
+  const taken = (view: BoardView) =>
+    isRunning(view.state.phase)
+      ? []
+      : ctx.entities().flatMap((e) => (e.position === undefined || e.get(Name) === undefined ? [] : (squareOnBoard(view, e.position) ?? [])));
+
   let told = { text: '', good: false, until: 0 };
   const tell = (text: string, good = false): void => {
     told = { text, good, until: ctx.clock() + REFUSED_MS };
@@ -131,11 +141,24 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
     offer: (from, to, promotion) => answer(ctx.send(OfferIntent, { from, to, ...(promotion && { promotion }) })),
     back: (offer) => answer(ctx.send(BackIntent, { offer })),
     stepIn: (square) => answer(ctx.send(StepInIntent, { square })),
+    refused: (code) => tell(REFUSALS[code] ?? ''),
     call: (square) => {
       for (const listener of callers) listener(square);
     },
   });
-  ctx.onTileClick((tile, button) => button === 'primary' && input.click(tile));
+  /** A piece that tries to walk is told why nothing happens (R4). */
+  const stays = (): boolean => {
+    const place = mySeat();
+    if (place?.as !== 'piece' || !isRunning(place.view.state.phase)) return false;
+    tell(REFUSALS.pieces_do_not_walk ?? '');
+    return true;
+  };
+  ctx.onTileClick((tile, button) => button === 'primary' && (input.click(tile) || stays()));
+  // The engine keeps the walking keys to itself, so this only listens in.
+  globalThis.addEventListener?.('keydown', ({ code, repeat, target }) => {
+    const typing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
+    if (!repeat && !typing && WALKING_KEYS.has(code)) stays();
+  });
   for (let n = 1; n <= 9; n++) ctx.bind(`Digit${n}`, `Back offer ${n}`, () => input.key(n));
 
   // In a small window the chat lies over a corner of the board.
@@ -159,6 +182,7 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
           lit: here ? input.lit : [],
           choices: here ? input.choices : [],
           mine: here ? (me()?.get(Ballot)?.mine ?? null) : null,
+          taken: taken(view),
         });
       });
     },
@@ -315,9 +339,9 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
     },
   });
   /** Tells a player in the match how to see the squares that their window cuts off or a panel covers. */
-  const sight = ({ view: { state }, as }: Place): string => {
-    const root = hud?.closest('.tw-panels')?.getBoundingClientRect();
-    if (hud === undefined || root === undefined || frame === undefined) return '';
+  const sight = (state: BoardView['state'], walks: boolean, turn: HTMLElement | undefined): string => {
+    const root = turn?.closest('.tw-panels')?.getBoundingClientRect();
+    if (turn === undefined || root === undefined || frame === undefined) return '';
     const tile = frame.tileSize * frame.zoom;
     const [midX, midY] = [root.left + frame.width / 2, root.top + frame.height / 2];
     const box = (r: Box): Box => ({
@@ -331,7 +355,7 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
       x: (frame.originX + frame.width / frame.zoom / 2) / frame.tileSize,
       y: (frame.originY + frame.height / frame.zoom / 2) / frame.tileSize,
     };
-    return sightHint(state, eye, { window: box(root), panel: box(hud.getBoundingClientRect()), chat: chat && box(chat) }, as === 'bench');
+    return sightHint(state, eye, { window: box(root), panel: box(turn.getBoundingClientRect()), chat: chat && box(chat) }, walks);
   };
   let width = 0;
   ctx.onFrame(() => {
@@ -369,9 +393,11 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
       bench: seat === null || seat.as === 'piece' ? null : { side: seat.side, late: seat.as === 'late', statue: input.statue },
       ballot: me()?.get(Ballot),
       choosing: input.choices.length > 0,
+      taken: taken(view),
+      on: at === undefined || (isRunning(view.state.phase) && seat?.as !== 'piece') ? null : squareOnBoard(view, at),
       forfeitAt: ctx.config.dithersToForfeit,
       waits: ctx.config,
-      notes: [...notes.map((line) => line()), seat === null || seat.as === 'late' ? '' : sight(seat)].filter((line) => line !== ''),
+      notes: [...notes.map((line) => line()), seat === null || seat.as === 'late' ? '' : sight(seat.view.state, seat.as === 'bench', hud)].filter((line) => line !== ''),
       now,
     });
     const text = now < told.until ? told.text : '';
@@ -390,6 +416,7 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
       made.push(make);
       extras?.append(make());
     },
+    sight: (state, panel) => sight(state, true, panel),
     views,
     tags: (of) => taggers.push(of),
     onCall: (listener) => callers.push(listener),

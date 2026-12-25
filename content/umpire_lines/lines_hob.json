@@ -15,7 +15,7 @@
     "match_start": ["Rope's up. {side} to move.", "That's the rope. {side} goes first. Try to agree on something."],
     "check": ["Check. Somebody tell the king.", "Check on {side}. The king would like a word with all of you."],
     "capture": [
-      "Taken. To the bench with you, and keep your opinions handy.",
+      "{side}'s {piece}: taken. To the bench, and keep your opinions handy.",
       "One {piece} fewer for {side}. Mind the gap."
     ],
     "promotion": [

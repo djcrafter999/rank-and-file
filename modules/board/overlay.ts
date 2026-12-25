@@ -21,22 +21,18 @@ const CLEAR_OF_NAME = 0.5;
 const MAX_PIPS = 8;
 
 /**
- * How far above the middle of its square a player's badge floats, in tiles (half a tile over their head), and how far
- * below it a statue has its own. Both are whole pixels of a 32 pixel tile, so the picture stays sharp.
+ * Where a piece's badge is, in tiles from the middle of its square: a player wears theirs low on their left, and a
+ * statue has its own on its robe. Both stay on the piece's own square, so that no badge looks like a piece on the
+ * next one, and both are whole pixels of a 32 pixel tile, so the picture stays sharp.
  */
-export const BADGE_UP = 26 / 32;
-export const STATUE_BADGE_DOWN = 6 / 32;
-export const STATUE_BADGE_ASIDE = 14 / 32;
+export const PLAYER_BADGE = { x: -8 / 32, y: 8 / 32 } as const;
+export const STATUE_BADGE = { x: 0, y: 6 / 32 } as const;
 
 /** Where the badge of the piece on a square is during a match. */
 export function badgeSpot(view: BoardView, square: chess.SquareIndex, side: chess.Side): { x: number; y: number } {
   const { x, y } = middleOf(view, square);
-  if (!isStatue(view, square, side)) return { x, y: y - BADGE_UP };
-  // A player right in front of a statue has their badge at the same height, so the statue's moves over.
-  const front = chess.squareAt(chess.fileOf(square), chess.rankOf(square) - 1);
-  const piece = view.position.squares[front];
-  const covered = piece != null && !isStatue(view, front, piece.side);
-  return { x: covered ? x - STATUE_BADGE_ASIDE : x, y: y + STATUE_BADGE_DOWN };
+  const from = isStatue(view, square, side) ? STATUE_BADGE : PLAYER_BADGE;
+  return { x: x + from.x, y: y + from.y };
 }
 
 export interface OverlayInput {
@@ -50,10 +46,12 @@ export interface OverlayInput {
   readonly choices?: readonly { readonly square: chess.SquareIndex; readonly kind: chess.Kind }[];
   /** The offer this player backs. */
   readonly mine: number | null;
+  /** The starting squares somebody stands on before a match. */
+  readonly taken?: readonly chess.SquareIndex[];
 }
 
 /** What is drawn over a board, in tiles, bottom first. */
-export function overlay({ view, badges, selected, lit, choices = [], mine }: OverlayInput): EffectItem[] {
+export function overlay({ view, badges, selected, lit, choices = [], mine, taken = [] }: OverlayInput): EffectItem[] {
   const { state, position } = view;
   const out: EffectItem[] = [];
   const corner = (square: chess.SquareIndex): { x: number; y: number } => {
@@ -89,13 +87,14 @@ export function overlay({ view, badges, selected, lit, choices = [], mine }: Ove
   if (selected !== null) frame(selected, 0x3fa34d, 1, 0.09);
   for (const s of lit) out.push({ kind: 'sprite', sprite: MARKERS, frame: MARK.lit, ...middle(s) });
 
-  // While Gathering the badge fills its empty square. A player's floats over their head, with room for their name under it.
-  // A statue has no name and shows it on its robe, so that it covers nobody in the rank behind.
+  // While Gathering the badge is in the middle of its empty square, and whoever stands there wears it as in a match.
   for (const [s, piece] of position.squares.entries()) {
     if (piece === null) continue;
     const badge = badges[piece.kind] + (piece.side === 'chalk' ? 0 : 6);
+    const { x, y } = middle(s);
+    const at = !gathering ? badgeSpot(view, s, piece.side) : taken.includes(s) ? { x: x + PLAYER_BADGE.x, y: y + PLAYER_BADGE.y } : { x, y };
     if (gathering) frame(s, SIDE_COLOR[piece.side], 0.9, 0.06);
-    out.push({ kind: 'sprite', sprite: BADGES, frame: badge, ...(gathering ? middle(s) : badgeSpot(view, s, piece.side)) });
+    out.push({ kind: 'sprite', sprite: BADGES, frame: badge, ...at });
   }
 
   for (const offer of state.offers) {

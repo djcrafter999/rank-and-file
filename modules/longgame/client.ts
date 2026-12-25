@@ -34,6 +34,7 @@ const REFUSED_MS = 4000;
 
 export const longgame = defineClient(longgameModule, (ctx) => {
   const flags = ctx.use('flags');
+  const board = ctx.use('board');
   const { badges, names } = ctx.use('chess');
   const [def] = ctx.content('long_games').values();
   if (def === undefined) return {};
@@ -76,6 +77,9 @@ export const longgame = defineClient(longgameModule, (ctx) => {
     offer: (from, to, promotion) => answer(ctx.send(LongOfferIntent, { from, to, ...(promotion && { promotion }) })),
     back,
     stepIn: () => {},
+    refused: (code) => {
+      told = { text: BOARD_REFUSALS[code] ?? '', until: ctx.clock() + REFUSED_MS };
+    },
   });
   for (let n = 1; n <= 9; n++) ctx.bind(`Digit${n}`, `Back offer ${n}`, () => input.key(n));
 
@@ -173,6 +177,8 @@ export const longgame = defineClient(longgameModule, (ctx) => {
       village: village(),
       ballot: me()?.get(LongBallot),
       choosing: input.choices.length > 0,
+      // Somebody with a village has moves to click. They may walk to where all of the board is in sight.
+      notes: [near && !panelWindow.isOpen && village() !== null ? board.sight(seen.state, hud) : ''].filter((line) => line !== ''),
       now,
     });
     const text = now < told.until ? told.text : '';

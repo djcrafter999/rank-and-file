@@ -11,8 +11,8 @@ export const benchSmallWindow = capture(async (c) => {
   await c.wait(2000);
   c.record();
   await sid.intent('board:offer', { from: 'd5', to: 'e4' });
-  await says(c, 'You are on the bench');
-  await says(c, 'Walk to the middle of the stands on its right');
+  await says(c, 'on the bench');
+  await says(c, 'Walk to the front of the stands on its right');
   await c.wait(1000);
   await c.shot('bench-small-window', { clip: 'page' });
   // The stands are under the panel at first, so the way there is round the corner of the board.

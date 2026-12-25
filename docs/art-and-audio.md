@@ -16,8 +16,8 @@ replaced the last placeholder. Every asset is listed with how it was made in
 - **Tile size and scale:** 32 x 32, integer zoom. A board is 8 or 6
   tiles across, so the default zoom shows a whole enclosure.
 - **Character style:** small round villagers, four facings, a two-frame
-  walk. A player on a square wears the piece as a badge floating above
-  the head (a hat silhouette: pawn's cap, knight's horse-head hood,
+  walk. A player on a square wears the piece as a badge low on
+  their left, never over the next square, where it would pass for a piece (a hat silhouette: pawn's cap, knight's horse-head hood,
   bishop's mitre, rook's tower hat, queen's coronet, king's crown).
   Statues are the same silhouettes in stone on a plinth, with the badge
   on the robe, so that it covers nobody in the rank behind.
