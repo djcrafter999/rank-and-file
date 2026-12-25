@@ -62,6 +62,17 @@ export const itemsOf = (client: HeadlessClient, nowMs = 0): readonly EffectItem[
     underRoof: false,
   }).world;
 
+/** What the browser draws once it has been open for some time, at ten frames a second, so that the glow of an offer is there. */
+export function itemsAfter(client: HeadlessClient, ms: number): readonly EffectItem[] {
+  let items = itemsOf(client);
+  for (let now = 0; now <= ms; now += 100) {
+    client.setClock(now);
+    client.frame(now);
+    items = itemsOf(client, now);
+  }
+  return items;
+}
+
 /** The sprites the browser draws over the green, by sheet. */
 export const drawn = (client: HeadlessClient, sprite: string): SpriteItem[] =>
   itemsOf(client).filter((i): i is SpriteItem => i.kind === 'sprite' && i.sprite === sprite);

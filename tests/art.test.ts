@@ -1,6 +1,6 @@
 import { scenario } from '@flagstone-engine/testkit';
 import { expect, test } from 'vitest';
-import { clientOf, drawn, itemsOf, PROJECT } from '../modules/board/drawing.ts';
+import { clientOf, drawn, itemsAfter, itemsOf, PROJECT } from '../modules/board/drawing.ts';
 import { BADGES, HEADS, MARKERS } from '../modules/board/overlay.ts';
 import { boardGame, greenOf, offer, playMove, seated } from '../modules/board/testing.ts';
 import { KINDS } from '../modules/chess/rules.ts';
@@ -48,7 +48,7 @@ scenario('the Well Dispute at the start looks as it should, and no badge is on a
 
   await offer(ann, 'e2e4');
   await world.advance({ ticks: 2 });
-  matchesGolden(draw(PROJECT, greenOf(world), WELL_AREA, itemsOf(clientOf(ann))).picture, 'well-dispute-offer');
+  matchesGolden(draw(PROJECT, greenOf(world), WELL_AREA, itemsAfter(clientOf(ann), 2000)).picture, 'well-dispute-offer');
 });
 
 scenario('an offer, the last move, a call and a ribbon look as they should', async (t) => {
@@ -65,7 +65,7 @@ scenario('an offer, the last move, a call and a ribbon look as they should', asy
   const count = (frame: number) => drawn(client, MARKERS).filter((i) => i.frame === frame).length;
   // Number 1, the last move's two squares, the call, and a ribbon a side.
   expect([1, 10, 12, 13].map(count)).toEqual([1, 2, 1, 2]);
-  matchesGolden(draw(PROJECT, greenOf(world), WELL_AREA, itemsOf(client)).picture, 'well-dispute-marks');
+  matchesGolden(draw(PROJECT, greenOf(world), WELL_AREA, itemsAfter(client, 2000)).picture, 'well-dispute-marks');
 });
 
 test('each arrow head points its own way, clockwise from east', () => {

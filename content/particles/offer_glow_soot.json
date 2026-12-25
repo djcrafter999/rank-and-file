@@ -1,5 +1,6 @@
 {
-  "rate": 6,
+  "rate": 0,
+  "burst": 1,
   "lifetimeMs": 1600,
   "speed": 0.15,
   "direction": 0,

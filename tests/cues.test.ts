@@ -14,8 +14,6 @@ const CUES: Readonly<Record<string, readonly (readonly [event: string, at: strin
   capture_puff_soot: [['board:movePlayed', 'takenAt']],
   check_ring: [['board:movePlayed', 'checkAt']],
   promotion_sparks: [['board:promotion', 'at']],
-  mate_confetti: [['board:matchEnded', 'at']],
-  mate_confetti_soot: [['board:matchEnded', 'at']],
   knock: [['board:movePlayed', 'at']],
   capture_thud: [['board:movePlayed', 'takenAt']],
   bell_check: [['board:movePlayed', 'checkAt']],
@@ -28,8 +26,8 @@ const CUES: Readonly<Record<string, readonly (readonly [event: string, at: strin
   rope_creak: [['board:matchStarted', 'at'], ['board:matchEnded', 'at']],
   long_bell: [['longgame:movePlayed', 'at']],
 };
-/** The glow stands on the board while an offer lives, the clock ticks for one side, and the music and the birds always play. */
-const NO_EVENT = ['offer_glow', 'offer_glow_soot', 'tick', 'green_afternoon', 'birdsong'];
+/** The browser part of `board` plays the glow and the confetti (`effects.test.ts`), the clock ticks for one side, and the music and the birds always play. */
+const NO_EVENT = ['offer_glow', 'offer_glow_soot', 'mate_confetti', 'mate_confetti_soot', 'tick', 'green_afternoon', 'birdsong'];
 
 test('every effect and sound of content.md has its cue here', () => {
   const content = readFileSync(new URL('../docs/content.md', import.meta.url), 'utf8');

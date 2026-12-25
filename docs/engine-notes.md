@@ -128,10 +128,11 @@ the default 10 s, 5 characters an account.
   returns "not handled" elsewhere so click-to-move still works off the
   board. Keys: 1 to 9, P, B, Y, R, H and F1 to F8 through the key
   bindings registry.
-- **The offer glow.** A steady particle effect needs an entity to sit
-  on; events only start bursts. The module puts an unseen marker entity,
-  with no blocker, on each offered square and removes it when the turn
-  ends.
+- **The offer glow and the confetti.** The particles module plays its
+  steady effects and its cues for everybody, and has no setting for less
+  motion. So the browser part of `board` plays these two itself
+  (`modules/board/motion.ts`), with the particles module's public calls, and
+  leaves them out where the system asks for reduced motion.
 - **Effect layers.** One `world` layer per client draws the overlay
   (badges, lit squares, arrows, numbers, last move, check, ribbon,
   call marks) from board state sent to every player in the enclosure.
