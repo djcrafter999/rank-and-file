@@ -1,0 +1,44 @@
+{
+  "image": "green_tiles.png",
+  "columns": 4,
+  "count": 17,
+  "tiles": {
+    "6": {
+      "blocksMove": true,
+      "tags": [
+        "rope"
+      ]
+    },
+    "7": {
+      "tags": [
+        "gate"
+      ]
+    },
+    "8": {
+      "tags": [
+        "bench_chalk"
+      ]
+    },
+    "9": {
+      "tags": [
+        "stands"
+      ]
+    },
+    "10": {
+      "blocksMove": true,
+      "blocksSight": true
+    },
+    "11": {
+      "blocksMove": true
+    },
+    "12": {
+      "blocksMove": true,
+      "blocksSight": true
+    },
+    "16": {
+      "tags": [
+        "bench_soot"
+      ]
+    }
+  }
+}

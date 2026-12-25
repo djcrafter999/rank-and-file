@@ -1,8 +1,8 @@
 # Rank & File: art and audio
 
 The engine takes art as PNG sheets, imported with `npx flagstone art`.
-The game is fully playable on the scaffold's placeholder art with
-letters over heads until M6. Every source and license is listed in
+The game is fully playable on placeholder art (the scaffold's character,
+and plain shapes drawn for this game) with letters over heads until M6. Every source and license is listed in
 `CREDITS.md`.
 
 ## Style
@@ -38,7 +38,7 @@ earlier.
 
 | Asset | Kind | Frames or tiles | Used by | Milestone | Placeholder ok until |
 |-------|------|-----------------|---------|-----------|----------------------|
-| `rank-and-file:green_tiles` | tileset | 16 tiles: 3 grass, lane, light square, dark square, rope, gate open, bench plank, stands plank, hedge, pond water, oak trunk, oak canopy, starting-square mark, bunting post | The map | M6 | M6 |
+| `rank-and-file:green_tiles` | tileset | 17 tiles: 3 grass, lane, light square, dark square, rope, gate open, 2 bench planks (Chalk and Soot), stands plank, hedge, pond water, oak trunk, oak canopy, starting-square mark, bunting post | The map | M6 | M6 |
 | `rank-and-file:badges` | sprite | 12 frames (6 pieces x 2 sides), 16 x 16 each | Overlay, HUD, roster | M6 | M6 (letters) |
 | `rank-and-file:statue_chalk` | sprite | 6 frames | Statues | M6 | M6 |
 | `rank-and-file:statue_soot` | sprite | 6 frames | Statues | M6 | M6 |

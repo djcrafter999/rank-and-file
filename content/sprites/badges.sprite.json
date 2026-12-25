@@ -1,0 +1,85 @@
+{
+  "image": "badges.png",
+  "frameWidth": 16,
+  "frameHeight": 16,
+  "animations": {
+    "idle": {
+      "frames": [
+        0
+      ],
+      "ms": 1000
+    },
+    "chalk_pawn": {
+      "frames": [
+        0
+      ],
+      "ms": 1000
+    },
+    "chalk_knight": {
+      "frames": [
+        1
+      ],
+      "ms": 1000
+    },
+    "chalk_bishop": {
+      "frames": [
+        2
+      ],
+      "ms": 1000
+    },
+    "chalk_rook": {
+      "frames": [
+        3
+      ],
+      "ms": 1000
+    },
+    "chalk_queen": {
+      "frames": [
+        4
+      ],
+      "ms": 1000
+    },
+    "chalk_king": {
+      "frames": [
+        5
+      ],
+      "ms": 1000
+    },
+    "soot_pawn": {
+      "frames": [
+        6
+      ],
+      "ms": 1000
+    },
+    "soot_knight": {
+      "frames": [
+        7
+      ],
+      "ms": 1000
+    },
+    "soot_bishop": {
+      "frames": [
+        8
+      ],
+      "ms": 1000
+    },
+    "soot_rook": {
+      "frames": [
+        9
+      ],
+      "ms": 1000
+    },
+    "soot_queen": {
+      "frames": [
+        10
+      ],
+      "ms": 1000
+    },
+    "soot_king": {
+      "frames": [
+        11
+      ],
+      "ms": 1000
+    }
+  }
+}
