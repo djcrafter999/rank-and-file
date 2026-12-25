@@ -1,5 +1,6 @@
 {
   "name": "The Bridge Toll",
+  "history": "Neither village built the bridge. Both wish to charge for it. The toll is currently owed to whoever won last.",
   "variant": "los_alamos",
   "clockMs": 30000,
   "minimum": 1,

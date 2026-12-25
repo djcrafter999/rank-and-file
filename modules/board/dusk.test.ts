@@ -86,7 +86,7 @@ scenario("R22: the count is the board's own, and the panel says so from 10 moves
     const view = state === undefined ? null : boardView(state);
     if (view === null) throw new Error('No board in view.');
     const names = Object.fromEntries(chess.KINDS.map((k) => [k, k])) as Record<chess.Kind, string>;
-    const def = { name: 'W', variant: 'standard', clockMs: 1, minimum: 1, most: 1, duskMoves: 12, umpire: 'x' } as const;
+    const def = { name: 'W', history: 'w', variant: 'standard', clockMs: 1, minimum: 1, most: 1, duskMoves: 12, umpire: 'x' } as const;
     return hudContent({ view, def, names, side: 'chalk', ballot: undefined, forfeitAt: 3, now: 0 }).dusk;
   };
   expect(await said()).toBe(''); // 11 left

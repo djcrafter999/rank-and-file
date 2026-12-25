@@ -4,7 +4,9 @@ import { type IntentResult, MoveToIntent, OK, reject, StepIntent } from '@flagst
 import { parseSquare, writePosition } from '../chess/rules.ts';
 import { registerCommands } from './commands.ts';
 import { BoardRun } from './run.ts';
-import { BackIntent, type BoardApi, boardModule, LeaveIntent, OfferIntent, StepInIntent, SwitchIntent } from './shared.ts';
+import { placeFigure } from './figures.ts';
+import type { BoardRecord } from './records.ts';
+import { BackIntent, type BoardApi, boardModule, LeaveIntent, OfferIntent, Signpost, StepInIntent, SwitchIntent } from './shared.ts';
 
 const WALKING: ReadonlySet<string> = new Set([StepIntent.name, MoveToIntent.name]);
 
@@ -18,6 +20,30 @@ export const board = defineServer(boardModule, (ctx): BoardApi => {
     else boards.set(props.board, new BoardRun(ctx, props.board, def, mapId, entity));
   }
   registerCommands(ctx, boards);
+
+  // A signpost carries its board's record to everyone who sees it, and is told of each new result.
+  const signposts = ctx.placed('board_signpost').flatMap(({ mapId, entity, props }) => {
+    const about = boards.get(props.board);
+    if (about === undefined) ctx.log(`${entity.id} on ${mapId} is about '${props.board}', which is not a board on a map.`);
+    return about === undefined ? [] : [{ mapId, at: entity, about, figure: null as EntityId | null, told: null as BoardRecord | null }];
+  });
+  ctx.system({
+    id: 'board:signposts',
+    after: ['board:run'],
+    run(instance) {
+      for (const post of signposts) {
+        if (ctx.world.instance(post.mapId) !== instance) continue;
+        const { id, def, record } = post.about;
+        if (post.figure === null || !instance.entities.exists(post.figure)) {
+          post.figure = placeFigure(instance, { at: post.at, sprite: 'rank-and-file:furniture', animation: 'signpost', name: def.name });
+          post.told = null;
+        }
+        if (post.told === record) continue;
+        post.told = record;
+        instance.entities.set(post.figure, Signpost, { board: id, record });
+      }
+    },
+  });
 
   ctx.system({
     id: 'board:run',

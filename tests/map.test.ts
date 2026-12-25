@@ -77,6 +77,13 @@ scenario('M4: each board has its anchor, its rope and its four gates where desig
   expect(Object.fromEntries(anchors.map((e) => [e.props.board, [e.x, e.y]]))).toEqual(
     Object.fromEntries(Object.entries(BOARDS).map(([name, { anchor }]) => [`rank-and-file:${name}`, anchor])),
   );
+  const posts = green.map.entities.filter((e) => e.type === 'board_signpost');
+  expect(Object.fromEntries(posts.map((e) => [e.props.board, [e.x, e.y]]))).toEqual({
+    'rank-and-file:well_dispute': [19, 26],
+    'rank-and-file:hedge_dispute': [77, 26],
+    'rank-and-file:goose_dispute': [21, 60],
+    'rank-and-file:bridge_toll': [81, 60],
+  });
   for (const [name, { anchor, size, gates }] of Object.entries(BOARDS)) {
     const [left, top] = anchor;
     const far = size + 1;

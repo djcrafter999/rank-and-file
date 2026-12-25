@@ -31,7 +31,7 @@ const T = {
   closed: 'green_tiles/17',
 } as const;
 
-/** Draws a board's enclosure and places its anchor. */
+/** Draws a board's enclosure and places its anchor and its signpost. */
 function board(map: MapEditor, name: string, size: number, anchor: Point): void {
   const layout = boardLayout(size);
   const at = (points: readonly Point[]): Point[] => points.map((p) => ({ x: anchor.x + p.x, y: anchor.y + p.y }));
@@ -42,7 +42,9 @@ function board(map: MapEditor, name: string, size: number, anchor: Point): void 
     }
   map.cells(at(layout.rope), T.rope).cells(at(layout.gates), T.gate).cells(at(layout.stands), T.stands);
   map.cells(at(layout.bench.chalk), T.benchChalk).cells(at(layout.bench.soot), T.benchSoot);
-  map.place({ id: name, type: 'board_anchor', ...anchor, props: { board: `rank-and-file:${name}` } });
+  const props = { board: `rank-and-file:${name}` };
+  map.place({ id: name, type: 'board_anchor', ...anchor, props });
+  for (const p of at([layout.signpost])) map.place({ id: `${name}_signpost`, type: 'board_signpost', ...p, props });
 }
 
 export default (b: MapBuilder): string => {

@@ -13,6 +13,7 @@ import {
   Unsaved,
 } from '@flagstone-engine/sim';
 import * as chess from '../chess/rules.ts';
+import { placeFigure } from './figures.ts';
 import { type BoardLayout, boardLayout, localToSquare, type Point, squareToLocal } from './layout.ts';
 import {
   BackMoved,
@@ -629,13 +630,9 @@ export class BoardRun {
   private placeUmpire(): EntityId | null {
     const { entities } = this.instance;
     if (this.says === undefined || (this.umpire !== null && entities.exists(this.umpire))) return this.umpire;
-    const id = entities.create();
-    entities.set(id, Position, { ...this.toMap(this.layout.umpire), floor: 0, facing: 'south' });
-    entities.set(id, Sprite, { spriteId: 'rank-and-file:umpire', animation: this.says.animation });
-    entities.set(id, Name, { name: this.says.speaker });
-    entities.set(id, Blocker, { movement: true, sight: false });
+    const { speaker, animation } = this.says;
+    const id = placeFigure(this.instance, { at: this.toMap(this.layout.umpire), sprite: 'rank-and-file:umpire', animation, name: speaker });
     entities.set(id, Umpire, { board: this.id });
-    entities.set(id, Unsaved, {});
     this.umpire = id;
     return id;
   }

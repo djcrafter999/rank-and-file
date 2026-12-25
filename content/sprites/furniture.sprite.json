@@ -1,0 +1,27 @@
+{
+  "image": "furniture.png",
+  "frameWidth": 32,
+  "frameHeight": 32,
+  "animations": {
+    "idle": {
+      "frames": [0],
+      "ms": 1000
+    },
+    "signpost": {
+      "frames": [0],
+      "ms": 1000
+    },
+    "noticeboard": {
+      "frames": [1],
+      "ms": 1000
+    },
+    "lectern": {
+      "frames": [2],
+      "ms": 1000
+    },
+    "tally_stone": {
+      "frames": [3],
+      "ms": 1000
+    }
+  }
+}
