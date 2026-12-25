@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import type { Bot } from '@flagstone-engine/bots';
 import type { EntityId, MapId } from '@flagstone-engine/schema';
 import { openProject } from '@flagstone-engine/server';
 import { type MapInstance, Position } from '@flagstone-engine/sim';
@@ -68,4 +69,23 @@ export async function place(world: TestWorld, places: Readonly<Record<string, st
     run(world, `teleport ${name} ${x} ${y}`);
   }
   await world.advance({ ticks: 1 });
+}
+
+/** Offers a move written `e2e4`. */
+export const offer = (bot: Bot, move: string) =>
+  bot.intent('board:offer', { from: move.slice(0, 2), to: move.slice(2, 4) });
+export const back = (bot: Bot, number: number) => bot.intent('board:back', { offer: number });
+
+/** Bots by name, each seated on a square, with a match just started from a position (default: the start). */
+export async function seated<N extends string>(
+  world: TestWorld,
+  places: Readonly<Record<N, string>>,
+  position?: string,
+): Promise<Record<N, Bot>> {
+  const names = Object.keys(places) as N[];
+  const bots = await world.bots(...names);
+  if (position !== undefined) run(world, `board:set well_dispute ${position}`);
+  await place(world, places);
+  run(world, 'board:start well_dispute');
+  return Object.fromEntries(names.map((n, i) => [n, bots[i]])) as Record<N, Bot>;
 }
