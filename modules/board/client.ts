@@ -28,6 +28,10 @@ export interface BoardClientApi {
   seat(): Place | null;
   /** Makes an element of the turn panel, above its buttons. It stays while the words above it change. */
   hud(make: () => HTMLElement): void;
+  /** Every board in view. */
+  views(): readonly BoardView[];
+  /** Adds words under a player's name in the Players panel. */
+  tags(of: (board: string, name: string) => readonly string[]): void;
   /** Runs when a seated player clicks one of the other side's pieces on their turn. */
   onCall(listener: (square: string) => void): void;
   /** Adds a line to the turn panel. It is asked for every frame; an empty one is left out. */
@@ -133,6 +137,7 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
     },
   });
 
+  const taggers: ((board: string, name: string) => readonly string[])[] = [];
   const roster = new RosterPanel({
     flip: (which, on) => answer(ctx.send(SwitchIntent, { which, on })),
     leave: () => answer(ctx.send(LeaveIntent, {})),
@@ -212,6 +217,7 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
               names,
               forfeitAt: ctx.config.dithersToForfeit,
               switches: seat === null || seat.as === 'late' ? undefined : me()?.get(Switches),
+              tags: (name) => taggers.flatMap((of) => of(view.state.board, name)),
             }),
       );
     if (view === undefined) return;
@@ -245,6 +251,8 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
       made.push(make);
       extras?.append(make());
     },
+    views,
+    tags: (of) => taggers.push(of),
     onCall: (listener) => callers.push(listener),
     note: (line) => notes.push(line),
     rules: (page) => morePages.push(page),

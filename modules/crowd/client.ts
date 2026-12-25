@@ -1,11 +1,14 @@
 import type {} from '@flagstone-engine/chat/client';
+import type {} from '@flagstone-engine/flags/client';
 import { defineClient } from '@flagstone-engine/client';
 import type { IntentResult } from '@flagstone-engine/sim';
 import type {} from '../board/client.ts';
+import { isRunning } from '../board/view.ts';
 import type {} from '../chess/client.ts';
 import { rulesPage } from './rules.ts';
-import { CalledIt, CallIntent, crowdModule, HeckleIntent, Mine, PointOfOrder, PointOfOrderIntent, REFUSALS, SIDE_CHANNEL } from './shared.ts';
-import { callMark } from './overlay.ts';
+import { CalledIt, CallIntent, crowdModule, HeckleIntent, honourFlag, Mine, PointOfOrder, PointOfOrderIntent, REFUSALS, SIDE_CHANNEL, Standing } from './shared.ts';
+import { HonoursPanel, honoursContent, tagsOf } from './honours-panel.ts';
+import { callMark, ribbons } from './overlay.ts';
 import { callNote, orderNote } from './notes.ts';
 import { SideInput } from './side-input.ts';
 
@@ -47,6 +50,12 @@ export const crowd = defineClient(crowdModule, (ctx) => {
   ctx.on(PointOfOrder, ({ player }) => ctx.floatText(player, 'Point of order!', '#f2c14e', 2500));
   board.note(() => orderNote(mine()));
 
+  /** The standing at each board in view, while its match runs. */
+  const standings = () => {
+    const running = new Set(board.views().filter((v) => isRunning(v.state.phase)).map((v) => v.state.board));
+    return ctx.entities().flatMap((e) => e.get(Standing) ?? []).filter((s) => running.has(s.board));
+  };
+
   // Calling (R33): a click on one of their pieces on their turn. The mark is on this player's screen only.
   board.onCall((square) => answer(ctx.send(CallIntent, { square })));
   ctx.on(CalledIt, ({ piece, from, to }) => {
@@ -55,7 +64,28 @@ export const crowd = defineClient(crowdModule, (ctx) => {
     board.tell(`You called it: ${names[piece]} ${from} to ${to}.`, true);
   });
   board.note(() => callNote(mine(), board.seat(), names));
-  ctx.effect({ id: 'crowd:marks', slot: 'world', draw: () => callMark(mine(), board.seat()) });
+  ctx.effect({ id: 'crowd:marks', slot: 'world', draw: () => [...standings().flatMap((s) => ribbons(s, (id) => ctx.where(id))), ...callMark(mine(), board.seat())] });
+
+  // Titles and ribbons in the Players panel, and the player's own honours on H (R34, R35).
+  board.tags((id, name) => {
+    const standing = standings().find((s) => s.board === id);
+    return standing === undefined ? [] : tagsOf(standing, name);
+  });
+  const flags = ctx.use('flags');
+  const panel = new HonoursPanel();
+  const honoursWindow = ctx.panel({
+    id: 'honours',
+    title: 'Your honours',
+    key: 'KeyH',
+    position: 'center',
+    mount: (el) => {
+      panel.mount(el);
+      return undefined;
+    },
+  });
+  ctx.onFrame(() => {
+    if (honoursWindow.isOpen) panel.show(honoursContent((honour) => flags.get(honourFlag(honour))));
+  });
 
   board.rules(rulesPage(ctx.config, heckles.map(([, h]) => h)));
   return {};
