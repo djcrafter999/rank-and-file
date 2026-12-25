@@ -69,7 +69,7 @@ function inputOf(bot: Bot): BoardInput {
       return side == null || view === null ? null : { view, side };
     },
     standing: () => bot.self().get(Position) ?? null,
-    offer: (from, to) => void bot.intent('board:offer', { from, to }),
+    offer: (from, to, promotion) => void bot.intent('board:offer', { from, to, ...(promotion && { promotion }) }),
     back: (n) => void bot.intent('board:back', { offer: n }),
   });
 }
@@ -144,6 +144,32 @@ scenario('two tile clicks offer a move, and a number key backs one', async (t) =
   expect(inputOf(cal).selected).toBeNull();
   expect(input.click({ x: 10, y: 10 })).toBe(false);
   expect(at(world, ann.self().id)).toEqual(tileOf('e2'));
+});
+
+scenario("R19: a pawn's move to the last rank asks for the piece, with the queen on the square itself", async (t) => {
+  const world = await boardGame(t);
+  const { ann } = await seated(world, { ann: 'd7' }, '6k1/3P1ppp/8/8/8/8/5PPP/6K1 w');
+  await world.advance({ ticks: 2 });
+  const offers = () => world.server.modules.use('board').offers(WELL).map((o) => o.promotion);
+  const input = inputOf(ann);
+  const click = async (...squares: string[]) => {
+    for (const s of squares) input.click(tileOf(s));
+    await world.advance({ ticks: 2 });
+  };
+  await click('d7');
+  expect(input.lit).toHaveLength(1);
+  await click('d8');
+  expect(input.choices.map((c) => c.kind)).toEqual(['queen', 'knight', 'rook', 'bishop']);
+  expect(offers()).toEqual([]);
+  // A click elsewhere lets it go.
+  await click('a1');
+  expect(input.choices).toEqual([]);
+  await click('d8', 'd7'); // the knight, one square behind
+  await click('d8', 'd8');
+  expect(offers()).toEqual(['knight', 'queen']);
+  // Two offers of one move have their numbers side by side.
+  const discs = drawn(clientOf(ann), MARKERS).filter((i) => i.frame === 1 || i.frame === 2);
+  expect(Math.abs((discs[0]?.x ?? 0) - (discs[1]?.x ?? 0))).toBeGreaterThan(0.5);
 });
 
 scenario('the turn panel names the turn, the clock and the offers, and backers only to their side', async (t) => {

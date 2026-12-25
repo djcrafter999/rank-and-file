@@ -35,11 +35,11 @@ export const board = defineServer(boardModule, (ctx): BoardApi => {
   /** The board a player is seated at. */
   const boardOf = (entity: EntityId): BoardRun | undefined => [...boards.values()].find((b) => b.seats.has(entity));
   const answer = (refused: string | null): IntentResult => (refused === null ? OK : reject(refused));
-  ctx.intent(OfferIntent, (_instance, entity, { from, to }) => {
+  ctx.intent(OfferIntent, (_instance, entity, { from, to, promotion }) => {
     const [a, b] = [parseSquare(from), parseSquare(to)];
     if (a === null || b === null) return reject('cannot_go_there');
     const at = boardOf(entity);
-    return at === undefined ? reject('not_seated') : answer(at.offer(entity, { from: a, to: b }));
+    return at === undefined ? reject('not_seated') : answer(at.offer(entity, { from: a, to: b, ...(promotion && { promotion }) }));
   });
   ctx.intent(BackIntent, (_instance, entity, { offer }) => {
     const at = boardOf(entity);

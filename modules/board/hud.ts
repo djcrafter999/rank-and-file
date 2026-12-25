@@ -32,10 +32,12 @@ export function hudContent(input: {
   /** This player's side, if seated on this board. */
   readonly side: chess.Side | null;
   readonly ballot: ComponentValue<typeof Ballot> | undefined;
+  /** This player is choosing what a pawn becomes (R19). */
+  readonly choosing?: boolean;
   /** Server time in ms. */
   readonly now: number;
 }): HudContent {
-  const { view, def, names, side, ballot, now } = input;
+  const { view, def, names, side, ballot, choosing = false, now } = input;
   const { state, position } = view;
   const toMove = position.toMove;
   const yours = side === toMove;
@@ -61,6 +63,7 @@ export function hudContent(input: {
         if (forced) return 'Only one move is legal, so it is played without a vote.';
         if (side === null) return 'You are watching.';
         if (!yours) return `You are ${SIDE_NAMES[side]}. Wait for your turn.`;
+        if (choosing) return 'Click the piece the pawn becomes: a queen on the last rank, or one behind it.';
         return ballot?.offersLeft === 0
           ? 'Your offers are spent. Keys 1 to 9 move your back.'
           : 'Click a piece, then a green square, to offer. Keys 1 to 9 back an offer.';
@@ -81,7 +84,7 @@ export function hudContent(input: {
       const piece = position.squares[chess.parseSquare(o.from) ?? 0];
       return {
         number: o.number,
-        text: `${piece ? names[piece.kind] : '?'} ${o.from} to ${o.to}`,
+        text: `${piece ? names[piece.kind] : '?'} ${o.from} to ${o.to}${o.promotion ? `, becomes ${names[o.promotion]}` : ''}`,
         by: o.by,
         weight: o.weight,
         mine: ballot?.mine === o.number,

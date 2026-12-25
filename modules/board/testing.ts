@@ -72,9 +72,9 @@ export async function place(world: TestWorld, places: Readonly<Record<string, st
   await world.advance({ ticks: 1 });
 }
 
-/** Offers a move written `e2e4`. */
-export const offer = (bot: Bot, move: string) =>
-  bot.intent('board:offer', { from: move.slice(0, 2), to: move.slice(2, 4) });
+/** Offers a move written `e2e4`, or `e7e8` with the piece a pawn becomes. */
+export const offer = (bot: Bot, move: string, promotion?: string) =>
+  bot.intent('board:offer', { from: move.slice(0, 2), to: move.slice(2, 4), ...(promotion && { promotion }) });
 export const back = (bot: Bot, number: number) => bot.intent('board:back', { offer: number });
 
 /** Bots by name, each seated on a square, with a match just started from a position (default: the start). */

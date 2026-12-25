@@ -1,6 +1,6 @@
 import { z } from '@flagstone-engine/schema';
 import { defineComponent, defineEvent, defineIntent, defineModule } from '@flagstone-engine/sim';
-import { KINDS } from '../chess/rules.ts';
+import { KINDS, PROMOTIONS } from '../chess/rules.ts';
 
 /** Tile tags this module gives a meaning (`tags` in a tileset). */
 export const BOARD_TAGS = {
@@ -81,6 +81,8 @@ export const OfferViewSchema = z.strictObject({
   number: z.number().int(),
   from: SquareSchema,
   to: SquareSchema,
+  /** What the pawn becomes, in an offer that promotes one (R19). */
+  promotion: z.enum(PROMOTIONS).optional(),
   /** Who offered it. */
   by: z.string(),
   /** Players backing it, and what their backs weigh (R9). */
@@ -133,10 +135,14 @@ export const Ballot = defineComponent({
   sync: 'owner',
 });
 
-/** Offer a move for your side, on the board you are seated at (R7). Offering a live move again backs it. */
+/**
+ * Offer a move for your side, on the board you are seated at (R7). Offering
+ * a live move again backs it. A pawn that reaches the last rank becomes a
+ * queen unless the offer names another piece (R19).
+ */
 export const OfferIntent = defineIntent({
   name: 'board:offer',
-  schema: z.strictObject({ from: SquareSchema, to: SquareSchema }),
+  schema: z.strictObject({ from: SquareSchema, to: SquareSchema, promotion: z.enum(PROMOTIONS).optional() }),
 });
 
 /** Put your back on an offer (R8). */
@@ -158,6 +164,8 @@ export const MovePlayed = defineEvent({
     taken: z.enum(KINDS).nullable(),
     /** The other side is in check. */
     check: z.boolean(),
+    /** What a pawn became (R19). */
+    promotion: z.enum(PROMOTIONS).optional(),
   }),
   broadcast: true,
 });

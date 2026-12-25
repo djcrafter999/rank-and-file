@@ -2,7 +2,7 @@
 
 The boards on the green and the matches played on them: phases, seating,
 the rope and gates, offers, backs, the clock and playing moves. The rules
-it enforces are R1 to R15, R17, R18, R20, R23 to R29 and R40 in `docs/design.md`.
+it enforces are R1 to R15, R17 to R20, R23 to R29 and R40 in `docs/design.md`.
 
 ## Tile tags
 
@@ -27,16 +27,17 @@ config; `npx flagstone docs module board` lists both.
 
 ## Intents
 
-- `board:offer` `{ from, to }` (`e2`, `e4`): offers a move at the board you
-  are seated at, and backs it. A live move offered again is a back.
+- `board:offer` `{ from, to, promotion? }` (`e2`, `e4`): offers a move at the
+  board you are seated at, and backs it. A live move offered again is a back.
+  `promotion` is what a pawn on the last rank becomes; without it, a queen.
 - `board:back` `{ offer }`: moves your back to an offer by its number.
 
 Both are refused with a code; `REFUSALS` in `shared.ts` has the words.
 
 ## Events
 
-- `board:movePlayed` `{ board, side, piece, from, to, taken, check }`: a move
-  was chosen; its pieces are on their way.
+- `board:movePlayed` `{ board, side, piece, from, to, taken, check, promotion? }`:
+  a move was chosen; its pieces are on their way.
 - `board:matchEnded` `{ board, winner, how }`: checkmate, or stalemate with
   no winner.
 
@@ -58,7 +59,8 @@ Both are refused with a code; `REFUSALS` in `shared.ts` has the words.
   your side backs them. It shows only inside the enclosure.
 - Click one of your side's pieces, then a green square, to offer. With
   nothing picked, clicking a square your own piece can reach offers that
-  move. Keys 1 to 9 back an offer. Clicks off the squares still walk.
+  move. A pawn's move to the last rank first shows four pieces to choose
+  from: the queen on the square itself, the others behind it. Keys 1 to 9 back an offer. Clicks off the squares still walk.
 
 ## Admin commands
 

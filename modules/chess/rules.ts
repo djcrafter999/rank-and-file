@@ -3,8 +3,7 @@
  * Pure functions over plain values: the server decides with them, and the
  * browser lights up squares with them.
  *
- * Not here yet: promotion (later in milestone M2), and the small boards (M4).
- * Until then a pawn that reaches the last rank stays a pawn.
+ * Not here yet: the small boards (M4).
  */
 
 export const KINDS = ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'] as const;
@@ -34,14 +33,23 @@ export interface Position {
   readonly moveNumber: number;
 }
 
+/** What a pawn may become, the usual choice first (R19). */
+export const PROMOTIONS = ['queen', 'knight', 'rook', 'bishop'] as const;
+export type Promotion = (typeof PROMOTIONS)[number];
+
 export interface Move {
   readonly from: SquareIndex;
   readonly to: SquareIndex;
+  /** What a pawn that reaches the last rank becomes. Left out there, it is a queen. */
+  readonly promotion?: Promotion;
 }
 
 export interface Applied {
   readonly position: Position;
+  /** What moved, as it was before the move. */
   readonly piece: Piece;
+  /** What a pawn became, if it did (R19). */
+  readonly promotion: Promotion | null;
   /** What was taken, if anything. */
   readonly taken: Piece | null;
   /** Where it stood: the destination, except en passant (R18). */
@@ -260,18 +268,34 @@ function enPassantOn(p: Position, { from, to }: Move): SquareIndex | null {
   return pawn?.kind === 'pawn' && pawn.side !== piece.side ? passed : null;
 }
 
+/** Whether a move takes a pawn to the last rank (R19). */
+export function promotes(p: Position, { from, to }: Move): boolean {
+  const piece = p.squares[from];
+  return piece?.kind === 'pawn' && rankOf(to) === (piece.side === 'chalk' ? SIZE - 1 : 0);
+}
+
+/** A move as the rules list it: a queen where a promotion names no piece, and no choice where there is none (R19). */
+export function fullMove(p: Position, { from, to, promotion = 'queen' }: Move): Move {
+  return promotes(p, { from, to }) ? { from, to, promotion } : { from, to };
+}
+
+export const sameMove = (a: Move, b: Move): boolean => a.from === b.from && a.to === b.to && a.promotion === b.promotion;
+
 /** Moves of the side to move by piece movement alone, ignoring check, castling and en passant (R16). In a fixed order: a1 first. */
 export function pieceMoves(p: Position, from?: SquareIndex): Move[] {
   const out: Move[] = [];
   for (const [square, piece] of p.squares.entries()) {
     if (piece === null || piece.side !== p.toMove || (from !== undefined && from !== square)) continue;
-    for (const to of reach(p.squares, square, piece)) out.push({ from: square, to });
+    for (const to of reach(p.squares, square, piece))
+      if (promotes(p, { from: square, to })) for (const promotion of PROMOTIONS) out.push({ from: square, to, promotion });
+      else out.push({ from: square, to });
   }
   return out;
 }
 
 /** Plays a move and returns the next position. The move must be one the rules list; only its from-square is checked. */
-export function applyMove(p: Position, { from, to }: Move): Applied {
+export function applyMove(p: Position, move: Move): Applied {
+  const { from, to, promotion = null } = fullMove(p, move);
   const piece = p.squares[from] ?? null;
   if (piece === null) throw new Error(`No piece stands on ${squareName(from)}.`);
   const takenOn = enPassantOn(p, { from, to }) ?? (p.squares[to] ? to : null);
@@ -281,13 +305,14 @@ export function applyMove(p: Position, { from, to }: Move): Applied {
   const squares = [...p.squares];
   squares[from] = null;
   if (takenOn !== null) squares[takenOn] = null;
-  squares[to] = piece;
+  squares[to] = promotion === null ? piece : { side: piece.side, kind: promotion };
   if (rook !== null) {
     squares[rook.to] = squares[rook.from] ?? null;
     squares[rook.from] = null;
   }
   return {
     piece,
+    promotion,
     taken,
     takenOn,
     rook,
