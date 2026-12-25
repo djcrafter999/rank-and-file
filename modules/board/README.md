@@ -48,6 +48,18 @@ Both are refused with a code; `REFUSALS` in `shared.ts` has the words.
 - `board:ballot`, on a seated player and sent only to them: their back,
   the offers they have left, and who on their side backs what.
 
+## In the browser
+
+- The overlay draws the starting squares while Gathering, a letter badge on
+  every piece, the last move, the picked piece and where it can go, a
+  numbered arrow per offer with a pip for each point of weight, and a ring
+  round a king in check.
+- The turn panel shows whose turn it is, the clock, the offers and who on
+  your side backs them. It shows only inside the enclosure.
+- Click one of your side's pieces, then a green square, to offer. With
+  nothing picked, clicking a square your own piece can reach offers that
+  move. Keys 1 to 9 back an offer. Clicks off the squares still walk.
+
 ## Admin commands
 
 `<board>` is an ID or its name alone (`well_dispute`). All need the admin role.
@@ -64,5 +76,7 @@ Both are refused with a code; `REFUSALS` in `shared.ts` has the words.
 ## Files
 
 `layout.ts` is the shape of an enclosure, `run.ts` one board and its match,
-`commands.ts` the commands, `testing.ts` helpers for the scenario tests.
+`commands.ts` the commands. In the browser, `view.ts` reads the board's
+state, `overlay.ts` lists what to draw, `input.ts` turns clicks and keys into
+intents and `hud.ts` is the turn panel; `client.ts` joins them. `testing.ts` has helpers for the scenario tests.
 `engine.test.ts` tests the engine, not the game.

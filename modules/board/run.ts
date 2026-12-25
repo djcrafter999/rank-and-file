@@ -50,15 +50,6 @@ interface Offer {
 
 const SIDE_NAMES: Readonly<Record<chess.Side, string>> = { chalk: 'Chalk', soot: 'Soot' };
 
-const KIND_NAMES: Readonly<Record<chess.Kind, string>> = {
-  pawn: 'Pawn',
-  knight: 'Knight',
-  bishop: 'Bishop',
-  rook: 'Rook',
-  queen: 'Queen',
-  king: 'King',
-};
-
 /** Ticks between looks at who stands on a Gathering board. */
 const GATHERING_EVERY = 5;
 /** Ticks between looks for strays inside the rope during a match (R5). */
@@ -488,7 +479,7 @@ export class BoardRun {
       size: this.layout.size,
       phase: this.phase,
       position: chess.writePosition(this.position),
-      endsAt: this.endsAt,
+      endsAt: this.endsAt === null ? null : (this.endsAt * 1000) / this.ctx.world.tickRate,
       seated: { chalk: this.seatedOn('chalk').length, soot: this.seatedOn('soot').length },
       offers: this.offerViews(),
       lastMove: this.lastMove && {
@@ -611,13 +602,12 @@ export class BoardRun {
     return false;
   }
 
-  /** A piece with no player: a plain entity that blocks its tile and is never saved. */
+  /** A piece with no player: a plain entity that blocks its tile and is never saved. Its badge says what it is, so it has no name tag. */
   private spawnStatue(square: chess.SquareIndex, piece: chess.Piece): void {
     const { entities } = this.instance;
     const id = entities.create();
     entities.set(id, Position, { ...this.tileOf(square), floor: 0, facing: 'south' });
     entities.set(id, Sprite, { spriteId: `rank-and-file:statue_${piece.side}`, animation: piece.kind });
-    entities.set(id, Name, { name: KIND_NAMES[piece.kind] });
     entities.set(id, Blocker, { movement: true, sight: false });
     entities.set(id, Unsaved, {});
     this.pieces.set(square, id);

@@ -64,6 +64,10 @@ file: it catches an engine change under the game. No fallback was needed.
   name while its chat still works. A walk already under way is not an
   intent, so seating a player must also stop them (a transfer does).
 
+- **A test runs the server's module parts,** so `flagstone.config.ts` gives a
+  headless client nothing to draw. Import `client.ts` files directly, as
+  `modules/board/overlay.test.ts` does.
+
 ## Modules
 
 | Module | On? | Config that matters (in words) | Why |
@@ -111,9 +115,9 @@ the default 10 s, 5 characters an account.
   matches R37. A walker caught on a closing gate is moved to the
   nearest free tile by the engine, then by R5 if that is inside.
 - **Spawned entities.** Statues and Umpire figures are plain entities
-  with a sprite and a name, marked as not saved with the map. An entity
+  with a sprite, marked as not saved with the map. An entity
   blocks a tile only if it has the core blocker component, so statues
-  and figures get one. The
+  and figures get one. A statue has no name: 28 name tags hid the badges. The
   module makes them again at boot (figures) or per match (statues).
 - **Tile-click mode and keys.** The browser part of `board` handles
   tile clicks inside a board's squares (select, offer, call) and
@@ -204,8 +208,9 @@ engine-bug-report skill, never as an issue or comment on its repository.
 
 - **Needed for:** telling Chalk from Soot and showing the piece and
   title on a player (M1, M3).
-- **Stand-in in the game:** the overlay draws a badge above every piece
-  and the ribbon beside it; titles show in the roster panel.
+- **Stand-in in the game:** the overlay (`modules/board/overlay.ts`) draws
+  a badge on every piece and, from M3, the ribbon beside it; titles show in
+  the roster panel. Issue #79 here tracks removing it.
 - **Engine's answer:** still missing on v1.3.0; open issues 15 and 31.
 - **Message draft:** none; the issues cover both. When either lands,
   note it here and drop the matching overlay work.

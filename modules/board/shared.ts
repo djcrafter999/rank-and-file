@@ -104,7 +104,7 @@ export const BoardState = defineComponent({
     phase: z.enum(PHASES),
     /** One line of chess notation. */
     position: z.string(),
-    /** The server tick the phase ends at, if it ends by itself. */
+    /** Server time in ms (`ctx.clock()` in the browser) the phase ends at, if it ends by itself. */
     endsAt: z.number().int().nullable(),
     /** Seated players a side. */
     seated: z.strictObject({ chalk: z.number().int(), soot: z.number().int() }),
