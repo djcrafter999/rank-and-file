@@ -10,7 +10,7 @@ is the milestone that adds the row.
 
 | Id | Name | Size (tiles) | Floors | Contents | Milestone |
 |----|------|--------------|--------|----------|-----------|
-| `rank-and-file:midsummer_cross` | Midsummer Cross | 112 x 80 | 1 | The crossroads and start point (56,72), the noticeboard (58,68), five board enclosures (below), the Scold's Oak (56,58), the pond (96,36 to 104,44), the lane to Upper Cross leaving north at column 56 and the lane to Nether Cross leaving south at column 56, hedges along the edges | M1 builds the Well Dispute corner and the crossroads; M4 the rest; M5 the Long Game |
+| `rank-and-file:midsummer_cross` | Midsummer Cross | 112 x 80 | 1 | The crossroads and start point (56,72), the noticeboard (58,68), five board enclosures (below), the Scold's Oak (56,58), the pond (96,36 to 104,44), the crossroads itself where the lanes meet at (56,67), a lane from it to the north-west that ends south of the Well Dispute, the lane to Upper Cross leaving north at column 56 and the lane to Nether Cross leaving south at column 56, hedges along the edges | M1 builds the Well Dispute corner and the crossroads; M4 the rest; M5 the Long Game |
 
 Board anchors on the map (the anchor is the enclosure's local (0,0);
 see design.md, Maps, for the local layout):

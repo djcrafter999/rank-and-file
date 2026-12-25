@@ -9,8 +9,8 @@ runs out the best-backed move is played.
 A multiplayer browser game for 10 to 100 players, made with
 [Flagstone](https://github.com/djcrafter999/flagstone-engine).
 
-**Status:** milestone M1 is being built. So far the game is an empty green
-with chat.
+**Status:** milestone M1 is being built. So far the game is a green with
+one roped board on it, and chat.
 
 - [Design](docs/design.md): the rules (R1 to R40), systems and maps
 - [Story](docs/story.md): the world, the Umpires and their voices
