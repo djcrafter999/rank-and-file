@@ -64,7 +64,7 @@ its new square. On the other side's turn, call which of their pieces
 will move, and heckle.
 
 **Session (one match).** Stand on a square to take a piece. Play 25 to
-60 turns a side. Get taken and move to the bench, where you still offer
+50 turns a side. Get taken and move to the bench, where you still offer
 and back. Step in for a statue if a piece has no player. Win, lose or
 draw, then walk to another board.
 
@@ -160,7 +160,7 @@ test. Rule ids are used in `backlog.md`.
   repetition of a position, after 50 moves by each side with no
   capture and no pawn move, or when neither side has the pieces to
   give mate.
-- **R22 Dusk rule.** After 60 moves by each side (40 on small boards)
+- **R22 Dusk rule.** After 50 moves by each side (40 on small boards)
   the Umpire counts what is left on the board: queen 9, rook 5, bishop
   3, knight 3, pawn 1. The higher count wins "on points". Equal counts
   are a draw.
@@ -322,7 +322,7 @@ and three titles. Pacing targets: a first match within 3 minutes of
 arriving; Loud within about 3 matches; Caller within about 15; Voice of
 the Green is a long-haul badge. A standard match targets 15 to 25
 minutes: with early play most turns end in 10 to 20 seconds, and the
-dusk rule caps the worst case at 60 minutes on the 30 second board.
+dusk rule caps the worst case at about 55 minutes on the 30 second board.
 
 ## Multiplayer
 
@@ -414,6 +414,9 @@ model of casual players, so the first evening with people may reopen them.
   heads to agree, but has more offers sooner.
 - **The 3 second floor stays.** Almost no turn comes near it.
 - **Three dither marks stay.** No side that was there lost a match to them.
+- **Dusk comes after 50 moves each on the big boards, not 60.** At 60 half
+  of the matches ran until dusk and 2 a side took 28 minutes. At 50 the
+  medians are 18 to 21 minutes. The small boards keep 40: 15 to 17 minutes.
 - **The other side sees offers as they are made.** Calling and heckling
   feed on them.
 - **A Long Game turn stays half an hour.** On a quiet server the

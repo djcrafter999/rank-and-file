@@ -5,6 +5,6 @@
   "clockMs": 60000,
   "minimum": 2,
   "most": 16,
-  "duskMoves": 60,
+  "duskMoves": 50,
   "umpire": "rank-and-file:umpire_ottoline"
 }
