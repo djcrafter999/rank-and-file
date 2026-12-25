@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { type Sight, sightHint } from './sight.ts';
+import { panelWidth, type Sight, sightHint } from './sight.ts';
 
 const TILE = 32;
 /** A window with the turn panel at its top right and the chat at its bottom left, as the page lays them out. */
@@ -12,7 +12,7 @@ function windowOf(width: number, height: number, folded = false): Sight {
   });
   return {
     window: box(0, 0, width, height),
-    panel: box(width - 310, 8, width - 8, 300),
+    panel: box(width - 40 - panelWidth({ width, tileSize: TILE, zoom: 1 }), 8, width - 8, 300),
     chat: folded ? null : box(8, height - 224, 348, height - 28),
   };
 }
@@ -26,23 +26,43 @@ const FOLD = 'The chat is over part of the board. Press C to fold it away.';
 
 test('R24: from either bench in a small window, the panel sends the player to the stands on the right', () => {
   const small = windowOf(960, 540);
-  for (const [x, y] of [[1, 11], [8, 12], [1, -3], [8, -2]] as const) expect(sightHint(WELL, at(WELL, x, y), small)).toBe(GO_RIGHT);
-  for (const [x, y] of [[1, 10], [6, -3]] as const) expect(sightHint(GOOSE, at(GOOSE, x, y), small)).toBe(GO_RIGHT);
+  for (const [x, y] of [[1, 11], [8, 12], [1, -3], [8, -2]] as const) expect(sightHint(WELL, at(WELL, x, y), small, true)).toBe(GO_RIGHT);
+  for (const [x, y] of [[1, 10], [6, -3]] as const) expect(sightHint(GOOSE, at(GOOSE, x, y), small, true)).toBe(GO_RIGHT);
 });
 
 test('R24: a board under the turn panel is not in sight, even when the window holds it', () => {
-  expect(sightHint(WELL, at(WELL, -2, 4), windowOf(960, 540))).toBe(GO_RIGHT);
+  expect(sightHint(WELL, at(WELL, -2, 4), windowOf(960, 540), true)).toBe(GO_RIGHT);
 });
 
 test('R24: in the stands on the right only the chat is in the way, and folding it shows every square', () => {
-  expect(sightHint(WELL, at(WELL, 11, 4), windowOf(960, 540))).toBe(FOLD);
-  expect(sightHint(WELL, at(WELL, 11, 4), windowOf(960, 540, true))).toBe('');
+  expect(sightHint(WELL, at(WELL, 11, 4), windowOf(960, 540), true)).toBe(FOLD);
+  expect(sightHint(WELL, at(WELL, 11, 4), windowOf(960, 540, true), true)).toBe('');
 });
 
 test('R24: a window that shows the whole board from the bench says nothing', () => {
-  expect(sightHint(WELL, at(WELL, 4, 11), windowOf(1920, 1080))).toBe('');
+  expect(sightHint(WELL, at(WELL, 4, 11), windowOf(1920, 1080), true)).toBe('');
 });
 
 test('R24: a window that is too small anywhere says so', () => {
-  expect(sightHint(WELL, at(WELL, 1, 11), windowOf(480, 270))).toBe('This window is too small for the whole board. Make it bigger, or zoom the page out.');
+  expect(sightHint(WELL, at(WELL, 1, 11), windowOf(480, 270), true)).toBe('This window is too small for the whole board. Make it bigger, or zoom the page out.');
+});
+
+test('from any square of a big board in a 960 by 540 window, only the chat is ever in the way', () => {
+  for (let x = 1; x <= 8; x++)
+    for (let y = 1; y <= 8; y++) {
+      expect(sightHint(WELL, at(WELL, x, y), windowOf(960, 540, true), false)).toBe('');
+      expect(['', FOLD]).toContain(sightHint(WELL, at(WELL, x, y), windowOf(960, 540), false));
+    }
+  expect(sightHint(WELL, at(WELL, 8, 1), windowOf(960, 540), false)).toBe(FOLD);
+});
+
+test('a seated player whose window cuts the board off is told to zoom out, not to walk', () => {
+  expect(sightHint(WELL, at(WELL, 1, 8), windowOf(960, 400), false)).toBe('Your window cuts off part of the board. Zoom the page out a little to see all of it.');
+});
+
+test('the turn panel is as wide as there is room for beside the board', () => {
+  expect(panelWidth({ width: 960, tileSize: TILE, zoom: 1 })).toBe(200);
+  expect(panelWidth({ width: 1040, tileSize: TILE, zoom: 1 })).toBe(240);
+  expect(panelWidth({ width: 1920, tileSize: TILE, zoom: 2 })).toBe(270);
+  expect(panelWidth({ width: 640, tileSize: TILE, zoom: 1 })).toBe(200);
 });

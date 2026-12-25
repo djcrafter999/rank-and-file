@@ -8,7 +8,7 @@ import { overlay } from './overlay.ts';
 import { button, rosterContent, RosterPanel } from './roster.ts';
 import { recordContent, RecordPanel } from './record-panel.ts';
 import { type RulesPage, RulesPanel, rulesPages } from './rules-panel.ts';
-import { type Box, sightHint } from './sight.ts';
+import { type Box, panelWidth, sightHint } from './sight.ts';
 import { applyTheme, chatBox, foldChat } from './theme.ts';
 import { rows, Speeches } from './umpire.ts';
 import {
@@ -314,8 +314,8 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
       return undefined;
     },
   });
-  /** Tells a player on the bench how to see the squares that their window cuts off or a panel covers. */
-  const sight = ({ state }: BoardView): string => {
+  /** Tells a player in the match how to see the squares that their window cuts off or a panel covers. */
+  const sight = ({ view: { state }, as }: Place): string => {
     const root = hud?.closest('.tw-panels')?.getBoundingClientRect();
     if (hud === undefined || root === undefined || frame === undefined) return '';
     const tile = frame.tileSize * frame.zoom;
@@ -331,10 +331,17 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
       x: (frame.originX + frame.width / frame.zoom / 2) / frame.tileSize,
       y: (frame.originY + frame.height / frame.zoom / 2) / frame.tileSize,
     };
-    return sightHint(state, eye, { window: box(root), panel: box(hud.getBoundingClientRect()), chat: chat && box(chat) });
+    return sightHint(state, eye, { window: box(root), panel: box(hud.getBoundingClientRect()), chat: chat && box(chat) }, as === 'bench');
   };
+  let width = 0;
   ctx.onFrame(() => {
     if (hud === undefined || words === undefined) return;
+    const fits = frame === undefined ? width : panelWidth(frame);
+    if (fits !== width) {
+      width = fits;
+      // On the page, since the Long Game's turn panel has the same style.
+      document.body.style.setProperty('--rf-hud-width', `${width}px`);
+    }
     const at = me()?.position;
     const seat = mySeat();
     const view = seat?.view ?? (at === undefined ? undefined : views().find((v) => inEnclosure(v, at)));
@@ -364,7 +371,7 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
       choosing: input.choices.length > 0,
       forfeitAt: ctx.config.dithersToForfeit,
       waits: ctx.config,
-      notes: [...notes.map((line) => line()), seat?.as === 'bench' ? sight(view) : ''].filter((line) => line !== ''),
+      notes: [...notes.map((line) => line()), seat === null || seat.as === 'late' ? '' : sight(seat)].filter((line) => line !== ''),
       now,
     });
     const text = now < told.until ? told.text : '';

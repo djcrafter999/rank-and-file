@@ -164,8 +164,9 @@ the event is about, or the middle of the board. Effects and sounds cue on it. Al
   from (four, or three on a small board): the queen on the square itself, the others behind it. Keys 1 to 9 back an offer. From
   a bench, click a statue and press B to step in. Clicks off the squares
   still walk.
-- A player on the bench who can't see every square, because the window is small
-  or a panel is in the way, is told where to stand or to fold the chat
+- The turn panel is only as wide as there is room for beside a big board. A
+  player in the match who still can't see every square is told to fold the chat,
+  to walk to the stands if they are on the bench, or to zoom the page out
   (`sight.ts`).
 
 ## Records

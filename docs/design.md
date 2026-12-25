@@ -396,9 +396,10 @@ clock, the offer list, dither marks, flag and handshake counts, buttons for the
 roster and rules panels).
 Movement uses the engine's defaults off the board.
 The view is centred on the player, so a small window can cut off part of the
-board, and the turn HUD can cover part of it. While that is so for a player on
-the bench, the HUD says where in the stands every square is in sight, or to fold
-the chat away.
+board. The turn HUD narrows to stay beside a big board: in a window of 960 by
+540 a seated player sees every square from any square, with the chat folded.
+When something is still out of sight, the HUD says what to do: fold the chat,
+walk to the stands (for a player on the bench) or zoom the page out.
 
 Nothing is told by colour alone. A Chalk badge is a light piece with a dark
 outline and a Soot badge a dark piece with a light one; the HUD has a C in

@@ -277,6 +277,19 @@ engine-bug-report skill, never as an issue or comment on its repository.
 - **Engine's answer:** not asked yet on 2026-12-25; no engine issue covers
   it.
 
+### A game can't say how many tiles its view must show
+
+- **Needed for:** seeing a whole big board from any square of it (R7).
+- **What happens:** the client picks the largest whole zoom that shows 12
+  tiles across the shorter side of the window, centred on the player. A
+  player on rank 1 needs 15 to see rank 8. In a 1440 by 789 window the
+  zoom is 2 and only 12.3 are shown.
+- **Stand-in in the game:** the turn panel tells a seated player whose window
+  cuts the board off to zoom the page out (`modules/board/sight.ts`).
+  Issue #158 here tracks removing it.
+- **Engine's answer:** missing on v1.3.0. The report was written on
+  2026-12-25 and is in that issue.
+
 ### No spectator camera
 
 - **Needed for:** watching a match (pillar 4).

@@ -172,7 +172,7 @@ export const sandLeft = (seconds: number | null, wholeMs: number | undefined): n
 export const isLow = ({ side, seconds }: Pick<HudContent, 'side' | 'seconds'>): boolean => side !== null && seconds !== null && seconds <= 10;
 
 export const HUD_STYLE = `
-.rf-hud { width: 270px; padding: 4px 8px 6px;
+.rf-hud { width: var(--rf-hud-width, 270px); max-height: calc(100vh - 60px); overflow-y: auto; padding: 4px 8px 6px;
   font: 13px/1.35 system-ui, sans-serif; }
 .rf-hud[hidden] { display: none; }
 .rf-hud-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 30px; }
