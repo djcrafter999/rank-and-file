@@ -146,15 +146,17 @@ noticeboard and `rank-and-file:panel_welcome`;
 
 **Done when.**
 
-- [ ] `npx flagstone map check rank-and-file:midsummer_cross` reports
+- [x] `npx flagstone map check rank-and-file:midsummer_cross` reports
   no problems, and a full map render is attached to the pull request.
-- [ ] Scenario tests named for R36 and R37 pass, including a restart:
+- [x] Scenario tests named for R36 and R37 pass, including a restart:
   records are kept and a match in progress is gone.
-- [ ] A scenario test runs four matches at once, one per board, and a
-  bot seated on one cannot be seated on another (R40).
-- [ ] A Los Alamos rules test checks legal-move counts from its
+- [x] A scenario test runs four matches at once, one per board, and a
+  bot seated on one cannot be seated on another (R40). It is
+  `tests/four-boards.test.ts`.
+- [x] A Los Alamos rules test checks legal-move counts from its
   starting position to depth 2 (10 and 100 positions).
-- [ ] A new character's first login opens the welcome panel once.
+- [x] A new character's first login opens the welcome panel once. The
+  report is `docs/reports/m4/index.html`.
 
 **Playtest.** Play a small-board match one against one. Walk between
 boards as a spectator. Read each signpost before and after a result.
