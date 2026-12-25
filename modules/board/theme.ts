@@ -108,3 +108,9 @@ export function applyTheme(): void {
 export function foldChat(): void {
   document.body.classList.toggle('rf-chat-folded');
 }
+
+/** Where the open chat is on the page, or null while it is folded away. */
+export function chatBox(): DOMRect | null {
+  if (document.body.classList.contains('rf-chat-folded')) return null;
+  return document.querySelector('.tw-panels .tw-chat')?.getBoundingClientRect() ?? null;
+}

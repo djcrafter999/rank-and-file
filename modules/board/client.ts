@@ -1,4 +1,4 @@
-import { defineClient } from '@flagstone-engine/client';
+import { defineClient, type EffectFrame } from '@flagstone-engine/client';
 import { type IntentResult, MoveToIntent } from '@flagstone-engine/sim';
 import type {} from '@flagstone-engine/audio/client';
 import type {} from '../chess/client.ts';
@@ -8,7 +8,8 @@ import { overlay } from './overlay.ts';
 import { button, rosterContent, RosterPanel } from './roster.ts';
 import { recordContent, RecordPanel } from './record-panel.ts';
 import { type RulesPage, RulesPanel, rulesPages } from './rules-panel.ts';
-import { applyTheme, foldChat } from './theme.ts';
+import { type Box, sightHint } from './sight.ts';
+import { applyTheme, chatBox, foldChat } from './theme.ts';
 import { rows, Speeches } from './umpire.ts';
 import {
   BackIntent,
@@ -141,10 +142,13 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
   ctx.bind('KeyC', 'Fold the chat away', foldChat);
   ctx.bind('KeyB', 'Step in for the picked statue', () => input.stepIn());
 
+  /** The view as it was drawn last. */
+  let frame: EffectFrame | undefined;
   ctx.effect({
     id: 'board:overlay',
     slot: 'world',
-    draw: () => {
+    draw: (now) => {
+      frame = now;
       const seat = mySeat();
       return views().flatMap((view) => {
         const here = seat?.view.state.board === view.state.board;
@@ -310,6 +314,25 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
       return undefined;
     },
   });
+  /** Tells a player on the bench how to see the squares that their window cuts off or a panel covers. */
+  const sight = ({ state }: BoardView): string => {
+    const root = hud?.closest('.tw-panels')?.getBoundingClientRect();
+    if (hud === undefined || root === undefined || frame === undefined) return '';
+    const tile = frame.tileSize * frame.zoom;
+    const [midX, midY] = [root.left + frame.width / 2, root.top + frame.height / 2];
+    const box = (r: Box): Box => ({
+      left: (r.left - midX) / tile,
+      top: (r.top - midY) / tile,
+      right: (r.right - midX) / tile,
+      bottom: (r.bottom - midY) / tile,
+    });
+    const chat = chatBox();
+    const eye = {
+      x: (frame.originX + frame.width / frame.zoom / 2) / frame.tileSize,
+      y: (frame.originY + frame.height / frame.zoom / 2) / frame.tileSize,
+    };
+    return sightHint(state, eye, { window: box(root), panel: box(hud.getBoundingClientRect()), chat: chat && box(chat) });
+  };
   ctx.onFrame(() => {
     if (hud === undefined || words === undefined) return;
     const at = me()?.position;
@@ -341,7 +364,7 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
       choosing: input.choices.length > 0,
       forfeitAt: ctx.config.dithersToForfeit,
       waits: ctx.config,
-      notes: notes.map((line) => line()).filter((line) => line !== ''),
+      notes: [...notes.map((line) => line()), seat?.as === 'bench' ? sight(view) : ''].filter((line) => line !== ''),
       now,
     });
     const text = now < told.until ? told.text : '';
