@@ -7,7 +7,7 @@ import * as chess from '../chess/rules.ts';
 import { LongGame, type Voter } from './game.ts';
 import { longGameContent } from './panel.ts';
 import { LongGameSchema, LongMovePlayed } from './shared.ts';
-import { back, gather, offer, seenBy, villagers, wrongStatues } from './testing.ts';
+import { back, gather, offer, restartOn, seenBy, villagers, wrongStatues } from './testing.ts';
 import longGame from '../../content/long_games/long_game.json' with { type: 'json' };
 
 const game = (world: TestWorld) => world.server.modules.use('longgame');
@@ -95,8 +95,7 @@ scenario('R38: a turn with no offer plays the seeded move, and marks nobody', as
 
 scenario('R38, R15, R7: an offer is refused for the same reasons as on a match board', async (t) => {
   const world = await boardGame(t);
-  world.storage.kvSet('longgame', 'game', { start: '4k3/4r3/8/8/8/8/P3R3/R3K2R w - - 0 1', moves: [] });
-  world.restart();
+  restartOn(world, { start: '4k3/4r3/8/8/8/8/P3R3/R3K2R w - - 0 1' });
   const { una, ulf } = await villagers(world, { una: 'upper_cross', ulf: 'upper_cross' });
   for (const [move, code] of [
     ['e8d8', 'not_your_piece'],
@@ -118,8 +117,7 @@ scenario('R38, R15, R7: an offer is refused for the same reasons as on a match b
 
 scenario('R38: captures, castling, en passant and promotion move the right statues', async (t) => {
   const world = await boardGame(t);
-  world.storage.kvSet('longgame', 'game', { start: '1n2k3/P2p4/8/4P3/8/8/8/4K2R b K - 0 1', moves: [] });
-  world.restart();
+  restartOn(world, { start: '1n2k3/P2p4/8/4P3/8/8/8/4K2R b K - 0 1' });
   const { una, ned } = await villagers(world, { una: 'upper_cross', ned: 'nether_cross' });
   const moves = [[ned, 'd7d5'], [una, 'e5d6'], [ned, 'e8f7'], [una, 'e1g1'], [ned, 'f7e6'], [una, 'a7b8', 'knight']] as const;
   for (const [bot, move, promotion] of moves) {
