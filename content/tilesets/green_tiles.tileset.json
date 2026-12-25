@@ -1,7 +1,7 @@
 {
   "image": "green_tiles.png",
   "columns": 4,
-  "count": 17,
+  "count": 18,
   "tiles": {
     "6": {
       "blocksMove": true,
@@ -39,6 +39,9 @@
       "tags": [
         "bench_soot"
       ]
+    },
+    "17": {
+      "blocksMove": true
     }
   }
 }
