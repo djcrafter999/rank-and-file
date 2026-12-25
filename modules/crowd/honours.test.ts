@@ -1,15 +1,17 @@
 import type { Bot } from '@flagstone-engine/bots';
 import { scenario, type TestWorld } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
+import { WELCOMED } from '../board/shared.ts';
 import { back, boardGame, offer, playMove, run, seated, WELL } from '../board/testing.ts';
 import type { Honour } from './shared.ts';
 
 type Counts = Partial<Record<Honour, number>>;
 
-/** A bot's honours, without the flag prefix. */
+/** A bot's honours, without the flag prefix. That they were shown the welcome panel is not one (docs/content.md). */
 function honours(world: TestWorld, bot: Bot): Counts {
   const all = world.server.modules.use('flags').all(bot.self().id as never, 'rank-and-file:');
-  return Object.fromEntries(Object.entries(all).map(([flag, n]) => [flag.slice('rank-and-file:'.length), n]));
+  const { [WELCOMED]: _, ...counted } = all;
+  return Object.fromEntries(Object.entries(counted).map(([flag, n]) => [flag.slice('rank-and-file:'.length), n]));
 }
 
 /** Runs something and gives what it added to each bot's honours: nothing is left out. */

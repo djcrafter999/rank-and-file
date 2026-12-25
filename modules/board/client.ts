@@ -15,6 +15,7 @@ import {
   BoardState,
   boardModule,
   LeaveIntent,
+  Noticeboard,
   OfferIntent,
   REFUSALS,
   Seat,
@@ -24,8 +25,10 @@ import {
   Switches,
   Umpire,
   UmpireSays,
+  Welcome,
 } from './shared.ts';
 import { benchOf, type BoardView, boardView, inEnclosure, isRunning } from './view.ts';
+import { BOARD_KEYS, type KeyHelp, welcomeContent, WelcomePanel } from './welcome-panel.ts';
 
 /** What other modules' browser parts get from `ctx.use('board')`. */
 export interface BoardClientApi {
@@ -43,6 +46,8 @@ export interface BoardClientApi {
   note(line: () => string): void;
   /** Adds a page to the end of the rules panel. */
   rules(page: RulesPage): void;
+  /** Adds keys to the list in the welcome panel. */
+  keys(keys: readonly KeyHelp[]): void;
   /** Shows a line in the turn panel for a few seconds: a refusal, or good news. */
   tell(text: string, good?: boolean): void;
 }
@@ -209,6 +214,38 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
     if (recordWindow.isOpen) showRecord();
   });
 
+  // The welcome panel opens on a character's first arrival and from the noticeboard, and closes when that is out of sight.
+  const welcome = new WelcomePanel();
+  const keys: KeyHelp[] = [...BOARD_KEYS];
+  let atNoticeboard = false;
+  const welcomeWindow = ctx.panel({
+    id: 'welcome',
+    title: 'Welcome to Midsummer Cross',
+    position: 'center',
+    mount: (el) => {
+      welcome.mount(el);
+      return undefined;
+    },
+  });
+  const noticeboard = () => ctx.entities().find((e) => e.get(Noticeboard) !== undefined);
+  ctx.on(Welcome, () => welcomeWindow.open());
+  ctx.onEntityClick((id) => {
+    if (ctx.entity(id)?.get(Noticeboard) === undefined) return false;
+    welcomeWindow.toggle();
+    return true;
+  });
+  ctx.onFrame(() => {
+    if (!welcomeWindow.isOpen) {
+      atNoticeboard = false;
+      return;
+    }
+    const boards = noticeboard()?.get(Noticeboard)?.boards;
+    // On arrival the panel can be open before the noticeboard has come into view.
+    if (boards === undefined && atNoticeboard) welcomeWindow.close();
+    if (boards !== undefined) atNoticeboard = true;
+    welcome.show(welcomeContent(boards ?? [], defs, keys));
+  });
+
   // A click on an Umpire opens the rules of their board, and what they say is over their head.
   ctx.onEntityClick((id) => {
     const umpire = ctx.entity(id)?.get(Umpire);
@@ -312,6 +349,7 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
     onCall: (listener) => callers.push(listener),
     note: (line) => notes.push(line),
     rules: (page) => morePages.push(page),
+    keys: (more) => keys.push(...more),
     tell,
   };
 });

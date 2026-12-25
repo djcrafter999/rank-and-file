@@ -1,5 +1,6 @@
 [
   {"id":"start","type":"spawn_point","x":56,"y":72},
+  {"id":"noticeboard","type":"board_noticeboard","x":58,"y":68},
   {"id":"well_dispute","type":"board_anchor","x":20,"y":16,"props":{"board":"rank-and-file:well_dispute"}},
   {"id":"well_dispute_signpost","type":"board_signpost","x":19,"y":26,"props":{"board":"rank-and-file:well_dispute"}},
   {"id":"hedge_dispute","type":"board_anchor","x":78,"y":16,"props":{"board":"rank-and-file:hedge_dispute"}},

@@ -1,3 +1,4 @@
+import type {} from '@flagstone-engine/flags/shared';
 import { defineServer } from '@flagstone-engine/server';
 import type { EntityId } from '@flagstone-engine/schema';
 import { type IntentResult, MoveToIntent, OK, reject, StepIntent } from '@flagstone-engine/sim';
@@ -6,7 +7,7 @@ import { registerCommands } from './commands.ts';
 import { BoardRun } from './run.ts';
 import { placeFigure } from './figures.ts';
 import type { BoardRecord } from './records.ts';
-import { BackIntent, type BoardApi, boardModule, LeaveIntent, OfferIntent, Signpost, StepInIntent, SwitchIntent } from './shared.ts';
+import { BackIntent, type BoardApi, boardModule, LeaveIntent, Noticeboard, OfferIntent, Signpost, StepInIntent, SwitchIntent, Welcome, WELCOMED } from './shared.ts';
 
 const WALKING: ReadonlySet<string> = new Set([StepIntent.name, MoveToIntent.name]);
 
@@ -43,6 +44,41 @@ export const board = defineServer(boardModule, (ctx): BoardApi => {
         instance.entities.set(post.figure, Signpost, { board: id, record });
       }
     },
+  });
+
+  // The noticeboard carries what every board is doing.
+  const noticeboards = ctx.placed('board_noticeboard').map(({ mapId, entity }) => ({ mapId, at: entity, figure: null as EntityId | null, told: '' }));
+  const notices = () =>
+    [...boards.values()].map((b) => ({
+      board: b.id,
+      now: b.phase === 'turn' || b.phase === 'playing' ? ('match' as const) : b.phase,
+      seated: { chalk: b.seatedOn('chalk').length, soot: b.seatedOn('soot').length },
+    }));
+  ctx.system({
+    id: 'board:noticeboards',
+    after: ['board:run'],
+    run(instance) {
+      for (const notice of noticeboards) {
+        if (ctx.world.instance(notice.mapId) !== instance) continue;
+        if (notice.figure === null || !instance.entities.exists(notice.figure)) {
+          notice.figure = placeFigure(instance, { at: notice.at, sprite: 'rank-and-file:furniture', animation: 'noticeboard', name: 'Noticeboard' });
+          notice.told = '';
+        }
+        const now = notices();
+        const text = JSON.stringify(now);
+        if (text === notice.told) continue;
+        notice.told = text;
+        instance.entities.set(notice.figure, Noticeboard, { boards: now });
+      }
+    },
+  });
+
+  // A character is shown the welcome panel once, on their first arrival.
+  const flags = ctx.use('flags');
+  ctx.onPlayerArrive((_instance, entity) => {
+    if (flags.is(entity, WELCOMED)) return;
+    flags.set(entity, WELCOMED);
+    ctx.notify(Welcome, {}, [entity]);
   });
 
   ctx.system({

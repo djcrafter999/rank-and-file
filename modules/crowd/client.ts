@@ -87,6 +87,12 @@ export const crowd = defineClient(crowdModule, (ctx) => {
     if (honoursWindow.isOpen) panel.show(honoursContent((honour) => flags.get(honourFlag(honour))));
   });
 
+  board.keys([
+    { key: 'Y', does: 'Talk to your own side' },
+    { key: 'P', does: 'Ask for more time, once a match' },
+    { key: 'F1 to F8', does: 'Heckle' },
+    { key: 'H', does: 'Your honours' },
+  ]);
   board.rules(rulesPage(ctx.config, heckles.map(([, h]) => h)));
   return {};
 });

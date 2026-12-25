@@ -56,6 +56,9 @@ export const BoardSignpostSchema = z.strictObject({
   board: z.string().min(1).describe('The board it is about.'),
 });
 
+/** The noticeboard at the crossroads. It opens the welcome panel. */
+export const BoardNoticeboardSchema = z.strictObject({});
+
 export const PHASES = ['gathering', 'countdown', 'turn', 'playing', 'finished'] as const;
 export type Phase = (typeof PHASES)[number];
 
@@ -199,6 +202,33 @@ export const Signpost = defineComponent({
   persist: false,
   sync: 'observers',
 });
+
+/** What a board is doing, as the noticeboard puts it. */
+const NOW = ['gathering', 'countdown', 'match', 'finished'] as const;
+
+/** The noticeboard: a plain figure that opens the welcome panel when clicked, and carries what every board is doing. */
+export const Noticeboard = defineComponent({
+  id: 'board:noticeboard',
+  schema: z.strictObject({
+    boards: z.array(
+      z.strictObject({
+        board: z.string(),
+        now: z.enum(NOW),
+        /** Seated players a side. */
+        seated: z.strictObject({ chalk: z.number().int(), soot: z.number().int() }),
+      }),
+    ),
+  }),
+  version: 1,
+  persist: false,
+  sync: 'observers',
+});
+
+/** The flag that says a character has been shown the welcome panel (docs/content.md, Honours). */
+export const WELCOMED = 'rank-and-file:welcomed';
+
+/** Sent to a character once, when they first come to the green: show the welcome panel. */
+export const Welcome = defineEvent({ name: 'board:welcome', schema: z.strictObject({}), broadcast: false });
 
 /** An Umpire says something. Sent to everyone in the board's enclosure, who also get it as a line of chat. */
 export const UmpireSays = defineEvent({
@@ -395,13 +425,13 @@ export const REFUSALS: Readonly<Record<string, string>> = {
 export const boardModule = defineModule({
   id: 'board',
   version: '0.1.0',
-  dependsOn: ['chess', 'chat'],
+  dependsOn: ['chess', 'chat', 'flags'],
   configSchema: BoardConfigSchema,
   contentTypes: { boards: BoardSchema, umpire_lines: UmpireLinesSchema },
-  entityTypes: { board_anchor: BoardAnchorSchema, board_signpost: BoardSignpostSchema },
-  components: { Seat, BoardState, BoardRoster, Ballot, Switches, Umpire, Signpost },
+  entityTypes: { board_anchor: BoardAnchorSchema, board_signpost: BoardSignpostSchema, board_noticeboard: BoardNoticeboardSchema },
+  components: { Seat, BoardState, BoardRoster, Ballot, Switches, Umpire, Signpost, Noticeboard },
   intents: { OfferIntent, BackIntent, StepInIntent, SwitchIntent, LeaveIntent },
-  events: { MatchStarted, OfferMade, BackMoved, MoveBacked, MovePlayed, Promotion, SteppedIn, Dither, MatchEnded, UmpireSays },
+  events: { MatchStarted, OfferMade, BackMoved, MoveBacked, MovePlayed, Promotion, SteppedIn, Dither, MatchEnded, UmpireSays, Welcome },
 });
 
 /** A player's place in a match, as other modules see it. */
