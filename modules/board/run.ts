@@ -39,7 +39,6 @@ import {
   Switches,
   Umpire,
   UmpireSays,
-  VARIANT_SIZE,
 } from './shared.ts';
 import { fillIn, type UmpireEvent, type UmpireLines } from './umpire.ts';
 
@@ -99,7 +98,7 @@ export class BoardRun {
   readonly mapId: MapId;
   readonly anchor: Point;
   phase: Phase = 'gathering';
-  position: chess.Position = chess.startPosition();
+  position: chess.Position;
   /** Who is seated, by entity, in the order they were seated. */
   readonly seats = new Map<EntityId, SeatedPlayer>();
   /** The entity on each square: a seated player or a statue. */
@@ -144,9 +143,10 @@ export class BoardRun {
     this.ctx = ctx;
     this.id = id;
     this.def = def;
+    this.position = chess.startPosition(def.variant);
     this.mapId = mapId;
     this.anchor = anchor;
-    this.layout = boardLayout(VARIANT_SIZE[def.variant]);
+    this.layout = boardLayout(chess.VARIANT_SIZE[def.variant]);
     this.says = [...ctx.content('umpire_lines').values()].find((set) => set.figure === def.umpire);
     if (this.says === undefined) ctx.log(`${id} names the umpire '${def.umpire}', who has no lines in content/umpire_lines.`);
   }
@@ -366,7 +366,7 @@ export class BoardRun {
   /** Ends any match with no result: everyone is free and the board is Gathering. */
   reset(): void {
     this.clearBoard();
-    this.position = chess.startPosition();
+    this.position = chess.startPosition(this.def.variant);
     this.phase = 'gathering';
     this.endsAt = null;
     this.offers = [];

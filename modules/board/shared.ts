@@ -1,7 +1,7 @@
 import { type EntityId, z } from '@flagstone-engine/schema';
 import { defineComponent, defineEvent, defineIntent, defineModule } from '@flagstone-engine/sim';
 import { UMPIRE_EVENTS, UmpireLinesSchema } from './umpire.ts';
-import { type Kind, KINDS, PROMOTIONS, type Side } from '../chess/rules.ts';
+import { type Kind, KINDS, PROMOTIONS, type Side, VARIANTS } from '../chess/rules.ts';
 
 /** Tile tags this module gives a meaning (`tags` in a tileset). */
 export const BOARD_TAGS = {
@@ -33,7 +33,7 @@ export type BoardConfig = z.output<typeof BoardConfigSchema>;
 /** `content/boards/<name>.json`: one board. Its place on the map is a `board_anchor`. */
 export const BoardSchema = z.strictObject({
   name: z.string().min(1).describe('Shown name.'),
-  variant: z.enum(['standard']).describe('The rules it plays by. Los Alamos comes with the small boards in M4.'),
+  variant: z.enum(VARIANTS).describe('The rules it plays by: chess, or Los Alamos chess on 6 by 6 squares (R36).'),
   clockMs: z.number().int().positive().describe('Length of a turn (R6).'),
   minimum: z.number().int().min(1).describe('Players a side needs on its squares before the countdown runs (R2).'),
   most: z.number().int().min(1).describe('Most players a side can seat.'),
@@ -41,9 +41,6 @@ export const BoardSchema = z.strictObject({
   umpire: z.string().min(1).describe('The figure beside the rope: the `figure` of a line set in `umpire_lines`.'),
 });
 export type BoardDef = z.output<typeof BoardSchema>;
-
-/** Squares a side, by variant. */
-export const VARIANT_SIZE: Readonly<Record<BoardDef['variant'], number>> = { standard: 8 };
 
 /** A board on a map. It stands at the enclosure's local (0,0), the rope's north-west corner. */
 export const BoardAnchorSchema = z.strictObject({
@@ -380,6 +377,7 @@ export const REFUSALS: Readonly<Record<string, string>> = {
   already_a_piece: 'You already have a piece.',
   not_on_bench: "Stand on a side's bench to join that side.",
   bench_first: "The players on that side's bench go first.",
+  no_such_promotion: 'There are no bishops on this board. A pawn becomes a queen, a rook or a knight.',
   castling_attacked: 'The king cannot castle out of, through or into check.',
 };
 
