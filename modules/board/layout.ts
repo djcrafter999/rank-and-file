@@ -1,5 +1,4 @@
-/** The two sides. Chalk moves first and starts on the two south ranks (R1). */
-export type Side = 'chalk' | 'soot';
+import type { Side } from '../chess/rules.ts';
 
 export interface Point {
   readonly x: number;

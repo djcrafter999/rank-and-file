@@ -33,6 +33,10 @@
     "#board": {
       "browser": "./modules/board/client.ts",
       "default": "./modules/board/server.ts"
+    },
+    "#chess": {
+      "browser": "./modules/chess/client.ts",
+      "default": "./modules/chess/server.ts"
     }
   }
 }
