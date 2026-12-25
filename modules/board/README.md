@@ -2,7 +2,7 @@
 
 The boards on the green and the matches played on them: phases, seating,
 the rope and gates, offers, backs, the clock and playing moves. The rules
-it enforces are R1 to R15, R17 to R22, R23 to R29 and R40 in `docs/design.md`.
+it enforces are R1 to R15, R17 to R22, R23 to R29, R36, R37 and R40 in `docs/design.md`.
 
 A taken player stays seated on their side's bench (R24): they walk freely,
 offer and back like anyone else, and count as a head for early play.
@@ -138,13 +138,22 @@ Players are given as entity IDs. All are broadcast except `board:moveBacked`.
   a bench, click a statue and press B to step in. Clicks off the squares
   still walk.
 
+## Records
+
+When a match ends the board adds the result to its record (R37): its totals
+and its last 10 results, each with the winner, how it ended, the moves played
+and the players a side had, leavers included. `records.ts` has the shape. It is
+in the module's store under `record:<board>`, which the engine writes at once,
+and is read at boot. `ctx.use('board').record(board)` gives it. `board:reset`
+adds nothing. A saved record that does not read is logged and replaced at the next result.
+
 ## Admin commands
 
 `<board>` is an ID or its name alone (`well_dispute`). All need the admin role.
 
 | Command | Does |
 |---------|------|
-| `board:state <board>` | Prints the phase, position, clock and seats |
+| `board:state <board>` | Prints the phase, position, clock, record and seats |
 | `board:set <board> <position>` | Sets the position the next match starts from, in chess notation (6 rows of 6 for a small board) |
 | `board:seat <board> <player> <square>` | Between matches, carries a player to the square, where a start seats them; in a match, puts them in a statue's place |
 | `board:seat <board> <player> off` | Unseats a player; a statue takes their square |
@@ -153,7 +162,7 @@ Players are given as entity IDs. All are broadcast except `board:moveBacked`.
 
 ## Files
 
-`layout.ts` is the shape of an enclosure, `umpire.ts` the Umpire's lines, `run.ts` one board and its match,
+`layout.ts` is the shape of an enclosure, `records.ts` what a board remembers, `umpire.ts` the Umpire's lines, `run.ts` one board and its match,
 `commands.ts` the commands. In the browser, `view.ts` reads the board's
 state, `overlay.ts` lists what to draw, `input.ts` turns clicks and keys into
 intents `hud.ts` is the turn panel and `roster.ts` the Players panel and
