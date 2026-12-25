@@ -1,7 +1,7 @@
 import type { EffectItem } from '@flagstone-engine/client';
 import * as chess from '../chess/rules.ts';
 import { squareToLocal } from './layout.ts';
-import type { BoardView } from './view.ts';
+import { type BoardView, isStatue } from './view.ts';
 
 /** Frames of `rank-and-file:markers`. */
 const MARK = { disc: 0, lastMove: 10, lit: 11, check: 14 } as const;
@@ -13,6 +13,13 @@ const MINE = 0xf2c14e;
 const OTHER = 0xffffff;
 /** Pips shown at most under an offer's number; the turn list has the exact count. */
 const MAX_PIPS = 8;
+
+/**
+ * How far above the middle of its square a player's badge floats, in tiles (half a tile over their head), and how far
+ * below it a statue has its own. Both are whole pixels of a 32 pixel tile, so the picture stays sharp.
+ */
+export const BADGE_UP = 26 / 32;
+export const STATUE_BADGE_DOWN = 6 / 32;
 
 export interface OverlayInput {
   readonly view: BoardView;
@@ -67,13 +74,14 @@ export function overlay({ view, badges, selected, lit, choices = [], mine }: Ove
   if (selected !== null) frame(selected, 0x3fa34d, 1, 0.09);
   for (const s of lit) out.push({ kind: 'sprite', sprite: MARKERS, frame: MARK.lit, ...middle(s) });
 
-  // While Gathering the badge fills its empty square; on a piece it sits at the shoulder, clear of the name above.
+  // While Gathering the badge fills its empty square. A player's floats over their head, with room for their name under it.
+  // A statue has no name and shows it on its robe, so that it covers nobody in the rank behind.
   for (const [s, piece] of position.squares.entries()) {
     if (piece === null) continue;
     const badge = badges[piece.kind] + (piece.side === 'chalk' ? 0 : 6);
     if (gathering) frame(s, SIDE_COLOR[piece.side], 0.9, 0.06);
-    const at = gathering ? middle(s) : { x: corner(s).x + 0.76, y: corner(s).y + 0.74 };
-    out.push({ kind: 'sprite', sprite: BADGES, frame: badge, ...at, ...(gathering ? {} : { scale: 0.75 }) });
+    const { x, y } = middle(s);
+    out.push({ kind: 'sprite', sprite: BADGES, frame: badge, x, y: gathering ? y : isStatue(view, s, piece.side) ? y + STATUE_BADGE_DOWN : y - BADGE_UP });
   }
 
   for (const offer of state.offers) {
@@ -97,7 +105,7 @@ export function overlay({ view, badges, selected, lit, choices = [], mine }: Ove
     const disc = { x: from.x + dx * length * 0.62 - dy * aside, y: from.y + dy * length * 0.62 + dx * aside };
     if (offer.promotion !== undefined) {
       const frame = badges[offer.promotion] + (position.toMove === 'chalk' ? 0 : 6);
-      out.push({ kind: 'sprite', sprite: BADGES, frame, x: disc.x, y: disc.y - 0.42, scale: 0.75 });
+      out.push({ kind: 'sprite', sprite: BADGES, frame, x: disc.x, y: disc.y - 0.6 });
     }
     out.push({ kind: 'sprite', sprite: MARKERS, frame: MARK.disc + offer.number, ...disc, scale: 0.8 });
     const pips = Math.min(offer.weight, MAX_PIPS);

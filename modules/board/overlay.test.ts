@@ -1,58 +1,17 @@
 import type { Bot } from '@flagstone-engine/bots';
-import { chatModule } from '@flagstone-engine/chat/shared';
-import { defineClient, type EffectItem, type HeadlessClient, headlessClient } from '@flagstone-engine/client';
-import { clientContent, openProject } from '@flagstone-engine/server';
+import type { HeadlessClient } from '@flagstone-engine/client';
 import { Position } from '@flagstone-engine/sim';
 import { scenario } from '@flagstone-engine/testkit';
-import { fileURLToPath } from 'node:url';
 import { expect } from 'vitest';
-import { chess } from '../chess/client.ts';
-import { chessModule } from '../chess/shared.ts';
 import { KINDS } from '../chess/rules.ts';
-import { board as boardClient } from './client.ts';
+import { clientOf, drawn } from './drawing.ts';
 import { hudContent } from './hud.ts';
 import { BoardInput } from './input.ts';
-import { BADGES, MARKERS } from './overlay.ts';
-import { Ballot, boardModule, BoardRoster, BoardState, Seat } from './shared.ts';
-import { at, back, boardGame, GREEN, offer, playMove, run, seated, tileOf, WELL } from './testing.ts';
+import { BADGE_UP, BADGES, MARKERS, STATUE_BADGE_DOWN } from './overlay.ts';
+import { Ballot, BoardRoster, BoardState, Seat } from './shared.ts';
+import { at, back, boardGame, offer, playMove, run, seated, tileOf, WELL } from './testing.ts';
 import { benchOf, boardView, inEnclosure } from './view.ts';
 
-type SpriteItem = Extract<EffectItem, { kind: 'sprite' }>;
-
-const { project } = await openProject(fileURLToPath(new URL('../..', import.meta.url)));
-if (project === null) throw new Error('The game does not load.');
-const content = clientContent(project, 0, { ...chessModule.contentTypes, ...boardModule.contentTypes });
-
-/** The board needs chat to be there, and draws nothing with it; its real browser part needs a page. */
-const chat = defineClient(chatModule, () => ({}) as never);
-
-/** The game's browser part without a page, fed what a bot was sent. */
-function clientOf(bot: Bot): HeadlessClient {
-  const client = headlessClient({ content, modules: [chat, chess, boardClient] });
-  for (const message of bot.received) client.receive(message);
-  return client;
-}
-
-/** The sprites the browser draws over the green, by sheet. */
-function drawn(client: HeadlessClient, sprite: string): SpriteItem[] {
-  const { world } = client.effects({
-    nowMs: 0,
-    tileSize: 32,
-    zoom: 1,
-    originX: 0,
-    originY: 0,
-    width: 1280,
-    height: 1280,
-    bounds: { x0: 0, y0: 0, x1: 40, y1: 40 },
-    mapId: GREEN,
-    floor: 0,
-    highestFloor: 0,
-    underRoof: false,
-  });
-  return world.filter((i): i is SpriteItem => i.kind === 'sprite' && i.sprite === sprite);
-}
-
-const tileUnder = ({ x, y }: { x: number; y: number }) => `${Math.floor(x)},${Math.floor(y)}`;
 /** The numbers on the arrows: frames 1 to 9 of the markers. */
 const numbers = (client: HeadlessClient) =>
   drawn(client, MARKERS)
@@ -86,9 +45,15 @@ scenario('the overlay has a badge on all 32 pieces and one numbered arrow per li
   const start = clientOf(ann);
   const badges = drawn(start, BADGES);
   expect(badges).toHaveLength(32);
-  const tiles = new Set(badges.map(tileUnder));
-  for (const rank of [1, 2, 7, 8])
-    for (const file of 'abcdefgh') expect(tiles).toContain(tileUnder(tileOf(`${file}${rank}`)));
+  // A player's floats over their head, and a statue's is on its robe.
+  const wanted = [1, 2, 7, 8].flatMap((rank) =>
+    [...'abcdefgh'].map((file) => {
+      const { x, y } = tileOf(`${file}${rank}`);
+      const player = ['e2', 'd2', 'e7'].includes(`${file}${rank}`);
+      return `${x + 0.5},${y + 0.5 + (player ? -BADGE_UP : STATUE_BADGE_DOWN)}`;
+    }),
+  );
+  expect(badges.map(({ x, y }) => `${x},${y}`).sort()).toEqual(wanted.sort());
   // Soot's badges are the second six of the sheet.
   expect(badges.filter((b) => b.frame >= KINDS.length)).toHaveLength(16);
   expect(numbers(start)).toEqual([]);
