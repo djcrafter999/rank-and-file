@@ -218,8 +218,10 @@ export const Noticeboard = defineComponent({
       z.strictObject({
         board: z.string(),
         now: z.enum(NOW),
-        /** Seated players a side. */
-        seated: z.strictObject({ chalk: z.number().int(), soot: z.number().int() }),
+        /** Seated players a side, or before a match those who stand on a starting square. */
+        players: z.strictObject({ chalk: z.number().int(), soot: z.number().int() }),
+        /** The gate on its south side, for the way there. */
+        gate: z.strictObject({ x: z.number().int(), y: z.number().int() }),
       }),
     ),
   }),

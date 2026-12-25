@@ -203,6 +203,11 @@ export class BoardRun {
     return square === null ? null : chess.squareAt(square.file - 1, square.rank - 1);
   }
 
+  /** The west one of the two gates on the south side. */
+  get southGate(): Point {
+    return this.toMap({ x: this.layout.size / 2, y: this.layout.size + 1 });
+  }
+
   private toMap(p: Point): Point {
     return { x: this.anchor.x + p.x, y: this.anchor.y + p.y };
   }
@@ -262,6 +267,11 @@ export class BoardRun {
   private enoughPlayers(): boolean {
     const { chalk, soot } = this.gathered();
     return chalk >= this.def.minimum && soot >= this.def.minimum;
+  }
+
+  /** Who stands on a starting square before a match, by side. */
+  waiting(): Readonly<Record<chess.Side, number>> {
+    return this.phase === 'finished' ? { chalk: 0, soot: 0 } : this.gathered();
   }
 
   private gathered(): Readonly<Record<chess.Side, number>> {

@@ -39,8 +39,10 @@ deadline.
   cooperate and argue. Nobody can hurt, block or remove anybody.
   Spectators stand in the stands and talk across the board.
 - **First 10 minutes:** a new player arrives at the crossroads, reads
-  the noticeboard (three sentences and a picture), and walks to the
-  nearest board showing "Gathering". Squares show which piece they hold.
+  the noticeboard (three sentences and pictures), and walks to the
+  first board on its list: the nearest one where somebody waits, or
+  else the nearest one showing "Gathering". The list gives the way in
+  steps and a button that walks there. Squares show which piece they hold.
   The player stands on one, the countdown runs, the rope closes, and
   within a minute they have backed their first move with one key press.
   By minute ten they have offered a move of their own and had it
