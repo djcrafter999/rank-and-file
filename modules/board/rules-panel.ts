@@ -122,11 +122,11 @@ export function rulesPages(def: Pick<BoardDef, 'clockMs' | 'duskMoves' | 'minimu
 }
 
 const STYLE = `
-.rf-rules { width: 400px; max-width: 80vw; font: 14px/1.5 system-ui, sans-serif; color: #f4ecd8; }
+.rf-rules { width: 400px; max-width: 80vw; font: 14px/1.5 system-ui, sans-serif; color: var(--rf-ink); }
 .rf-rules-title { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
 .rf-rules p { margin: 0 0 8px; }
 .rf-rules-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
-.rf-rules-foot span { flex: 1; text-align: center; color: #cbbf9f; }
+.rf-rules-foot span { flex: 1; text-align: center; color: var(--rf-soft); }
 .rf-rules .rf-button:disabled { opacity: 0.4; cursor: default; }
 `;
 

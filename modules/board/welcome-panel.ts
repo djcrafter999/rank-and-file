@@ -49,21 +49,21 @@ export function welcomeContent(notices: Notices, defs: ReadonlyMap<string, Board
 }
 
 const STYLE = `
-.rf-welcome { width: 560px; max-width: 85vw; max-height: 75vh; overflow-y: auto; font: 14px/1.5 system-ui, sans-serif; color: #f4ecd8; }
+.rf-welcome { width: 560px; max-width: 85vw; max-height: 75vh; overflow-y: auto; font: 14px/1.5 system-ui, sans-serif; color: var(--rf-ink); }
 .rf-welcome-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .rf-welcome-steps svg { display: block; width: 96px; height: 64px; margin: 0 auto 4px; }
 .rf-welcome-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
 .rf-welcome-heading { font-weight: 700; margin-bottom: 2px; }
-.rf-welcome-row { border-top: 1px solid rgba(255, 255, 255, 0.1); padding: 2px 0; }
-.rf-welcome-soft { color: #cbbf9f; }
-.rf-welcome-open { color: #9fd08a; }
+.rf-welcome-row { border-top: 1px solid var(--rf-line); padding: 2px 0; }
+.rf-welcome-soft { color: var(--rf-soft); }
+.rf-welcome-open { color: var(--rf-green); }
 .rf-welcome-key { display: grid; grid-template-columns: 62px 1fr; }
-.rf-welcome-key > :first-child { color: #f2c14e; font-weight: 700; }
+.rf-welcome-key > :first-child { color: var(--rf-gold); font-weight: 700; }
 `;
 
-const SQUARES = `<rect width="96" height="64" fill="#7f8c99"/><path d="M0 0h32v32H0zM64 0h32v32H64zM32 32h32v32H32z" fill="#e9dfbd"/>`;
+const SQUARES = `<rect width="96" height="64" fill="#66798b"/><path d="M0 0h32v32H0zM64 0h32v32H64zM32 32h32v32H32z" fill="#eee2c4"/>`;
 const VILLAGER = (x: number, y: number): string =>
-  `<rect x="${x - 6}" y="${y - 12}" width="12" height="9" fill="#f0c89e"/><rect x="${x - 7}" y="${y - 3}" width="14" height="13" fill="#2f6fc0"/>`;
+  `<rect x="${x - 6}" y="${y - 12}" width="12" height="9" fill="#f0c89e"/><rect x="${x - 7}" y="${y - 3}" width="14" height="13" fill="#7b5a8a"/>`;
 const ARROW = `<path d="M48 48V14m-7 8 7-9 7 9" fill="none" stroke="#f2c14e" stroke-width="5"/>`;
 /** One picture for each sentence: a marked square, an offer with its number, and the piece on its new square. */
 const PICTURES = [

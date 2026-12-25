@@ -1,5 +1,6 @@
 import type { ComponentValue } from '@flagstone-engine/sim';
 import * as chess from '../chess/rules.ts';
+import { showClock } from './sandglass.ts';
 import { type Ballot, type BoardDef, resultWords } from './shared.ts';
 import { type BoardView, isRunning } from './view.ts';
 
@@ -11,6 +12,8 @@ export interface HudContent {
   readonly side: chess.Side | null;
   /** Whole seconds left, or null when nothing runs. */
   readonly seconds: number | null;
+  /** What part of the clock's time that is, from 1 to 0: the sand still to run. */
+  readonly sand: number | null;
   readonly offers: readonly {
     readonly number: number;
     readonly text: string;
@@ -49,11 +52,13 @@ export function hudContent(input: {
   readonly choosing?: boolean;
   /** Dither marks that lose the match (R12). */
   readonly forfeitAt: number;
+  /** How long the countdown and the wait after a match are. */
+  readonly waits?: { readonly countdownMs: number; readonly resetMs: number };
   readonly notes?: readonly string[];
   /** Server time in ms. */
   readonly now: number;
 }): HudContent {
-  const { view, def, names, side, bench = null, ballot, choosing = false, forfeitAt, notes = [], now } = input;
+  const { view, def, names, side, bench = null, ballot, choosing = false, forfeitAt, waits, notes = [], now } = input;
   const { state, position } = view;
   const toMove = position.toMove;
   const yours = side === toMove;
@@ -104,13 +109,17 @@ export function hudContent(input: {
   // Moves each still has to make, this one included.
   const left = def === undefined ? Number.POSITIVE_INFINITY : def.duskMoves - position.moveNumber + 1;
   const near = state.phase === 'turn' && left <= DUSK_NEAR;
+  // "playing" is over too soon to count down.
+  const runs = state.endsAt !== null && state.phase !== 'playing';
+  const msLeft = Math.max(0, (state.endsAt ?? now) - now);
+  const seconds = runs ? Math.ceil(msLeft / 1000) : null;
+  const whole = state.phase === 'countdown' ? waits?.countdownMs : state.phase === 'finished' ? waits?.resetMs : def?.clockMs;
   return {
     title: def?.name ?? state.board,
     status,
     side: state.phase === 'turn' ? toMove : null,
-    // "playing" is over too soon to count down.
-    seconds:
-      state.endsAt === null || state.phase === 'playing' ? null : Math.max(0, Math.ceil((state.endsAt - now) / 1000)),
+    seconds,
+    sand: sandLeft(seconds, whole),
     offers: state.offers.map((o) => {
       const piece = position.squares[chess.parseSquare(o.from) ?? 0];
       return {
@@ -139,44 +148,37 @@ export function hudContent(input: {
   };
 }
 
+/** The sand still to run, from whole seconds, so that it falls as the number does. More time than the clock's own, after a point of order, is a full glass. */
+export const sandLeft = (seconds: number | null, wholeMs: number | undefined): number | null =>
+  seconds === null || wholeMs === undefined ? null : Math.min(1, (seconds * 1000) / wholeMs);
+
+/** Whether a turn is in its last ten seconds. */
+export const isLow = ({ side, seconds }: Pick<HudContent, 'side' | 'seconds'>): boolean => side !== null && seconds !== null && seconds <= 10;
+
 export const HUD_STYLE = `
-.rf-hud { width: 270px; padding: 10px 12px; background: rgba(28, 26, 22, 0.86); color: #f4ecd8; border-radius: 6px;
+.rf-hud { width: 270px; padding: 4px 8px 6px;
   font: 13px/1.35 system-ui, sans-serif; }
 .rf-hud[hidden] { display: none; }
-.rf-hud-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.rf-hud-title { color: #cbbf9f; }
-.rf-hud-clock { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.rf-hud-clock.low { color: #ff8f7d; }
+.rf-hud-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 30px; }
+.rf-hud-title { color: var(--rf-soft); }
 .rf-hud-status { font-size: 16px; font-weight: 700; }
-.rf-hud-status.chalk { color: #b9dcf7; }
-.rf-hud-status.soot { color: #f0a07d; }
+.rf-hud-status.chalk { color: var(--rf-chalk); }
+.rf-hud-status.soot { color: var(--rf-soot); }
 .rf-hud-offers { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 3px; }
 .rf-hud-offers li { display: grid; grid-template-columns: 20px 1fr auto; gap: 6px; padding: 4px 6px; border-radius: 4px;
-  background: rgba(255, 255, 255, 0.07); }
-.rf-hud-offers li.mine { background: rgba(242, 193, 78, 0.28); }
+  background: var(--rf-tint); }
+.rf-hud-offers li.mine { background: var(--rf-mine); }
 .rf-hud-number, .rf-hud-weight { font-weight: 700; }
-.rf-hud-by { grid-column: 2 / 4; color: #cbbf9f; font-size: 12px; }
-.rf-hud-dithers { margin-top: 2px; color: #ff8f7d; }
-.rf-hud-dusk { margin-top: 2px; color: #f2c14e; }
+.rf-hud-by { grid-column: 2 / 4; color: var(--rf-soft); font-size: 12px; }
+.rf-hud-dithers { margin-top: 2px; color: var(--rf-red); }
+.rf-hud-dusk { margin-top: 2px; color: var(--rf-gold); }
 .rf-hud-switches { margin-top: 2px; white-space: pre-line; }
 .rf-hud-note { margin-top: 2px; }
-.rf-hud-hint { margin-top: 8px; color: #cbbf9f; }
-.rf-hud-refused { margin-top: 6px; color: #ff8f7d; }
-.rf-hud-good { margin-top: 6px; color: #f2c14e; }
+.rf-hud-hint { margin-top: 8px; color: var(--rf-soft); }
+.rf-hud-refused { margin-top: 6px; color: var(--rf-red); }
+.rf-hud-good { margin-top: 6px; color: var(--rf-gold); }
 .rf-hud-buttons { display: flex; gap: 6px; margin-top: 8px; }
-.rf-button { padding: 4px 10px; border: 1px solid #7a705a; border-radius: 4px; background: #3a352b; color: #f4ecd8;
-  font: inherit; cursor: pointer; }
-.rf-button:hover { background: #4a4437; }
-.rf-button.on { background: #f2c14e; border-color: #f2c14e; color: #1c1a16; }
 `;
-
-/** Seconds as the clock shows them: from 100 on as minutes, or as `1:02:03`. */
-export function clockText(seconds: number): string {
-  if (seconds < 100) return String(seconds);
-  const two = (n: number): string => String(n).padStart(2, '0');
-  const [h, m, s] = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
-  return h > 0 ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
-}
 
 /** Puts the content into the HUD's element. Text only: names come from players. */
 export function renderHud(root: HTMLElement, content: HudContent, told: string, good: boolean): void {
@@ -187,8 +189,8 @@ export function renderHud(root: HTMLElement, content: HudContent, told: string, 
     e.append(...children);
     return e;
   };
-  const clock = el('span', 'rf-hud-clock', content.seconds === null ? '' : clockText(content.seconds));
-  clock.classList.toggle('low', content.side !== null && content.seconds !== null && content.seconds <= 10);
+  const clock = el('span', 'rf-hud-clock');
+  showClock(clock, { seconds: content.seconds, sand: content.sand, low: isLow(content) });
   root.replaceChildren(
     el('div', 'rf-hud-top', '', el('span', 'rf-hud-title', content.title), clock),
     el('div', `rf-hud-status ${content.side ?? ''}`, content.status),

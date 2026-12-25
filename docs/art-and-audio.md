@@ -49,7 +49,7 @@ earlier.
 | `rank-and-file:umpire` | sprite | 5 frames (Hob, Ottoline, Pip, Marrow, Wenna) | Umpire figures | M6 | M6 |
 | `rank-and-file:furniture` | sprite | 4 frames: signpost, noticeboard, lectern, Tally Stone | Placed figures | M6 | M6 |
 | `rank-and-file:markers` | sprite | 32 frames: arrow head pointing east, discs 1-9, last-move corners, lit dot, call mark, ribbon, check ring, white flag, handshake, then the arrow head's 15 other ways, clockwise | Overlay and HUD | M6 | M6 |
-| Parchment theme | UI theme | colours and one border image | All panels | M6 | M6 |
+| Parchment theme | UI theme | colours, one border image and the sandglass, drawn in `modules/board/theme.ts` and `sandglass.ts` | All panels, the chat and the HUD | M6 | M6 |
 
 ## Lighting, particles and weather
 

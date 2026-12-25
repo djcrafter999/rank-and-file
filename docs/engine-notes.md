@@ -217,6 +217,24 @@ engine-bug-report skill, never as an issue or comment on its repository.
 - **Engine's answer:** missing on v1.3.0. The report is written but had not
   reached flagstone-engine on 2026-12-25. The engine's open issue 37, a way to choose the open tab, is related.
 
+### Windows can't be themed
+
+- **Needed for:** the parchment look (art-and-audio.md, UI feel), M6.
+- **What works:** only the login page and its kin have theme variables
+  (`--tw-ui-*`). The game's own panels style what is inside them.
+- **Stand-in in the game:** `modules/board/theme.ts` styles the engine's
+  windows, their title bars, the chat and the status line by their class
+  names. Issue #138 here tracks removing it.
+- **Could not be themed:**
+  - The colour of a line of chat. The engine sets it on each line and
+    chose it for a dark background, so the lines stay on a dark slate in
+    a wooden frame.
+  - The login and character pages. They show before any code of the game
+    runs, so they keep the engine's look.
+  - Name tags and the words that float over a head. The renderer draws them.
+- **Engine's answer:** still missing on v1.3.0; the engine's open issue 16.
+- **Message draft:** none; the issue covers it.
+
 ### No per-entity tint and no second line on a name tag
 
 - **Needed for:** telling Chalk from Soot and showing the piece and

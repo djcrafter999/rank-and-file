@@ -1,5 +1,6 @@
-import { clockText, type HudContent } from '../board/hud.ts';
+import type { HudContent } from '../board/hud.ts';
 import { button } from '../board/roster.ts';
+import { type ClockContent, showClock } from '../board/sandglass.ts';
 import type { BoardView } from '../board/view.ts';
 import * as chess from '../chess/rules.ts';
 import { type LongGameDef, type Village, VILLAGE_IDS, VILLAGES } from './shared.ts';
@@ -52,27 +53,26 @@ export function longGameContent(input: {
 }
 
 const STYLE = `
-.rf-long { width: 300px; max-width: 80vw; max-height: 80vh; overflow-y: auto; font: 14px/1.45 system-ui, sans-serif; color: #f4ecd8; }
+.rf-long { width: 300px; max-width: 80vw; max-height: 80vh; overflow-y: auto; font: 14px/1.45 system-ui, sans-serif; color: var(--rf-ink); }
 .rf-long-history { font-style: italic; }
 .rf-long-question { margin-top: 8px; }
 .rf-long-answers { display: flex; gap: 8px; margin-top: 8px; }
 .rf-long-answers .rf-button { flex: 1; padding: 8px 10px; font-weight: 700; }
-.rf-long-soft { color: #cbbf9f; }
+.rf-long-soft { color: var(--rf-soft); }
 .rf-long-you { margin-top: 6px; }
-.rf-long-top { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; }
+.rf-long-top { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
 .rf-long-status { font-size: 16px; font-weight: 700; }
-.rf-long-clock { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.rf-long-board { display: grid; grid-template-columns: repeat(8, 24px); width: 192px; margin: 6px auto; border: 1px solid #7a705a; }
+.rf-long-board { display: grid; grid-template-columns: repeat(8, 24px); width: 192px; margin: 6px auto; border: 1px solid var(--rf-soft); }
 .rf-long-square { width: 24px; height: 24px; font: 19px/24px 'DejaVu Sans', 'Segoe UI Symbol', 'Apple Symbols', sans-serif; text-align: center; background: #a9a99f; color: #17140f; }
 .rf-long-square.dark { background: #6e7577; }
 .rf-long-square.last { box-shadow: inset 0 0 0 2px #f2c14e; }
 .rf-long-square.chalk { color: #fff; text-shadow: 0 0 2px #17140f, 0 0 2px #17140f; }
 .rf-long-offer { display: grid; grid-template-columns: 18px 1fr auto auto; gap: 8px; align-items: center; margin-top: 3px; padding: 3px 6px;
-  border-radius: 4px; background: rgba(255, 255, 255, 0.07); }
-.rf-long-offer.mine { background: rgba(242, 193, 78, 0.28); }
+  border-radius: 4px; background: var(--rf-tint); }
+.rf-long-offer.mine { background: var(--rf-mine); }
 .rf-long-offer .rf-button { padding: 2px 8px; }
 .rf-long-count { font-weight: 700; }
-.rf-long-told { margin-top: 6px; color: #ff8f7d; }
+.rf-long-told { margin-top: 6px; color: var(--rf-red); }
 `;
 
 /** Filled chess figures, by letter. The selector after each asks for text, not an emoji. */
@@ -104,15 +104,14 @@ export class LongGamePanel {
   }
 
   /** Shows the content. The clock changes on its own, so that no button is replaced under a click. */
-  show(content: LongGameContent, seconds: number | null, told: string): void {
+  show(content: LongGameContent, clock: ClockContent, told: string): void {
     const next = JSON.stringify([content, told]);
     if (this.root === undefined) return;
     if (next !== this.shown) {
       this.shown = next;
       this.render(this.root, content, told);
     }
-    const time = seconds === null ? '' : clockText(seconds);
-    if (this.clock !== undefined && this.clock.textContent !== time) this.clock.textContent = time;
+    if (this.clock !== undefined) showClock(this.clock, clock);
   }
 
   private render(root: HTMLElement, content: LongGameContent, told: string): void {
