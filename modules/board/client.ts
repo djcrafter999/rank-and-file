@@ -5,7 +5,7 @@ import { HUD_STYLE, hudContent, renderHud } from './hud.ts';
 import { BoardInput, type Place } from './input.ts';
 import { overlay } from './overlay.ts';
 import { button, rosterContent, RosterPanel } from './roster.ts';
-import { RulesPanel, rulesPages } from './rules-panel.ts';
+import { type RulesPage, RulesPanel, rulesPages } from './rules-panel.ts';
 import {
   BackIntent,
   Ballot,
@@ -28,6 +28,8 @@ export interface BoardClientApi {
   seat(): Place | null;
   /** Makes an element of the turn panel, above its buttons. It stays while the words above it change. */
   hud(make: () => HTMLElement): void;
+  /** Adds a page to the end of the rules panel. */
+  rules(page: RulesPage): void;
   /** Shows a line in the turn panel for a few seconds, as a refusal is shown. */
   tell(text: string): void;
 }
@@ -139,6 +141,7 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
   });
 
   const rules = new RulesPanel();
+  const morePages: RulesPage[] = [];
   const rulesWindow = ctx.panel({
     id: 'rules',
     title: "The Umpire's rules",
@@ -152,7 +155,7 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
   let nearBoard = '';
   const openRules = (): void => {
     const def = defs.get(nearBoard);
-    if (def !== undefined) rules.show(rulesPages(def, ctx.config));
+    if (def !== undefined) rules.show([...rulesPages(def, ctx.config), ...morePages]);
     rulesWindow.toggle();
   };
 
@@ -232,6 +235,7 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
       made.push(make);
       extras?.append(make());
     },
+    rules: (page) => morePages.push(page),
     tell,
   };
 });

@@ -516,15 +516,17 @@ export class BoardRun {
 
   /** Says a system line to everyone in the enclosure. The Umpires take this over in M3. */
   private announce(text: string): void {
-    const { entities } = this.instance;
-    const { from, to } = this.layout.enclosure;
-    const near = entities.with(PlayerControlled, Position).filter((id) => {
-      const at = entities.get(id, Position);
-      if (at === undefined) return false;
-      const { x, y } = this.toLocal(at);
-      return x >= from.x && x <= to.x && y >= from.y && y <= to.y;
-    });
+    const near = this.instance.entities.with(PlayerControlled, Position).filter((id) => this.inEnclosure(id));
     this.ctx.use('chat').system(text, near);
+  }
+
+  /** Whether an entity stands in the enclosure: the board, its benches, its stands and the grass between. */
+  inEnclosure(entity: EntityId): boolean {
+    const at = this.instance.entities.get(entity, Position);
+    if (at === undefined || at.floor !== 0) return false;
+    const { from, to } = this.layout.enclosure;
+    const { x, y } = this.toLocal(at);
+    return x >= from.x && x <= to.x && y >= from.y && y <= to.y;
   }
 
   /** Takes a piece off the board: a statue is gone, and a player goes to their side's bench, still seated (R24). */
