@@ -401,6 +401,8 @@ export interface BoardApi {
   seatedAt(entity: number): string | undefined;
   /** An entity's place in the match they are seated at. */
   seat(entity: number): SeatInfo | undefined;
+  /** The board whose enclosure an entity stands in, and its squares a side. */
+  enclosure(entity: number): { readonly board: string; readonly size: number } | undefined;
   /** Everyone seated at a board, on the board and on the benches, in the order they were seated. */
   seated(board: string): readonly SeatInfo[];
 }
