@@ -34,7 +34,7 @@ export class WheelKeys {
 }
 
 const STYLE = `
-.rf-wheel { margin-top: 8px; font: 12px/1.2 system-ui, sans-serif; outline: none; }
+.rf-wheel { margin-top: 8px; font: 13px/1.2 system-ui, sans-serif; outline: none; }
 .rf-wheel-ring { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .rf-wheel-ring[hidden] { display: none; }
 .rf-wheel-ring .rf-button { padding: 4px 2px; min-height: 44px; white-space: pre-line; }
@@ -98,7 +98,12 @@ export class HeckleWheel {
   private show(): void {
     this.ring.hidden = !this.keys.open;
     this.opener.hidden = this.keys.open;
-    if (this.keys.open) this.element.focus();
-    else if (this.element.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+    if (this.keys.open) {
+      this.element.focus({ preventScroll: true });
+      // In a small window the panel may be scrolled to somewhere else.
+      this.element.scrollIntoView({ block: 'end' });
+    } else if (this.element.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+    // Back to the clock.
+    if (!this.keys.open) this.element.closest('.rf-hud')?.scrollTo(0, 0);
   }
 }

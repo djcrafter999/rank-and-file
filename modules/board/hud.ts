@@ -117,7 +117,7 @@ export function hudContent(input: {
         if (bench !== null && bench.statue !== null) {
           const statue = position.squares[bench.statue];
           const stepIn = `press B to step in as the ${statue ? names[statue.kind].toLowerCase() : 'piece'} on ${chess.squareName(bench.statue)}.`;
-          return yours && !bench.late ? `Click a green square to offer that move, or ${stepIn}` : `P${stepIn.slice(1)}`;
+          return yours && !bench.late ? `Click a dotted square to offer that move, or ${stepIn}` : `P${stepIn.slice(1)}`;
         }
         if (bench?.late) {
           const waiting = view.players.some((p) => p.side === bench.side && p.square === null);
@@ -133,7 +133,7 @@ export function hudContent(input: {
         if (bench !== null && ballot?.offersLeft !== 0)
           return 'You still have a say: offer any move, or back one. Or click a statue and press B to step in.';
         if (ballot?.offersLeft === 0) return 'Your offers are spent. Keys 1 to 9 move your back.';
-        return isCrowded(state.offers) ? 'Keys 1 to 9 back an offer.' : 'Click a piece, then a green square, to offer. Keys 1 to 9 back an offer.';
+        return isCrowded(state.offers) ? 'Keys 1 to 9 back an offer.' : 'Click a piece, then a dotted square, to offer. Keys 1 to 9 back an offer.';
       case 'playing':
         return '';
       case 'finished':
@@ -193,7 +193,7 @@ export const sandLeft = (seconds: number | null, wholeMs: number | undefined): n
 export const isLow = ({ side, seconds }: Pick<HudContent, 'side' | 'seconds'>): boolean => side !== null && seconds !== null && seconds <= 10;
 
 export const HUD_STYLE = `
-.rf-hud { width: var(--rf-hud-width, 270px); max-height: calc(100vh - 60px); overflow-y: auto; padding: 4px 8px 6px;
+.rf-hud { width: var(--rf-hud-width, 270px); max-height: calc(100vh - 60px); overflow-y: auto; scroll-padding-bottom: 44px; padding: 4px 8px 6px;
   font: 13px/1.35 system-ui, sans-serif; }
 .rf-hud[hidden] { display: none; }
 .rf-hud-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 30px; }
@@ -212,7 +212,7 @@ export const HUD_STYLE = `
 .rf-hud-offers li.leads { outline: 2px solid var(--rf-ink); }
 .rf-hud-offers li.mine { background: var(--rf-mine); }
 .rf-hud-number, .rf-hud-weight { font-weight: 700; }
-.rf-hud-by { grid-column: 2 / 4; color: var(--rf-soft); font-size: 12px; }
+.rf-hud-by { grid-column: 2 / 4; color: var(--rf-soft); }
 .crowded > .rf-hud-offers { gap: 2px; }
 .crowded > .rf-hud-offers li { row-gap: 0; padding: 2px 6px; line-height: 1.25; }
 .crowded .rf-hud-by { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -225,7 +225,8 @@ export const HUD_STYLE = `
 .rf-hud-hint { margin-top: 8px; color: var(--rf-soft); }
 .rf-hud-refused { margin-top: 6px; color: var(--rf-red); }
 .rf-hud-good { margin-top: 6px; color: var(--rf-gold); }
-.rf-hud-buttons { display: flex; gap: 6px; margin-top: 8px; }
+/* When the panel is too long for the window it scrolls, and its buttons stay in sight. */
+.rf-hud-buttons { position: sticky; bottom: -6px; display: flex; gap: 6px; padding: 8px 0 6px; margin-bottom: -6px; background: var(--rf-paper); }
 `;
 
 /** Puts the content into the HUD's element. Text only: names come from players. */

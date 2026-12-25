@@ -52,6 +52,9 @@ export function longGameContent(input: {
   };
 }
 
+/** The small board's squares and figures: every figure is at least 3 to 1 on either square (`tests/theme.test.ts`). */
+export const STONES = { light: '#8f9089', dark: '#6e7577', chalk: '#ffffff', soot: '#17140f' } as const;
+
 const STYLE = `
 .rf-long { width: 300px; max-width: 80vw; max-height: 80vh; overflow-y: auto; font: 14px/1.45 system-ui, sans-serif; color: var(--rf-ink); }
 .rf-long-history { font-style: italic; }
@@ -63,12 +66,13 @@ const STYLE = `
 .rf-long-top { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
 .rf-long-status { font-size: 16px; font-weight: 700; }
 .rf-long-board { display: grid; grid-template-columns: repeat(8, 24px); width: 192px; margin: 6px auto; border: 1px solid var(--rf-soft); }
-.rf-long-square { width: 24px; height: 24px; font: 19px/24px 'DejaVu Sans', 'Segoe UI Symbol', 'Apple Symbols', sans-serif; text-align: center; background: #a9a99f; color: #17140f; }
-.rf-long-square.dark { background: #6e7577; }
-.rf-long-square.last { box-shadow: inset 0 0 0 2px #f2c14e; }
-.rf-long-square.chalk { color: #fff; text-shadow: 0 0 2px #17140f, 0 0 2px #17140f; }
+.rf-long-square { width: 24px; height: 24px; font: 19px/24px 'DejaVu Sans', 'Segoe UI Symbol', 'Apple Symbols', sans-serif; text-align: center; background: ${STONES.light}; color: ${STONES.soot}; }
+.rf-long-square.dark { background: ${STONES.dark}; }
+.rf-long-square.last { box-shadow: inset 0 0 0 2px #f2c14e, inset 0 0 0 3px ${STONES.soot}; }
+.rf-long-square.chalk { color: ${STONES.chalk}; text-shadow: 0 0 2px #17140f, 0 0 2px #17140f; }
 .rf-long-offer { display: grid; grid-template-columns: 18px 1fr auto auto; gap: 8px; align-items: center; margin-top: 3px; padding: 3px 6px;
   border-radius: 4px; background: var(--rf-tint); }
+.rf-long-offer.leads { outline: 2px solid var(--rf-ink); outline-offset: -2px; }
 .rf-long-offer.mine { background: var(--rf-mine); }
 .rf-long-offer .rf-button { padding: 2px 8px; }
 .rf-long-count { font-weight: 700; }
@@ -134,11 +138,11 @@ export class LongGamePanel {
     );
     const offers = content.offers.map((o) =>
       el(
-        `rf-long-offer ${o.mine ? 'mine' : ''}`,
+        `rf-long-offer ${o.mine ? 'mine' : ''} ${o.place}`,
         '',
         el('rf-long-count', String(o.number)),
-        el('', o.text, el('rf-long-soft', `offered by ${o.by}`)),
-        el('rf-long-count', `${o.weight} ${o.weight === 1 ? 'back' : 'backs'}`),
+        el('', o.text, el('rf-long-soft', `${o.mine ? 'your back; ' : ''}offered by ${o.by}`)),
+        el('rf-long-count', `${o.place === '' ? '' : `${o.place}, `}${o.weight} ${o.weight === 1 ? 'back' : 'backs'}`),
         ...(content.mayBack && !o.mine ? [button('Back it', () => this.actions.back(o.number))] : []),
       ),
     );

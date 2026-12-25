@@ -439,7 +439,7 @@ export const REFUSALS: Readonly<Record<string, string>> = {
   not_your_piece: 'That is not one of your pieces.',
   cannot_go_there: 'That piece cannot go there.',
   no_moves: 'That piece has no legal move this turn. Try another.',
-  pick_first: "Click one of your side's pieces first, then a green square.",
+  pick_first: "Click one of your side's pieces first, then a dotted square.",
   pieces_do_not_walk: "Pieces don't walk. Yours is carried when its move is played.",
   blocked: 'Something is in the way.',
   king_in_check: 'That leaves your king in check.',

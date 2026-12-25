@@ -33,7 +33,7 @@ export function longHud({ title, view, clockMs, names, village, ballot, choosing
     if (choosing) return 'Click the piece the pawn becomes: a queen on the last rank, or one behind it.';
     return ballot?.offersLeft === 0
       ? 'Your offers are spent. Keys 1 to 9 move your back.'
-      : 'Click a piece, then a green square, to offer. Keys 1 to 9 back an offer. Your back stays when you leave.';
+      : 'Click a piece, then a dotted square, to offer. Keys 1 to 9 back an offer. Your back stays when you leave.';
   };
   const seconds = state.endsAt === null ? null : Math.max(0, Math.ceil((state.endsAt - now) / 1000));
   return {

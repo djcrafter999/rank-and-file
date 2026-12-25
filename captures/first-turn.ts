@@ -36,7 +36,7 @@ export const firstTurn = capture(async (c) => {
   c.record();
   await c.wait(1500);
 
-  // Pick the pawn, then a green square: an offer.
+  // Pick the pawn, then a dotted square: an offer.
   await c.player.click(...tileOf('e2'));
   await c.wait(900);
   await c.shot('picked', { clip: 'page' });

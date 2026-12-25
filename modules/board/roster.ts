@@ -63,7 +63,7 @@ export function button(text: string, press: () => void): HTMLButtonElement {
 }
 
 const STYLE = `
-.rf-roster { display: flex; flex-direction: column; width: 390px; max-height: 60vh; font: 13px/1.4 system-ui, sans-serif; color: var(--rf-ink); }
+.rf-roster { display: flex; flex-direction: column; width: 390px; max-width: calc(100vw - 48px); max-height: 60vh; font: 13px/1.4 system-ui, sans-serif; color: var(--rf-ink); }
 /* In a small window the lists scroll and the buttons stay in sight. */
 .rf-roster-sides { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 12px; min-height: 0; overflow-y: auto; }
 .rf-roster-heading { font-weight: 700; }
@@ -72,7 +72,7 @@ const STYLE = `
 .rf-roster-player { display: flex; justify-content: space-between; gap: 8px; }
 .rf-roster-name { overflow-wrap: anywhere; }
 .rf-roster-player > .rf-roster-soft { white-space: nowrap; }
-.rf-roster-tag { color: var(--rf-gold); font-size: 12px; }
+.rf-roster-tag { color: var(--rf-gold); }
 .rf-roster-soft { color: var(--rf-soft); }
 .rf-roster-mine { flex: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rf-line); }
 .rf-roster-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }

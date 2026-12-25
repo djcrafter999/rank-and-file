@@ -69,7 +69,11 @@ const THEME = `
 .tw-panels .tw-window-title button { color: var(--rf-soft); }
 .tw-panels .tw-window-title button:hover { color: var(--rf-red); }
 
-.tw-panels .tw-chat { gap: 0; }
+/* A window in the corner may be as wide as the page and lies over the turn panel and the chat, so that nothing of it is cut off in a small window. */
+.tw-panels .tw-dock-top-left { max-width: calc(100vw - 16px); z-index: 1; }
+.tw-panels .tw-dock-center { z-index: 2; }
+
+.tw-panels .tw-chat { gap: 0; max-width: calc(100vw - 16px); font-size: 13px; }
 .tw-panels .tw-chat-tabs { padding-left: 6px; }
 .tw-panels .tw-chat-tabs button { background: var(--rf-line); color: var(--rf-ink); border: 2px solid #7a4a2a; border-bottom: 0; border-radius: 4px 4px 0 0; }
 .tw-panels .tw-chat-tabs button.active { background: var(--rf-paper); color: var(--rf-ink); font-weight: 700; }
@@ -89,6 +93,8 @@ const THEME = `
   font: inherit; cursor: pointer; box-shadow: inset 0 -2px 0 var(--rf-line); }
 .rf-button:hover { background: var(--rf-mine); }
 .rf-button.on { background: #f2c14e; border-color: #7a4e00; font-weight: 700; box-shadow: none; }
+
+.rf-button.on::before { content: '\\2713  '; }
 
 .rf-clock { display: flex; align-items: center; gap: 6px; font: 700 22px/1 ${SERIF}; font-variant-numeric: tabular-nums; }
 .rf-clock svg { display: block; width: 22px; height: 30px; }

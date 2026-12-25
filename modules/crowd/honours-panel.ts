@@ -26,7 +26,7 @@ export function tagsOf({ titles, ribbons }: ComponentValue<typeof Standing>, nam
 }
 
 const STYLE = `
-.rf-honours { width: 300px; font: 14px/1.5 system-ui, sans-serif; color: var(--rf-ink); }
+.rf-honours { width: 300px; max-height: calc(100vh - 80px); overflow-y: auto; font: 14px/1.5 system-ui, sans-serif; color: var(--rf-ink); }
 .rf-honours-title { font-size: 17px; font-weight: 700; color: var(--rf-gold); }
 .rf-honours-next { color: var(--rf-soft); margin-bottom: 8px; }
 .rf-honours-row { display: flex; justify-content: space-between; border-top: 1px solid var(--rf-line); padding: 2px 0; }

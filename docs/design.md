@@ -402,7 +402,10 @@ board. The turn HUD narrows to stay beside a big board: in a window of 960 by
 With more than four offers the panel gives each less room, so that nine of them
 and the buttons fit: names are cut short, and in a window under 640 pixels high
 only the leading offer and the player's own say who offered them.
-The roster's lists scroll in a small window; its buttons stay in sight.
+The roster's lists scroll in a small window; its buttons stay in sight, and so do
+the turn panel's.
+Every window fits the page down to 360 pixels wide, and a window that is opened
+lies over the turn panel and the chat. Words on the page are 13 pixels or more.
 Before a match the panel names the piece the player stands on, how many each
 side needs and how many it has; during it, which piece they are. A click that offers nothing,
 or a piece that tries to walk, gets a line that says why.
@@ -414,7 +417,9 @@ outline and a Soot badge a dark piece with a light one; the HUD has a C in
 a light round or an S in a dark square for the side to move and for the
 player's own. The offer in front says "leads" beside its weight and has a
 broader arrow and a ring round its number; offers with the same weight say
-"level". The offer a player backs says "your back". Every key above is on
+"level". The offer a player backs says "your back", also on the
+Long Game's panel. A square the picked piece can reach has a dot, and a switch
+that is on has a tick. Every key above is on
 the welcome panel's list.
 
 The default UI lacks nothing this game must have; the engine's bag,

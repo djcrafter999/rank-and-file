@@ -313,6 +313,26 @@ engine-bug-report skill, never as an issue or comment on its repository.
 - **Engine's answer:** the same on its `main` on 2026-12-25. The request is
   in that issue.
 
+### Name tags and floating words have one small size
+
+- **Needed for:** reading the Umpire's words, heckles and names (R31).
+- **What happens:** the renderer draws name tags in 10 pixel type and
+  floating words in 11, at every zoom. Words on the page are 13 or more.
+- **Stand-in in the game:** none. The Umpire's words are also in the chat,
+  and the Players panel lists every name. Issue #169 here tracks it.
+- **Engine's answer:** the same on 1.4.0 (read on 2026-12-25, not run). The
+  request is in that issue.
+
+### The page has no width for phones
+
+- **Needed for:** reading the game on a phone or tablet.
+- **What happens:** the client's page has no viewport meta tag, so a phone
+  lays it out 980 pixels wide and shrinks it: 13 pixel words come out at 5.
+- **Stand-in in the game:** none. The panels fit a page 360 pixels wide.
+  Issue #168 here tracks it.
+- **Engine's answer:** the same on 1.4.0 (read on 2026-12-25, not run). The
+  report is in that issue.
+
 ### No spectator camera
 
 - **Needed for:** watching a match (pillar 4).
@@ -352,3 +372,11 @@ stand-ins for missing features are under "Engine gaps".
   update", has the operator tell players to reload the page.
 - **Remove it when** pages come back by themselves after a planned stop.
   Issue #164 here has the report.
+
+### Enter doesn't press a focused button
+
+- **Problem:** with a panel's button focused, Enter opens the chat instead of
+  pressing the button, because a game's key bindings run first. Space works.
+  Seen on 1.3.0 on 2026-12-25; the code read the same on 1.4.0.
+- **Stand-in:** none, since a workaround would hide it.
+- **Remove it when** Enter presses the button. Issue #167 here has the report.

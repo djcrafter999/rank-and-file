@@ -291,7 +291,7 @@ scenario('during a match the panel says which piece you are', async (t) => {
   expect(panel(parseSquare('e1')).youAre).toBe("You are Chalk's king");
   expect(panel(null, { side: 'chalk', late: false, statue: null }).youAre).toBe('You are Chalk, on the bench');
   // A statue picked from the bench can be moved or stepped in for.
-  expect(panel(null, { side: 'chalk', late: false, statue: parseSquare('g1') }).hint).toBe('Click a green square to offer that move, or press B to step in as the knight on g1.');
+  expect(panel(null, { side: 'chalk', late: false, statue: parseSquare('g1') }).hint).toBe('Click a dotted square to offer that move, or press B to step in as the knight on g1.');
 });
 
 scenario('with many offers the panel gives each less room, and its hint gets shorter', async (t) => {
@@ -304,7 +304,7 @@ scenario('with many offers the panel gives each less room, and its hint gets sho
     const ballot = { mine: null, offersLeft, backs: [] } as unknown as Parameters<typeof hudContent>[0]['ballot'];
     return hudContent({ view: { ...view, state: { ...view.state, offers } }, def: undefined, names: NAMES, side: 'chalk', ballot, forfeitAt: 3, now: 0 }).hint;
   };
-  expect(hint(4)).toBe('Click a piece, then a green square, to offer. Keys 1 to 9 back an offer.');
+  expect(hint(4)).toBe('Click a piece, then a dotted square, to offer. Keys 1 to 9 back an offer.');
   expect(hint(5)).toBe('Keys 1 to 9 back an offer.');
   expect(hint(5, 0)).toMatch(/^Your offers are spent/);
   expect([isCrowded([1, 2, 3, 4]), isCrowded([1, 2, 3, 4, 5])]).toEqual([false, true]);
