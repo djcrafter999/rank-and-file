@@ -34,17 +34,19 @@ dithers. Story Act 1, first half.
 
 **Done when.**
 
-- [ ] `npx flagstone validate` and `npx flagstone test` pass with no
+- [x] `npx flagstone validate` and `npx flagstone test` pass with no
   starter content left.
-- [ ] A scenario test plays a scripted 2-a-side match from Gathering to
+- [x] A scenario test plays a scripted 2-a-side match from Gathering to
   checkmate (the four-move mate) using only offer and back intents,
-  and checks every piece's tile after every move.
-- [ ] Scenario tests named for R1 to R11, R13 to R16, R20, R29 and R40
+  and checks every piece's tile after every move. It is
+  `tests/first-match.test.ts`.
+- [x] Scenario tests named for R1 to R11, R13 to R16, R20, R29 and R40
   pass.
-- [ ] A map render of the Well Dispute enclosure matches the layout
+- [x] A map render of the Well Dispute enclosure matches the layout
   table in design.md (Maps).
-- [ ] A `flagstone capture` GIF shows one full turn: an offer, two
-  backs, the clock, the move.
+- [x] A `flagstone capture` GIF shows one full turn: an offer, two
+  backs, the clock, the move. The script is `captures/first-turn.ts`,
+  and the report is `docs/reports/m1/index.html`.
 
 **Playtest.** Two browser tabs, one a side, with minimum a side set to
 1 for the session. Offer and back from both, let a clock run out with

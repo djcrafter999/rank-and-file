@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rank &amp; File: First move</title>
+<style>
+:root { --ink: #2a2620; --soft: #6a6152; --paper: #f7f1e1; --card: #fffaf0; --line: #dccfb0; --chalk: #5b8fbb; --soot: #b5532d; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 Georgia, 'Times New Roman', serif; }
+main { max-width: 1000px; margin: 0 auto; padding: 56px 20px 80px; }
+h1 { font-size: 44px; line-height: 1.1; margin: 0 0 12px; }
+h2 { font-size: 27px; margin: 60px 0 8px; }
+p { max-width: 680px; margin: 8px 0; }
+.lead { font-size: 20px; }
+.soft { color: var(--soft); }
+.rope { height: 8px; margin: 28px 0; background: repeating-linear-gradient(90deg, #c8372d 0 14px, #fff 14px 28px); border-radius: 4px; }
+figure { margin: 20px 0 0; }
+img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 6px; image-rendering: pixelated; }
+figcaption { color: var(--soft); font-size: 15px; margin-top: 6px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 20px; }
+table { border-collapse: collapse; width: 100%; margin-top: 14px; background: var(--card); }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border: 1px solid var(--line); }
+th { font-size: 15px; }
+li { margin: 5px 0; max-width: 680px; }
+a { color: #2f6690; }
+</style>
+</head>
+<body>
+<main>
+<h1>First move</h1>
+<p class="lead">Four players can now walk onto the Well Dispute, stand on squares to become the pieces, and play a whole chess match to checkmate by offering and backing moves.</p>
+<p class="soft">Milestone 1 of 7, 25 December 2026, on Flagstone 1.3.0. The art is placeholder; the drawn art comes in milestone 6.</p>
+<div class="rope"></div>
+
+<h2>One full turn</h2>
+<p>Ann picks the pawn they are standing as and offers e4. Bea offers a knight move. Ann switches their back and returns, Cat and Eli back e4, and Ann is carried to the square. It was played in the real browser with a mouse and keys.</p>
+<figure><img src="first-turn.gif" alt="A turn: two offers with numbered arrows, backs changing the counts, and the pawn moving to e4"><figcaption>Chalk's first turn, from picking a piece to Soot's clock starting</figcaption></figure>
+
+<h2>Checkmate</h2>
+<p>Ann is Chalk's queen and takes Tom on f7. Tom is carried to the stands, the match ends, the gates open and the board gets ready for the next match.</p>
+<figure><img src="checkmate.gif" alt="The queen takes on f7 and the panel says Checkmate: Chalk wins"><figcaption>The last move of the four-move mate</figcaption></figure>
+
+<h2>What was built</h2>
+<div class="two">
+<figure><img src="gathering.png" alt="Players on marked squares while the countdown runs"><figcaption><b>Gathering.</b> Standing on a marked square makes you that piece. Two a side starts a 20 second countdown.</figcaption></figure>
+<figure><img src="picked.png" alt="A picked pawn with its two possible squares lit"><figcaption><b>Statues and the rope.</b> Empty squares become statues that the side moves by vote, and the gates close.</figcaption></figure>
+<figure><img src="offers.png" alt="Two offers with numbered arrows and the turn panel"><figcaption><b>Offers and backs.</b> Arrows show each offer. The panel shows the clock, the weights and who on your side backs what.</figcaption></figure>
+<figure><img src="played.png" alt="The pawn on e4 with the last move marked"><figcaption><b>The move.</b> The chosen piece is carried to its square and the last move stays marked.</figcaption></figure>
+<figure><img src="queen-moves.png" alt="All squares the queen can reach"><figcaption><b>Legal moves only.</b> A picked piece lights only the squares it may go to.</figcaption></figure>
+<figure><img src="checkmate.png" alt="The board after checkmate, with the gates open"><figcaption><b>Match end.</b> The board clears, and everyone is free to walk.</figcaption></figure>
+</div>
+<figure><img src="overlay-render.png" alt="The Well Dispute with a letter badge on all 32 starting squares"><figcaption>The Well Dispute from above: squares, rope, gates, benches and stands, with a letter on all 32 starting squares</figcaption></figure>
+
+<h2>Test results</h2>
+<p>All 68 tests pass, with no content errors.</p>
+<table>
+<tr><th>Area</th><th>What the tests show</th></tr>
+<tr><td>The whole match</td><td>Four players walk on from the crossroads and play the four-move mate using only offers and backs. All 64 squares are checked after every move.</td></tr>
+<tr><td>Chess rules</td><td>20, 400 and 8,902 positions after one, two and three moves, the known totals.</td></tr>
+<tr><td>Match rules</td><td>A test is named for each of the 18 rules in this milestone: R1 to R11, R13 to R16, R20, R29 and R40.</td></tr>
+<tr><td>The browser part</td><td>32 badges at the start, one numbered arrow per offer, two clicks to offer and a key to back.</td></tr>
+<tr><td>The engine</td><td>Four checks that carrying pieces, the rope, statues and holding players still work on 1.3.0. No workaround was needed.</td></tr>
+</table>
+
+<h2>Not there yet</h2>
+<ul>
+<li>Castling, en passant, promotion and draws other than stalemate come in milestone 2.</li>
+<li>A taken player goes to the stands and stops voting. The bench comes in milestone 2.</li>
+<li>If nobody offers a move, a random legal one is played. Milestone 2 replaces this with the Umpire's rules.</li>
+<li>In a small window the chat covers a corner of the board. It is in the backlog.</li>
+<li>No people have played it yet, only scripted players. Playing it in two browser tabs is the next useful check.</li>
+</ul>
+
+<h2>What is next</h2>
+<p>Milestone 2, "The whole rulebook": castling, en passant, promotion, draws, the bench, stepping in for a statue, leaving and coming back, and the rules panel. It starts with castling, issue 16.</p>
+<div class="rope"></div>
+</main>
+</body>
+</html>
