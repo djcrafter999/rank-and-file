@@ -34,7 +34,7 @@ see design.md, Maps, for the local layout):
 | `rank-and-file:villager` | sprite | The player character, four facings, walk frames | M1, M6 |
 | `rank-and-file:umpire` | sprite | 5 frames, one per Umpire and the Tallykeeper | M3, M6 |
 | `rank-and-file:furniture` | sprite | signpost, noticeboard, lectern, Tally Stone | M4, M6 |
-| `rank-and-file:markers` | sprite | offer arrow head, number discs 1-9, last-move corner, lit-square dot, call mark, caller's ribbon, check ring, white flag, handshake | M1, M6 |
+| `rank-and-file:markers` | sprite | offer arrow head (16 ways), number discs 1-9, last-move corners, lit-square dot, call mark, caller's ribbon, check ring, white flag, handshake | M1, M6 |
 
 ## NPCs and monsters
 

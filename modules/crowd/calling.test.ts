@@ -2,6 +2,7 @@ import type { Bot } from '@flagstone-engine/bots';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import { BoardInput } from '../board/input.ts';
+import { STATUE_BADGE_DOWN } from '../board/overlay.ts';
 import { BoardRoster, BoardState, Seat } from '../board/shared.ts';
 import { boardGame, offer, playMove, seated, tileOf, WELL } from '../board/testing.ts';
 import { boardView } from '../board/view.ts';
@@ -97,5 +98,6 @@ scenario('R33: a click on their piece on their turn calls it, and the mark is on
   expect(calls).toEqual(['g1']);
   await world.advance({ ticks: 2 });
   const { x, y } = tileOf('g1');
-  expect(callMark(sid.self().get(Mine), placeOf(sid))).toMatchObject([{ frame: 12, x: x + 0.24, y: y + 0.24 }]);
+  // Beside the badge on the statue's robe.
+  expect(callMark(sid.self().get(Mine), placeOf(sid))).toMatchObject([{ frame: 12, x: x + 0.97, y: y + 0.5 + STATUE_BADGE_DOWN }]);
 });
