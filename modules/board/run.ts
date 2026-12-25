@@ -29,6 +29,7 @@ import {
   type Result,
   resultWords,
   Seat,
+  Switches,
   VARIANT_SIZE,
 } from './shared.ts';
 
@@ -41,6 +42,9 @@ export interface SeatedPlayer {
   readonly side: chess.Side;
   /** The square of the piece they are, or null once they are on the bench (R24). */
   square: chess.SquareIndex | null;
+  /** Their two switches: the white flag, and an offer to shake hands (R23). */
+  flag: boolean;
+  shake: boolean;
 }
 
 /** A move offered this turn. */
@@ -443,6 +447,36 @@ export class BoardRun {
     return { winner: lead === 0 ? null : lead > 0 ? 'chalk' : 'soot', how: 'dusk' };
   }
 
+  // White flag and shaking hands (R23)
+
+  /** Sets one of a player's switches. Returns the reason if it is refused. */
+  flip(entity: EntityId, which: 'flag' | 'shake', on: boolean): string | null {
+    const seat = this.seats.get(entity);
+    if (seat === undefined) return 'not_seated';
+    if (!this.running) return 'no_match';
+    seat[which] = on;
+    this.recount();
+    return null;
+  }
+
+  private switched(side: chess.Side, which: 'flag' | 'shake'): number {
+    return this.seatedOn(side).filter((s) => s[which]).length;
+  }
+
+  /** Ends the match if more than half of a side flies the white flag, or more than half of each offers to shake hands. */
+  private recount(): void {
+    // A move that has just ended the game counts first.
+    if (!this.running || (this.phase === 'playing' && this.outcome() !== null)) return;
+    const most = (side: chess.Side, which: 'flag' | 'shake'): boolean =>
+      this.switched(side, which) * 2 > this.seatedOn(side).length;
+    for (const side of ['chalk', 'soot'] as const)
+      if (most(side, 'flag')) {
+        this.finish({ winner: chess.otherSide(side), how: 'resignation' });
+        return;
+      }
+    if (most('chalk', 'shake') && most('soot', 'shake')) this.finish({ winner: null, how: 'handshake' });
+  }
+
   /** Ends the match (R29): everyone is free at once, and the board is Gathering again 15 seconds later. */
   private finish(result: Result): void {
     const { world, config } = this.ctx;
@@ -572,6 +606,8 @@ export class BoardRun {
       endsAt: this.endsAt === null ? null : (this.endsAt * 1000) / this.ctx.world.tickRate,
       seated: { chalk: this.seatedOn('chalk').length, soot: this.seatedOn('soot').length },
       dithers: { ...this.dithers },
+      flags: { chalk: this.switched('chalk', 'flag'), soot: this.switched('soot', 'flag') },
+      shakes: { chalk: this.switched('chalk', 'shake'), soot: this.switched('soot', 'shake') },
       offers: this.offerViews(),
       lastMove: this.lastMove && {
         from: chess.squareName(this.lastMove.from),
@@ -592,17 +628,19 @@ export class BoardRun {
         const offer = this.backs.get(s.entity);
         return offer === undefined ? [] : [{ name: s.name, offer }];
       });
-      for (const { entity } of players)
+      for (const { entity, flag, shake } of players) {
         this.send(entity, Ballot, {
           mine: this.backs.get(entity) ?? null,
           offersLeft: this.offersLeft(entity),
           backs,
         });
+        this.send(entity, Switches, { flag, shake });
+      }
     }
   }
 
   /** Sets a component if its value changed since this board last set it. */
-  private send<C extends typeof BoardState | typeof BoardRoster | typeof Ballot>(
+  private send<C extends typeof BoardState | typeof BoardRoster | typeof Ballot | typeof Switches>(
     entity: EntityId,
     def: C,
     value: ComponentValue<C>,
@@ -645,7 +683,7 @@ export class BoardRun {
   /** Makes a player the piece on a square, or seats them on the bench. They must stand there, or be on their way by transfer. */
   private seat(entity: EntityId, square: chess.SquareIndex | null, side: chess.Side): void {
     const { entities } = this.instance;
-    const seat: SeatedPlayer = { entity, name: entities.get(entity, Name)?.name ?? '?', side, square };
+    const seat: SeatedPlayer = { entity, name: entities.get(entity, Name)?.name ?? '?', side, square, flag: false, shake: false };
     this.seats.set(entity, seat);
     this.peopled.add(side);
     if (square !== null) this.pieces.set(square, entity);
@@ -664,11 +702,12 @@ export class BoardRun {
   private unseat(entity: EntityId): void {
     this.seats.delete(entity);
     this.backs.delete(entity);
-    this.sent.delete(`${entity} ${Ballot.id}`);
+    for (const def of [Ballot, Switches]) this.sent.delete(`${entity} ${def.id}`);
     const { entities } = this.instance;
     if (!entities.exists(entity)) return;
     entities.set(entity, Seat, { board: null, side: null, square: null });
     entities.set(entity, Ballot, { mine: null, offersLeft: 0, backs: [] });
+    entities.set(entity, Switches, { flag: false, shake: false });
   }
 
   /** Puts a player in a statue's place during a match (`board:seat`). A string says why not. */
@@ -725,15 +764,18 @@ export class BoardRun {
     const seat = this.seats.get(entity);
     if (seat === undefined) return;
     this.unseat(entity);
-    if (seat.square === null) return;
-    const piece = this.position.squares[seat.square];
-    if (piece) this.spawnStatue(seat.square, piece);
+    const piece = seat.square === null ? null : this.position.squares[seat.square];
+    if (seat.square !== null && piece) this.spawnStatue(seat.square, piece);
+    // One head fewer may make a majority of the rest (R23).
+    this.recount();
   }
 
   /** The player chose Leave match (R27): their piece is a statue, and they stand free outside the rope. */
   leaveMatch(entity: EntityId): string | null {
     if (!this.running) return 'no_match';
     this.wentAway(entity);
+    // Leaving may have ended the match, and then everyone is free where they stand.
+    if (!this.running) return null;
     this.clearStrays();
     // On their way to a square already, they are sent on from there.
     if (this.beingCarried(entity)) this.carryToFree(entity, this.layout.stands);

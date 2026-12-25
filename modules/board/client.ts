@@ -4,7 +4,21 @@ import type {} from '../chess/client.ts';
 import { HUD_STYLE, hudContent, renderHud } from './hud.ts';
 import { BoardInput, type Place } from './input.ts';
 import { overlay } from './overlay.ts';
-import { BackIntent, Ballot, BoardRoster, BoardState, boardModule, OfferIntent, REFUSALS, Seat, StepInIntent } from './shared.ts';
+import { button, rosterContent, RosterPanel } from './roster.ts';
+import {
+  BackIntent,
+  Ballot,
+  BoardRoster,
+  BoardState,
+  boardModule,
+  LeaveIntent,
+  OfferIntent,
+  REFUSALS,
+  Seat,
+  StepInIntent,
+  SwitchIntent,
+  Switches,
+} from './shared.ts';
 import { benchOf, type BoardView, boardView, inEnclosure, isRunning } from './view.ts';
 
 /** How long a refusal stays in the HUD. */
@@ -91,7 +105,24 @@ export const board = defineClient(boardModule, (ctx) => {
     },
   });
 
+  const roster = new RosterPanel({
+    flip: (which, on) => answer(ctx.send(SwitchIntent, { which, on })),
+    leave: () => answer(ctx.send(LeaveIntent, {})),
+  });
+  const rosterWindow = ctx.panel({
+    id: 'roster',
+    title: 'Who is playing',
+    key: 'KeyR',
+    position: 'top-left',
+    mount: (el) => {
+      roster.mount(el);
+      return undefined;
+    },
+  });
+
   let hud: HTMLElement | undefined;
+  /** The words of the panel, apart from its buttons, which must not be replaced under a click. */
+  let words: HTMLElement | undefined;
   let shown = '';
   ctx.panel({
     id: 'turn',
@@ -104,16 +135,32 @@ export const board = defineClient(boardModule, (ctx) => {
       hud = document.createElement('div');
       hud.className = 'rf-hud';
       hud.hidden = true;
+      words = document.createElement('div');
+      const buttons = document.createElement('div');
+      buttons.className = 'rf-hud-buttons';
+      buttons.append(button('Players (R)', () => rosterWindow.toggle()));
+      hud.append(words, buttons);
       el.append(style, hud);
       return undefined;
     },
   });
   ctx.onFrame(() => {
-    if (hud === undefined) return;
+    if (hud === undefined || words === undefined) return;
     const at = me()?.position;
     const seat = mySeat();
     const view = seat?.view ?? (at === undefined ? undefined : views().find((v) => inEnclosure(v, at)));
     hud.hidden = view === undefined;
+    if (rosterWindow.isOpen)
+      roster.show(
+        view === undefined
+          ? null
+          : rosterContent({
+              view,
+              names,
+              forfeitAt: ctx.config.dithersToForfeit,
+              switches: seat === null || seat.as === 'late' ? undefined : me()?.get(Switches),
+            }),
+      );
     if (view === undefined) return;
     const now = ctx.clock();
     const content = hudContent({
@@ -132,7 +179,7 @@ export const board = defineClient(boardModule, (ctx) => {
     const next = JSON.stringify([content, text]);
     if (next === shown) return;
     shown = next;
-    renderHud(hud, content, text);
+    renderHud(words, content, text);
   });
   return {};
 });
