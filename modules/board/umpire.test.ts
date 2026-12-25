@@ -3,7 +3,26 @@ import { Name, Position, Sprite } from '@flagstone-engine/sim';
 import { scenario, type TestWorld } from '@flagstone-engine/testkit';
 import { expect, test } from 'vitest';
 import { Umpire, UmpireSays } from './shared.ts';
-import { back, boardGame, greenOf, hob, offer, place, playMove, run, said, seated, WELL } from './testing.ts';
+import {
+  back,
+  boardGame,
+  BRIDGE,
+  GOOSE,
+  greenOf,
+  HEDGE,
+  hob,
+  lineOf,
+  linesOf,
+  offer,
+  place,
+  playMove,
+  run,
+  said,
+  seated,
+  type UmpireName,
+  UMPIRES,
+  WELL,
+} from './testing.ts';
 import { rows, Speeches, UMPIRE_EVENTS, type UmpireEvent, UmpireLinesSchema } from './umpire.ts';
 
 const phase = (world: TestWorld) => world.server.modules.use('board').phase(WELL);
@@ -163,7 +182,7 @@ scenario('Hob stands at (30,20), cannot be walked through, and is there once aft
   const world = await boardGame(t);
   const hobs = () => {
     const { entities } = greenOf(world);
-    return entities.with(Umpire, Position).map((id) => {
+    return entities.with(Umpire, Position).filter((id) => entities.get(id, Umpire)?.board === WELL).map((id) => {
       const { x, y } = entities.get(id, Position) ?? {};
       return { x, y, name: entities.get(id, Name)?.name, looks: entities.get(id, Sprite)?.animation, board: entities.get(id, Umpire)?.board };
     });
@@ -182,6 +201,56 @@ scenario('Hob stands at (30,20), cannot be walked through, and is there once aft
   world.restart();
   await world.advance({ ticks: 20 });
   expect(hobs()).toEqual(standing);
+});
+
+/** Each Umpire's board, where they stand, and a match of a check, an answer and the mate. */
+const BIG = { position: '8/k7/6R1/8/8/8/8/K6Q w', chalk: 'h1', soot: 'a7', moves: ['h1h7', 'a7a8', 'g6g8'] } as const;
+const SMALL = { position: '6/k5/4R1/6/6/K4Q w', chalk: 'f1', soot: 'a5', moves: ['f1f5', 'a5a6', 'e4e6'] } as const;
+const POSTS = {
+  hob: { board: WELL, x: 30, y: 20, match: BIG },
+  ottoline: { board: HEDGE, x: 88, y: 20, match: BIG },
+  pip: { board: GOOSE, x: 30, y: 55, match: SMALL },
+  marrow: { board: BRIDGE, x: 90, y: 55, match: SMALL },
+} as const satisfies Record<UmpireName, unknown>;
+
+scenario('each board has its own Umpire, who calls its start, its check and its mate in their own words', async (t) => {
+  const world = await boardGame(t);
+  await world.advance({ ticks: 1 });
+  const { entities } = greenOf(world);
+  for (const name of Object.keys(POSTS) as UmpireName[]) {
+    const { board, x, y, match } = POSTS[name];
+    const { speaker } = linesOf(name);
+    const figure = entities.with(Umpire).find((id) => entities.get(id, Umpire)?.board === board);
+    if (figure === undefined) throw new Error(`${board} has no Umpire`);
+    expect(entities.get(figure, Position)).toMatchObject({ x, y });
+    expect(entities.get(figure, Name)?.name).toBe(speaker);
+    expect(entities.get(figure, Sprite)?.animation).toBe(name);
+
+    const bots = await seated(world, { [`${name}_c`]: match.chalk, [`${name}_s`]: match.soot }, match.position, board);
+    const [chalk, soot] = Object.values(bots) as [Bot, Bot];
+    await world.advance({ seconds: 3 });
+    for (const [i, move] of match.moves.entries()) await playMove(world, i === 1 ? soot : chalk, move, board);
+    await world.advance({ ticks: 1 });
+    expect(said(soot, 'match_start', 'check', 'checkmate')).toEqual([
+      lineOf(name, 'match_start', { side: 'Chalk' }),
+      lineOf(name, 'check', { side: 'Soot' }),
+      lineOf(name, 'checkmate', { winner: 'Chalk', loser: 'Soot' }),
+    ]);
+    const lines = soot.heard().map((l) => l.text);
+    expect(lines.length, name).toBeGreaterThan(2);
+    expect(lines.every((l) => l.startsWith(`${speaker}: `)), name).toBe(true);
+  }
+});
+
+test('every Umpire has two lines for all 21 events, and no line is shared word for word', () => {
+  const all = (Object.keys(UMPIRES) as UmpireName[]).flatMap((name) => {
+    const { lines, draws, dusk } = linesOf(name);
+    expect(Object.keys(lines).sort(), name).toEqual([...UMPIRE_EVENTS].sort());
+    for (const event of UMPIRE_EVENTS) expect(lines[event], `${name} ${event}`).toHaveLength(2);
+    return [...Object.values(lines).flat(), ...Object.values(draws), ...Object.values(dusk)];
+  });
+  expect(all).toHaveLength(4 * (42 + 3 + 2));
+  expect(new Set(all.map((line) => line.toLowerCase())).size).toBe(all.length);
 });
 
 test('a line set may not leave a blank that the board does not fill', () => {

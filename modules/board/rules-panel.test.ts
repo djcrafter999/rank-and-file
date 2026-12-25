@@ -37,4 +37,18 @@ describe('the rules panel', () => {
       .filter((l) => l.rules.includes('R6'));
     expect(text?.text).toContain('60 seconds');
   });
+
+  test('a small board starts with a page on its own chess, and says nothing of bishops elsewhere', () => {
+    const goose = BoardSchema.parse(JSON.parse(read('content/boards/goose_dispute.json')));
+    const small = rulesPages(goose, BoardConfigSchema.parse({}));
+    expect(small).toHaveLength(pages.length + 1);
+    const [first, ...rest] = small;
+    const text = first?.lines.map((l) => l.text).join(' ') ?? '';
+    expect(first?.lines.every((l) => l.rules.includes('R36'))).toBe(true);
+    for (const words of ['6 by 6', 'no bishops', 'one square and never two', 'en passant', 'nobody castles', 'a queen, a rook or a knight'])
+      expect(text).toContain(words);
+    expect(JSON.stringify(rest)).not.toContain('bishop');
+    expect(JSON.stringify(rest)).toContain('40 moves each');
+    expect(JSON.stringify(pages)).not.toContain('R36');
+  });
 });

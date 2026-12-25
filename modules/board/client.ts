@@ -11,6 +11,7 @@ import { rows, Speeches } from './umpire.ts';
 import {
   BackIntent,
   Ballot,
+  type BoardDef,
   BoardRoster,
   BoardState,
   boardModule,
@@ -44,8 +45,8 @@ export interface BoardClientApi {
   onCall(listener: (square: string) => void): void;
   /** Adds a line to the turn panel. It is asked for every frame; an empty one is left out. */
   note(line: () => string): void;
-  /** Adds a page to the end of the rules panel. */
-  rules(page: RulesPage): void;
+  /** Adds a page to the end of the rules panel, made for the board it is opened at. */
+  rules(page: (def: BoardDef) => RulesPage): void;
   /** Adds keys to the list in the welcome panel. */
   keys(keys: readonly KeyHelp[]): void;
   /** Shows a line in the turn panel for a few seconds: a refusal, or good news. */
@@ -166,7 +167,7 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
   });
 
   const rules = new RulesPanel();
-  const morePages: RulesPage[] = [];
+  const morePages: ((def: BoardDef) => RulesPage)[] = [];
   const rulesWindow = ctx.panel({
     id: 'rules',
     title: "The Umpire's rules",
@@ -180,7 +181,7 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
   let nearBoard = '';
   const openRules = (): void => {
     const def = defs.get(nearBoard);
-    if (def !== undefined) rules.show([...rulesPages(def, ctx.config), ...morePages]);
+    if (def !== undefined) rules.show([...rulesPages(def, ctx.config), ...morePages.map((page) => page(def))]);
     rulesWindow.toggle();
   };
 

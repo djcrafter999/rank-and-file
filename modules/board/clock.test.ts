@@ -154,7 +154,7 @@ scenario('R12, R13: a forced move is no dither', async (t) => {
 });
 
 scenario('R6: the Hedge Dispute has its own minute, and is called at 50 seconds, while the Well Dispute keeps its 30', async (t) => {
-  const world = await boardGame(t, { boards: { [HEDGE]: { umpire: 'rank-and-file:umpire_hob' } } });
+  const world = await boardGame(t);
   const board = world.server.modules.use('board');
   const [ann, bea, dot, eve] = await world.bots('ann', 'bea', 'dot', 'eve');
   if (!ann || !bea || !dot || !eve) throw new Error('no bots');
