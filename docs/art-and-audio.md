@@ -58,11 +58,14 @@ Chalk and `<name>_soot` for Soot:
 
 | Effect | Notes |
 |--------|-------|
-| `rank-and-file:offer_glow` | Steady, 6 particles a second, soft, in the side's trim colour; on an unseen marker entity from the offer until the turn ends |
+| `rank-and-file:offer_glow` | 6 particles a second, soft, in the side's trim colour, from the offer until the turn ends |
 | `rank-and-file:capture_puff` | Burst of 14, pale for a Chalk piece taken and dark for a Soot piece, half a second |
 | `rank-and-file:check_ring` | One soft red ring, 0.6 s |
 | `rank-and-file:promotion_sparks` | Burst of 20 gold sparks rising for 1 s |
 | `rank-and-file:mate_confetti` | 3 s of falling scraps over the board's squares, both colours |
+
+A player whose system asks for reduced motion sees neither the glow nor the
+confetti. The arrows and the result say the same.
 
 ## Audio
 

@@ -1,9 +1,11 @@
 import { defineClient, type EffectFrame } from '@flagstone-engine/client';
 import { type IntentResult, MoveToIntent, Name } from '@flagstone-engine/sim';
 import type {} from '@flagstone-engine/audio/client';
+import type {} from '@flagstone-engine/particles/client';
 import type {} from '../chess/client.ts';
 import { HUD_STYLE, hudContent, renderHud } from './hud.ts';
 import { BoardInput, type Place } from './input.ts';
+import { CONFETTI, glows, wantsLessMotion } from './motion.ts';
 import { overlay } from './overlay.ts';
 import { button, rosterContent, RosterPanel } from './roster.ts';
 import { recordContent, RecordPanel } from './record-panel.ts';
@@ -19,6 +21,7 @@ import {
   BoardState,
   boardModule,
   LeaveIntent,
+  MatchEnded,
   Noticeboard,
   OfferIntent,
   REFUSALS,
@@ -164,6 +167,18 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
   // In a small window the chat lies over a corner of the board.
   ctx.bind('KeyC', 'Fold the chat away', foldChat);
   ctx.bind('KeyB', 'Step in for the picked statue', () => input.stepIn());
+
+  // The two effects that go on moving are left out for a player whose system asks for less motion.
+  const { burst } = ctx.use('particles');
+  let before = ctx.clock();
+  ctx.onFrame(() => {
+    const now = ctx.clock();
+    if (!wantsLessMotion()) for (const { id, at } of views().flatMap((view) => glows(view, before, now))) burst(id, at);
+    before = now;
+  });
+  ctx.on(MatchEnded, ({ how, at }) => {
+    if (how === 'checkmate' && !wantsLessMotion()) for (const id of CONFETTI) burst(id, at);
+  });
 
   /** The view as it was drawn last. */
   let frame: EffectFrame | undefined;

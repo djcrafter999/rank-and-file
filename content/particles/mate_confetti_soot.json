@@ -10,12 +10,5 @@
   "colors": ["#b5532d", "#4a454f"],
   "alpha": [1, 0.6],
   "offset": { "x": 0.5, "y": -1.5 },
-  "area": { "w": 7, "h": 5 },
-  "on": [
-    {
-      "event": "board:matchEnded",
-      "at": "at",
-      "when": { "how": "checkmate" }
-    }
-  ]
+  "area": { "w": 7, "h": 5 }
 }
