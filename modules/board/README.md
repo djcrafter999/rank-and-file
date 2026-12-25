@@ -7,6 +7,12 @@ it enforces are R1 to R15, R17 to R22, R23 to R29 and R40 in `docs/design.md`.
 A taken player stays seated on their side's bench (R24): they walk freely,
 offer and back like anyone else, and count as a head for early play.
 
+A player who leaves the world or the match leaves a statue behind, and the
+match remembers their character: entering the world again while it runs seats
+them on their old side's bench, unless that side is full (R26, R27). A side
+that has had players and has none at the start of its turn forfeits (R28). A
+side that nobody was on when an admin started the match only takes dithers.
+
 ## Tile tags
 
 | Tag | Meaning |
@@ -39,6 +45,8 @@ config; `npx flagstone docs module board` lists both.
 - `board:stepIn` `{ square }`: takes a statue's place, from your side's bench
   or, if you are in no match, standing on a bench nobody taken is on.
 
+- `board:leave` `{}`: gives up your seat. A statue takes your square.
+
 All are refused with a code; `REFUSALS` in `shared.ts` has the words.
 
 ## Events
@@ -48,7 +56,8 @@ All are refused with a code; `REFUSALS` in `shared.ts` has the words.
 - `board:matchEnded` `{ board, winner, how }`: how is `checkmate`, or a draw
   with no winner: `stalemate`, `repetition`, `fifty_moves` or
   `material`. At dusk how is `dusk`, with a winner on points or a draw.
-  `dithers` is a forfeit for three dither marks.
+  `dithers` is a forfeit for three dither marks, `abandoned` for a side with
+  no player left.
 - `board:dither` `{ board, side, marks }`: a turn ended with no offer.
 
 ## Components

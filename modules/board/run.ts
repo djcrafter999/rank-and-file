@@ -81,6 +81,12 @@ export class BoardRun {
   private result: Result | null = null;
   /** How often each position of this match has stood on the board (R21). */
   private readonly stood = new Map<string, number>();
+  /** Pieces each side started this match with: the most players it may seat (R26). */
+  private started = { chalk: 0, soot: 0 };
+  /** Sides that have had a player this match. One that never had any, after `board:start`, is not abandoned (R28). */
+  private readonly peopled = new Set<chess.Side>();
+  /** The side of each character who left this match (R27). */
+  private readonly leavers = new Map<string, chess.Side>();
   /** Dither marks this match (R12). */
   private dithers = { chalk: 0, soot: 0 };
   private lastMove: chess.Move | null = null;
@@ -199,10 +205,14 @@ export class BoardRun {
     this.stood.clear();
     this.count();
     this.dithers = { chalk: 0, soot: 0 };
+    this.started = { chalk: 0, soot: 0 };
+    this.peopled.clear();
+    this.leavers.clear();
     this.result = null;
     this.lastMove = null;
     for (const [square, piece] of this.position.squares.entries()) {
       if (piece === null) continue;
+      this.started[piece.side]++;
       const player = this.playerOn(square);
       if (player === undefined) this.spawnStatue(square, piece);
       else this.seat(player, square, piece.side);
@@ -277,6 +287,11 @@ export class BoardRun {
 
   private startTurn(): void {
     const { world, config } = this.ctx;
+    const side = this.position.toMove;
+    if (this.peopled.has(side) && this.seatedOn(side).length === 0) {
+      this.finish({ winner: chess.otherSide(side), how: 'abandoned' });
+      return;
+    }
     this.phase = 'turn';
     this.offers = [];
     this.backs.clear();
@@ -627,12 +642,13 @@ export class BoardRun {
     return this.instance.entities.get(entity, Seat)?.board != null;
   }
 
-  /** Makes a player the piece on a square. They must stand there, or be on their way by transfer. */
-  private seat(entity: EntityId, square: chess.SquareIndex, side: chess.Side): void {
+  /** Makes a player the piece on a square, or seats them on the bench. They must stand there, or be on their way by transfer. */
+  private seat(entity: EntityId, square: chess.SquareIndex | null, side: chess.Side): void {
     const { entities } = this.instance;
     const seat: SeatedPlayer = { entity, name: entities.get(entity, Name)?.name ?? '?', side, square };
     this.seats.set(entity, seat);
-    this.pieces.set(square, entity);
+    this.peopled.add(side);
+    if (square !== null) this.pieces.set(square, entity);
     this.setSquare(seat, square);
     this.halt(entity);
   }
@@ -712,6 +728,39 @@ export class BoardRun {
     if (seat.square === null) return;
     const piece = this.position.squares[seat.square];
     if (piece) this.spawnStatue(seat.square, piece);
+  }
+
+  /** The player chose Leave match (R27): their piece is a statue, and they stand free outside the rope. */
+  leaveMatch(entity: EntityId): string | null {
+    if (!this.running) return 'no_match';
+    this.wentAway(entity);
+    this.clearStrays();
+    // On their way to a square already, they are sent on from there.
+    if (this.beingCarried(entity)) this.carryToFree(entity, this.layout.stands);
+    return null;
+  }
+
+  /** A player gives up their seat, by choice or by leaving the world. The match remembers their side (R27). */
+  wentAway(entity: EntityId): void {
+    const seat = this.seats.get(entity);
+    if (seat === undefined) return;
+    const character = this.characterOf(entity);
+    if (character !== undefined) this.leavers.set(character, seat.side);
+    this.leave(entity);
+  }
+
+  /** Someone came into the world. If they left this match, they are on their old side's bench again (R27). */
+  welcomeBack(entity: EntityId): void {
+    const side = this.leavers.get(this.characterOf(entity) ?? '');
+    if (!this.running || side === undefined || this.isSeated(entity)) return;
+    // A late arrival may have filled the side. It never seats more players than it had pieces (R26).
+    if (this.seatedOn(side).length >= this.started[side]) return;
+    this.seat(entity, null, side);
+    this.carryToFree(entity, this.layout.bench[side]);
+  }
+
+  private characterOf(entity: EntityId): string | undefined {
+    return this.instance.entities.get(entity, PlayerControlled)?.characterId;
   }
 
   /**

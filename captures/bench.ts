@@ -37,4 +37,16 @@ export const bench = capture(async (c) => {
   const at = await c.player.at();
   c.expect(at.x === x && at.y === y, `ann should stand on a1, and stands on (${at.x}, ${at.y})`);
   await c.stop('step-in');
+
+  // Bea goes away, and a statue takes the queen's square at once.
+  bea.close();
+  await c.waitFor(async () => !(await c.admin('board:state well_dispute')).includes('bea'), {
+    message: 'bea did not leave the match',
+  });
+  await c.wait(600);
+  await c.shot('left', { clip: 'page' });
+  // Back in the world, Bea is on the bench.
+  await c.bot('bea');
+  await c.wait(1000);
+  await c.shot('returned', { clip: 'page' });
 });
