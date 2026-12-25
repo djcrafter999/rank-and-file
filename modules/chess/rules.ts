@@ -416,3 +416,31 @@ export function statusOf(p: Position): Status {
   if (legalMoves(p).length > 0) return { check, end: null };
   return { check, end: check ? 'checkmate' : 'stalemate' };
 }
+
+/** The same for two positions that count as one for repetition: pieces, side to move, castling and en passant rights (R21). */
+export function repetitionKey(p: Position): string {
+  const [board, side, castling] = writePosition(p).split(' ');
+  // The right to take en passant counts only if a pawn could use it.
+  const passing = p.enPassant !== '-' && legalMoves(p).some((m) => enPassantOn(p, m) !== null);
+  return `${board} ${side} ${castling} ${passing ? p.enPassant : '-'}`;
+}
+
+/** Neither side can give mate: bare kings, one knight or bishop, or bishops all on one colour (R21). */
+export function insufficientMaterial(p: Position): boolean {
+  const others = [...p.squares.entries()].flatMap(([square, piece]) =>
+    piece === null || piece.kind === 'king' ? [] : [{ square, kind: piece.kind }],
+  );
+  if (others.length <= 1) return others.every((o) => o.kind === 'knight' || o.kind === 'bishop');
+  const colour = (square: SquareIndex): number => (fileOf(square) + rankOf(square)) % 2;
+  return others.every((o) => o.kind === 'bishop' && colour(o.square) === colour(others[0]?.square ?? 0));
+}
+
+export type AutomaticDraw = 'repetition' | 'fifty_moves' | 'material';
+
+/** Why a position is drawn at once, or null (R21). `times` is how often it has stood on the board, this time included. */
+export function automaticDraw(p: Position, times: number): AutomaticDraw | null {
+  if (insufficientMaterial(p)) return 'material';
+  if (times >= 3) return 'repetition';
+  // Counted by either side's moves: 50 each.
+  return p.quietMoves >= 100 ? 'fifty_moves' : null;
+}

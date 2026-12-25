@@ -66,12 +66,32 @@ export const Seat = defineComponent({
   sync: 'observers',
 });
 
-/** How a match ended: checkmate has a winner, stalemate is a draw (R20). */
+/** How a match ended. A draw has no winner (R20, R21). */
 export const ResultSchema = z.strictObject({
   winner: SideSchema.nullable(),
-  how: z.enum(['checkmate', 'stalemate']),
+  how: z.enum(['checkmate', 'stalemate', 'repetition', 'fifty_moves', 'material']),
 });
 export type Result = z.output<typeof ResultSchema>;
+
+const SIDE_NAMES = { chalk: 'Chalk', soot: 'Soot' } as const;
+
+/** A result in a few words, for the turn panel, and as a sentence, for everyone in the enclosure. */
+export function resultWords({ winner, how }: Result, board: string): { readonly short: string; readonly line: string } {
+  const side = winner === null ? '' : SIDE_NAMES[winner];
+  const drawn = (short: string, why: string) => ({ short: `${short}: a draw`, line: `${why} ${board} is a draw.` });
+  switch (how) {
+    case 'checkmate':
+      return { short: `Checkmate: ${side} wins`, line: `Checkmate! ${side} wins ${board}.` };
+    case 'stalemate':
+      return drawn('Stalemate', 'Stalemate.');
+    case 'repetition':
+      return drawn('Third repetition', 'The same position has come up three times.');
+    case 'fifty_moves':
+      return drawn('Fifty quiet moves', 'Fifty moves each with nothing taken and no pawn moved.');
+    case 'material':
+      return drawn('Too few pieces', 'Neither side has the pieces left to give mate.');
+  }
+}
 
 const SquareSchema = z.string().regex(/^[a-h][1-8]$/);
 

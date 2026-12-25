@@ -2,7 +2,7 @@
 
 The boards on the green and the matches played on them: phases, seating,
 the rope and gates, offers, backs, the clock and playing moves. The rules
-it enforces are R1 to R15, R17 to R20, R23 to R29 and R40 in `docs/design.md`.
+it enforces are R1 to R15, R17 to R21, R23 to R29 and R40 in `docs/design.md`.
 
 ## Tile tags
 
@@ -38,8 +38,8 @@ Both are refused with a code; `REFUSALS` in `shared.ts` has the words.
 
 - `board:movePlayed` `{ board, side, piece, from, to, taken, check, promotion? }`:
   a move was chosen; its pieces are on their way.
-- `board:matchEnded` `{ board, winner, how }`: checkmate, or stalemate with
-  no winner.
+- `board:matchEnded` `{ board, winner, how }`: how is `checkmate`, or a draw
+  with no winner: `stalemate`, `repetition`, `fifty_moves` or `material`.
 
 ## Components
 

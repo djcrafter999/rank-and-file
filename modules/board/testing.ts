@@ -77,6 +77,22 @@ export const offer = (bot: Bot, move: string, promotion?: string) =>
   bot.intent('board:offer', { from: move.slice(0, 2), to: move.slice(2, 4), ...(promotion && { promotion }) });
 export const back = (bot: Bot, number: number) => bot.intent('board:back', { offer: number });
 
+/** The system lines a player was told. */
+export const lines = (bot: Bot): string[] =>
+  bot
+    .heard()
+    .filter((l) => l.channel === 'system')
+    .map((l) => l.text);
+
+/** Offers a move as the only voter of the side and waits until its 1.5 seconds are over. */
+export async function playMove(world: TestWorld, bot: Bot, move: string): Promise<void> {
+  const board = world.server.modules.use('board');
+  const offered = await offer(bot, move);
+  if (!offered.ok) throw new Error(`${move}: ${offered.code}`);
+  while (board.phase(WELL) === 'turn') await world.advance({ ticks: 1 });
+  while (board.phase(WELL) === 'playing') await world.advance({ ticks: 1 });
+}
+
 /** Bots by name, each seated on a square, with a match just started from a position (default: the start). */
 export async function seated<N extends string>(
   world: TestWorld,

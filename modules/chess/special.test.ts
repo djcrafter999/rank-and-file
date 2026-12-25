@@ -1,5 +1,17 @@
 import { describe, expect, test } from 'vitest';
-import { applyMove, legalMoves, type Move, parseSquare, type Position, readPosition, refusal, squareName, writePosition } from './rules.ts';
+import {
+  applyMove,
+  insufficientMaterial,
+  legalMoves,
+  type Move,
+  parseSquare,
+  type Position,
+  readPosition,
+  refusal,
+  repetitionKey,
+  squareName,
+  writePosition,
+} from './rules.ts';
 
 const at = (name: string): number => {
   const s = parseSquare(name);
@@ -140,3 +152,29 @@ test('legal-move counts match the published ones for two test positions', () => 
   const fourth = read('r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1');
   expect([1, 2, 3].map((d) => count(fourth, d))).toEqual([6, 264, 9467]);
 }, 60_000);
+
+describe('R21: automatic draws', () => {
+  test('neither side can mate with bare kings, one minor piece, or bishops all on one colour', () => {
+    const short = (board: string) => insufficientMaterial(read(`${board} w`));
+    for (const board of ['4k3/8/8/8/8/8/8/4K3', '4k3/8/8/8/8/8/8/4KN2', '4kb2/8/8/8/8/8/8/4K3', '4kb2/8/8/8/8/8/8/2B1K3'])
+      expect(short(board), board).toBe(true);
+    for (const board of [
+      '4k3/8/8/8/8/8/8/4KR2',
+      '4k3/8/8/8/8/8/4P3/4K3',
+      '4kb2/8/8/8/8/8/8/4KB2', // bishops on both colours
+      '4k3/8/8/8/8/8/8/4KNN1',
+      '4kn2/8/8/8/8/8/8/4KB2',
+    ])
+      expect(short(board), board).toBe(false);
+  });
+
+  test('two positions are the same only with the same rights', () => {
+    const key = (line: string) => repetitionKey(read(line));
+    expect(key('4k3/8/8/8/8/8/8/R3K3 w Q - 0 1')).toBe(key('4k3/8/8/8/8/8/8/R3K3 w Q - 9 30'));
+    expect(key('4k3/8/8/8/8/8/8/R3K3 w Q - 0 1')).not.toBe(key('4k3/8/8/8/8/8/8/R3K3 w - - 0 1'));
+    expect(key('4k3/8/8/8/8/8/8/R3K3 w Q - 0 1')).not.toBe(key('4k3/8/8/8/8/8/8/R3K3 b Q - 0 1'));
+    // En passant counts only if a pawn could take.
+    expect(key('4k3/8/8/3pP3/8/8/8/4K3 w - d6')).not.toBe(key('4k3/8/8/3pP3/8/8/8/4K3 w - -'));
+    expect(key('4k3/8/8/3p4/8/8/8/4K3 w - d6')).toBe(key('4k3/8/8/3p4/8/8/8/4K3 w - -'));
+  });
+});
