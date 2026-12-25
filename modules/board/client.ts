@@ -28,6 +28,8 @@ export interface BoardClientApi {
   seat(): Place | null;
   /** Makes an element of the turn panel, above its buttons. It stays while the words above it change. */
   hud(make: () => HTMLElement): void;
+  /** Adds a line to the turn panel. It is asked for every frame; an empty one is left out. */
+  note(line: () => string): void;
   /** Adds a page to the end of the rules panel. */
   rules(page: RulesPage): void;
   /** Shows a line in the turn panel for a few seconds, as a refusal is shown. */
@@ -165,6 +167,7 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
   let shown = '';
   /** What other modules added to the panel. */
   let extras: HTMLElement | undefined;
+  const notes: (() => string)[] = [];
   const made: (() => HTMLElement)[] = [];
   ctx.panel({
     id: 'turn',
@@ -217,6 +220,7 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
       ballot: me()?.get(Ballot),
       choosing: input.choices.length > 0,
       forfeitAt: ctx.config.dithersToForfeit,
+      notes: notes.map((line) => line()).filter((line) => line !== ''),
       now,
     });
     const text = now < refused.until ? refused.text : '';
@@ -235,6 +239,7 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
       made.push(make);
       extras?.append(make());
     },
+    note: (line) => notes.push(line),
     rules: (page) => morePages.push(page),
     tell,
   };
