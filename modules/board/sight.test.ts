@@ -57,7 +57,7 @@ test('from any square of a big board in a 960 by 540 window, only the chat is ev
 });
 
 test('a seated player whose window cuts the board off is told to zoom out, not to walk', () => {
-  expect(sightHint(WELL, at(WELL, 1, 8), windowOf(960, 400), false)).toBe('Your window cuts off part of the board. Zoom the page out a little to see all of it.');
+  expect(sightHint(WELL, at(WELL, 1, 8), windowOf(960, 400), false)).toBe('Your window cuts off part of the board. Zoom the page out to see all of it: hold Ctrl (Cmd on a Mac) and press minus.');
 });
 
 test('the turn panel is as wide as there is room for beside the board', () => {

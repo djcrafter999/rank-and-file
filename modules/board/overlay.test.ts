@@ -3,13 +3,13 @@ import type { HeadlessClient } from '@flagstone-engine/client';
 import { Position } from '@flagstone-engine/sim';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect, test } from 'vitest';
-import { KINDS } from '../chess/rules.ts';
+import { KINDS, parseSquare } from '../chess/rules.ts';
 import { clientOf, drawn } from './drawing.ts';
 import { hudContent, placeOf } from './hud.ts';
 import { BoardInput } from './input.ts';
-import { BADGE_UP, BADGES, MARKERS, STATUE_BADGE_ASIDE, STATUE_BADGE_DOWN } from './overlay.ts';
-import { Ballot, BoardRoster, BoardState, Seat } from './shared.ts';
-import { at, back, boardGame, FLOOR, offer, playMove, run, seated, tileOf, WELL } from './testing.ts';
+import { BADGES, MARKERS, overlay, PLAYER_BADGE, STATUE_BADGE } from './overlay.ts';
+import { Ballot, type BoardDef, BoardRoster, BoardState, REFUSALS, Seat } from './shared.ts';
+import { at, back, boardGame, FLOOR, offer, place, playMove, run, seated, tileOf, WELL } from './testing.ts';
 import { benchOf, boardView, inEnclosure } from './view.ts';
 
 /** The numbers on the arrows: frames 1 to 9 of the markers. */
@@ -19,7 +19,7 @@ const numbers = (client: HeadlessClient) =>
     .filter((f) => f >= 1 && f <= 9);
 
 /** What the browser knows about a bot's board, and the clicks and keys that act on it. */
-function inputOf(bot: Bot): BoardInput {
+function inputOf(bot: Bot, refused: (code: string) => void = () => {}): BoardInput {
   return new BoardInput({
     seat: () => {
       const side = bot.self().get(Seat)?.side;
@@ -34,6 +34,7 @@ function inputOf(bot: Bot): BoardInput {
     standing: () => bot.self().get(Position) ?? null,
     offer: (from, to, promotion) => void bot.intent('board:offer', { from, to, ...(promotion && { promotion }) }),
     back: (n) => void bot.intent('board:back', { offer: n }),
+    refused,
     stepIn: (square) => void bot.intent('board:stepIn', { square }),
   });
 }
@@ -45,16 +46,17 @@ scenario('the overlay has a badge on all 32 pieces and one numbered arrow per li
   const start = clientOf(ann);
   const badges = drawn(start, BADGES);
   expect(badges).toHaveLength(32);
-  // A player's floats over their head, and a statue's is on its robe.
+  // A player wears theirs low on their left, and a statue has it on its robe: each on its own square.
   const wanted = [1, 2, 7, 8].flatMap((rank) =>
     [...'abcdefgh'].map((file) => {
       const { x, y } = tileOf(`${file}${rank}`);
-      const player = ['e2', 'd2', 'e7'].includes(`${file}${rank}`);
-      // The king behind Cal has its badge beside Cal's.
-      return `${x + 0.5 - (file + rank === 'e8' ? STATUE_BADGE_ASIDE : 0)},${y + 0.5 + (player ? -BADGE_UP : STATUE_BADGE_DOWN)}`;
+      const from = ['e2', 'd2', 'e7'].includes(`${file}${rank}`) ? PLAYER_BADGE : STATUE_BADGE;
+      return `${x + 0.5 + from.x},${y + 0.5 + from.y}`;
     }),
   );
   expect(badges.map(({ x, y }) => `${x},${y}`).sort()).toEqual(wanted.sort());
+  // Half a tile wide, a badge never reaches the next square, where it would pass for a piece.
+  for (const { x, y } of [PLAYER_BADGE, STATUE_BADGE]) expect(Math.max(Math.abs(x), Math.abs(y))).toBeLessThanOrEqual(0.25);
   // Soot's badges are the second six of the sheet.
   expect(badges.filter((b) => b.frame >= KINDS.length)).toHaveLength(16);
   expect(numbers(start)).toEqual([]);
@@ -167,7 +169,7 @@ scenario('the turn panel names the turn, the clock and the offers, and backers o
   });
   expect(hud(ann).offers[0]?.backers.split(', ').sort()).toEqual(['ann', 'bea']);
   expect(hud(cal).offers[0]).toMatchObject({ weight: 3, mine: false, backers: '' });
-  expect(hud(cal)).toMatchObject({ hint: 'You are Soot. It is their turn.', you: 'soot' });
+  expect(hud(cal)).toMatchObject({ hint: 'Chalk is choosing a move. Your side is next.', you: 'soot' });
 });
 
 test('the turn panel says which offer leads, and which are level', () => {
@@ -220,4 +222,68 @@ scenario('R25: a click picks a statue from the bench, in either turn, and B step
   benched.stepIn();
   await world.advance({ ticks: 2 });
   expect(board.pieceOn(WELL, 'a8')).toBe(cal.self().id);
+});
+
+scenario('a click that offers nothing says why', async (t) => {
+  const world = await boardGame(t);
+  const { ann } = await seated(world, { ann: 'd1', cal: 'e7' });
+  await world.advance({ ticks: 2 });
+  const why: string[] = [];
+  const input = inputOf(ann, (code) => why.push(code));
+  // Their own queen is shut in at the start.
+  input.click(tileOf('d1'));
+  expect(why.splice(0)).toEqual(['no_moves']);
+  input.click(tileOf('g1'));
+  expect(why).toEqual([]);
+  input.click(tileOf('g4'));
+  expect(why.splice(0)).toEqual(['cannot_go_there']);
+  // With nothing picked, a square their own piece can't reach.
+  input.click(tileOf('e5'));
+  expect(why.splice(0)).toEqual(['pick_first']);
+  for (const code of ['no_moves', 'cannot_go_there', 'pick_first', 'pieces_do_not_walk']) expect(REFUSALS[code]).toBeTruthy();
+});
+
+const NAMES = Object.fromEntries(KINDS.map((k) => [k, k])) as Record<(typeof KINDS)[number], string>;
+/** The board as a bot's browser reads it. */
+function viewOf(bot: Bot) {
+  const state = bot.entities().map((e) => e.get(BoardState)).find((s) => s !== undefined);
+  const view = state === undefined ? null : boardView(state);
+  if (view === null) throw new Error('No board in view.');
+  return view;
+}
+
+scenario('before a match the panel says who will be what, and how many each side has', async (t) => {
+  const world = await boardGame(t);
+  for (const name of ['ann', 'cal']) await world.bot(name);
+  await place(world, { ann: 'e1', cal: 'a7' });
+  const eve = await world.bot('eve');
+  run(world, 'teleport eve 17 20');
+  await world.advance({ ticks: 10 });
+  const view = viewOf(eve);
+  const [e1, a7] = [parseSquare('e1') ?? 0, parseSquare('a7') ?? 0];
+  const def = { minimum: 2, name: 'The Well Dispute' } as BoardDef;
+  const hint = (on: number | null, phase = view.state.phase) =>
+    hudContent({ view: { ...view, state: { ...view.state, phase } }, def, names: NAMES, side: null, ballot: undefined, forfeitAt: 3, taken: [e1, a7], on, now: 0 }).hint;
+  expect(view.state.phase).toBe('gathering');
+  expect(hint(null)).toBe("Stand on a marked square to be that piece: Chalk's are at the south end, Soot's at the north. Chalk has 1 of the 2 it needs, Soot 1 of 2.");
+  expect(hint(e1)).toBe("You will be Chalk's king. Stay here until the match starts. Chalk has 1 of the 2 it needs, Soot 1 of 2.");
+  expect(hint(a7, 'countdown')).toMatch(/^You will be Soot's pawn\. Stay on your square/);
+  expect(hint(null, 'countdown')).toMatch(/still time to join/);
+  // Whoever stands on a starting square is not hidden behind its badge.
+  const drawnNow = overlay({ view, badges: { pawn: 0, knight: 1, bishop: 2, rook: 3, queen: 4, king: 5 }, selected: null, lit: [], mine: null, taken: [e1] });
+  const { x, y } = tileOf('e1');
+  expect(drawnNow).toContainEqual({ kind: 'sprite', sprite: BADGES, frame: 5, x: x + 0.5 + PLAYER_BADGE.x, y: y + 0.5 + PLAYER_BADGE.y });
+});
+
+scenario('during a match the panel says which piece you are', async (t) => {
+  const world = await boardGame(t);
+  const { ann } = await seated(world, { ann: 'e1', cal: 'e7' });
+  await world.advance({ ticks: 2 });
+  const view = viewOf(ann);
+  const panel = (on: number | null, bench: Parameters<typeof hudContent>[0]['bench'] = null) =>
+    hudContent({ view, def: undefined, names: NAMES, side: 'chalk', bench, ballot: undefined, forfeitAt: 3, on, now: 0 });
+  expect(panel(parseSquare('e1')).youAre).toBe("You are Chalk's king");
+  expect(panel(null, { side: 'chalk', late: false, statue: null }).youAre).toBe('You are Chalk, on the bench');
+  // A statue picked from the bench can be moved or stepped in for.
+  expect(panel(null, { side: 'chalk', late: false, statue: parseSquare('g1') }).hint).toBe('Click a green square to offer that move, or press B to step in as the knight on g1.');
 });

@@ -376,6 +376,7 @@ modules: **chess**, **board**, **crowd**, **longgame**. Config is in
 |-------|------|
 | Click one of your side's pieces, then a lit square | Offer that move (R7). Clicking a lit square with nothing selected offers your own piece's move there. |
 | Click one of the pieces shown when a pawn goes to the last rank (four, or three on a small board) | Offer that promotion (R19): the queen is on the last rank itself, the others on the squares behind it |
+| Arrows, or W A S D | Walk, while not a piece in a match |
 | Keys 1 to 9 | Back the offer with that number (R8) |
 | Click an opposing piece on their turn | Call it (R33) |
 | P | Point of order (R32) |
@@ -389,8 +390,8 @@ modules: **chess**, **board**, **crowd**, **longgame**. Config is in
 | Enter | Type in the chat |
 | Click an Umpire, signpost, lectern or the Tally Stone | Rules, board record, Long Game, village tally |
 
-On screen: a board overlay (a badge on every piece, over a player's head
-and on a statue's robe, last move, lit squares, offer arrows with numbers and counts, the
+On screen: a board overlay (a badge on every piece, low on a player's left
+and on a statue's robe, always on the piece's own square, last move, lit squares, offer arrows with numbers and counts, the
 ribbon, check on the king's square) and a turn HUD (whose turn, the
 clock, the offer list, dither marks, flag and handshake counts, buttons for the
 roster and rules panels).
@@ -398,6 +399,9 @@ Movement uses the engine's defaults off the board.
 The view is centred on the player, so a small window can cut off part of the
 board. The turn HUD narrows to stay beside a big board: in a window of 960 by
 540 a seated player sees every square from any square, with the chat folded.
+Before a match the panel names the piece the player stands on and how many each
+side still needs; during it, which piece they are. A click that offers nothing,
+or a piece that tries to walk, gets a line that says why.
 When something is still out of sight, the HUD says what to do: fold the chat,
 walk to the stands (for a player on the bench) or zoom the page out.
 

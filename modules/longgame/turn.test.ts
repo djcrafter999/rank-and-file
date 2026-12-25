@@ -183,7 +183,7 @@ describe('what the panels say', () => {
   });
 
   test('each reader gets a hint that fits them', () => {
-    expect(seenBy(null).hud.hint).toContain('Click a lectern');
+    expect(seenBy(null).hud.hint).toContain('Click either lectern');
     expect(seenBy('nether_cross').hud.hint).toBe('You are of Nether Cross. Upper Cross is thinking.');
     expect(seenBy('upper_cross').hud.hint).toContain('to offer');
     expect(seenBy('upper_cross', {}, { mine: 1, offersLeft: 0 }).hud.hint).toContain('Your offers are spent');

@@ -14,6 +14,8 @@ export interface InputHost {
   offer(from: string, to: string, promotion?: chess.Promotion): void;
   back(offer: number): void;
   stepIn(square: string): void;
+  /** A click that offers nothing, and why: a code of `REFUSALS`. */
+  refused?(code: string): void;
   /** A click on one of the other side's pieces on their turn (R33). */
   call?(square: string): void;
 }
@@ -101,13 +103,20 @@ export class BoardInput {
     if (from !== null && this.tryOffer(position, from, square)) return true;
     if (position.squares[square]?.side === seat.side) {
       // A second click on the picked piece lets it go.
-      if (from !== square) this.picked = { square, position: state.position };
+      if (from === square) return true;
+      this.picked = { square, position: state.position };
+      // From the bench it may be picked to step in for, moves or none.
+      if (this.lit.length === 0 && this.statue === null) this.host.refused?.('no_moves');
+      return true;
+    }
+    if (from !== null) {
+      this.host.refused?.(chess.refusal(position, { from, to: square }) ?? 'cannot_go_there');
       return true;
     }
     // With nothing picked, a click on a square your own piece can reach offers that move.
     const tileOfMine = this.host.standing();
     const own = tileOfMine === null ? null : squareOnBoard(seat.view, tileOfMine);
-    if (from === null && own !== null) this.tryOffer(position, own, square);
+    if (own === null || !this.tryOffer(position, own, square)) this.host.refused?.('pick_first');
     return true;
   }
 

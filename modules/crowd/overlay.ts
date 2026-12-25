@@ -1,21 +1,23 @@
 import type { EffectItem } from '@flagstone-engine/client';
 import type { ComponentValue } from '@flagstone-engine/sim';
 import type { Place } from '../board/input.ts';
-import { badgeSpot, MARKERS } from '../board/overlay.ts';
+import { badgeSpot, MARKERS, PLAYER_BADGE } from '../board/overlay.ts';
+import { isStatue } from '../board/view.ts';
 import { parseSquare } from '../chess/rules.ts';
 import type { Mine, Standing } from './shared.ts';
 
 /** Frames of `rank-and-file:markers`. */
 const MARK = { call: 12, ribbon: 13 } as const;
 
-/** The mark on the piece this player called (R33), beside its badge. */
+/** The mark on the piece this player called (R33), beside its badge. On a player it is high on their right, clear of the ribbon and the badge. */
 export function callMark(mine: ComponentValue<typeof Mine> | undefined, seat: Pick<Place, 'view'> | null): EffectItem[] {
   const square = mine?.call == null ? null : parseSquare(mine.call);
   if (square === null || seat === null || seat.view.state.phase !== 'turn') return [];
   const side = seat.view.position.squares[square]?.side;
   if (side === undefined) return [];
   const { x, y } = badgeSpot(seat.view, square, side);
-  return [{ kind: 'sprite', sprite: MARKERS, frame: MARK.call, x: x + 0.47, y, scale: 0.5 }];
+  const spot = isStatue(seat.view, square, side) ? { x: x + 0.47, y } : { x: x - PLAYER_BADGE.x + 0.25, y: y - PLAYER_BADGE.y - 0.15 };
+  return [{ kind: 'sprite', sprite: MARKERS, frame: MARK.call, ...spot, scale: 0.5 }];
 }
 
 /** The caller's ribbons (R34), pinned low on their left, whether they are a piece or on the bench. `where` gives a player's tile. */
