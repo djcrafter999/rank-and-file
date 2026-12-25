@@ -53,14 +53,31 @@ All are refused with a code; `REFUSALS` in `shared.ts` has the words.
 
 ## Events
 
-- `board:movePlayed` `{ board, side, piece, from, to, taken, check, promotion? }`:
-  a move was chosen; its pieces are on their way.
-- `board:matchEnded` `{ board, winner, how }`: how is `checkmate`, or a draw
+Players are given as entity IDs. All are broadcast except `board:moveBacked`.
+
+- `board:matchStarted` `{ board, players }`: everyone is seated; `players` has
+  each one's `entity` and `side`.
+- `board:offerMade` `{ board, side, player, number, from, to, promotion? }`: a
+  new offer. A live one offered again is a back.
+- `board:backMoved` `{ board, side, offer }`: a back was put on a live offer. It
+  does not say whose: that is for their own side only (R8).
+- `board:movePlayed` `{ board, side, piece, from, to, taken, check, mate, by,
+  mover, loser, promotion? }`: a move was chosen; its pieces are on their way.
+  `by` offered it (null when the Umpire moves), `mover` and `loser` are the
+  players who are the piece that moved and the piece taken (null for statues).
+- `board:moveBacked` `{ board, side, players }`: who backed that move. Raised
+  right after it, for other server modules, and sent to no client.
+- `board:promotion` `{ board, side, square, piece, player }`: a pawn became
+  another piece.
+- `board:steppedIn` `{ board, side, square, player }`: a player took a
+  statue's place.
+- `board:dither` `{ board, side, marks }`: a turn ended with no offer.
+- `board:matchEnded` `{ board, winner, how, players }`: how is `checkmate`, or a draw
   with no winner: `stalemate`, `repetition`, `fifty_moves` or
   `material`. At dusk how is `dusk`, with a winner on points or a draw.
   `dithers` is a forfeit for three dither marks, `abandoned` for a side with
   no player left. `resignation` and `handshake` come from the switches (R23).
-- `board:dither` `{ board, side, marks }`: a turn ended with no offer.
+  `players` is everyone who was seated. `board:reset` raises nothing.
 
 ## Components
 

@@ -15,6 +15,7 @@ import {
 import * as chess from '../chess/rules.ts';
 import { type BoardLayout, boardLayout, localToSquare, type Point, squareToLocal } from './layout.ts';
 import {
+  BackMoved,
   Ballot,
   BOARD_TAGS,
   type BoardDef,
@@ -23,12 +24,17 @@ import {
   BoardState,
   Dither,
   MatchEnded,
+  MatchStarted,
+  MoveBacked,
   MovePlayed,
+  OfferMade,
   type OfferView,
   type Phase,
+  Promotion,
   type Result,
   resultWords,
   Seat,
+  SteppedIn,
   Switches,
   VARIANT_SIZE,
 } from './shared.ts';
@@ -223,7 +229,12 @@ export class BoardRun {
     }
     this.clearStrays();
     this.setGates(true);
+    this.instance.events.emit(MatchStarted, { board: this.id, players: this.seatedPlayers() });
     this.startTurn();
+  }
+
+  private seatedPlayers(): { entity: EntityId; side: chess.Side }[] {
+    return [...this.seats.values()].map(({ entity, side }) => ({ entity, side }));
   }
 
   /** Closes the gates with rope, or opens them (R3, R29). */
@@ -372,6 +383,11 @@ export class BoardRun {
     // Someone who has just logged in on the square must not push the mover aside.
     this.clearStrays();
     const { position, piece, promotion, taken, takenOn, rook } = chess.applyMove(this.position, move);
+    const offer = this.offers.find((o) => chess.sameMove(o.move, move));
+    const backers = offer === undefined ? [] : this.backers(offer).map((s) => s.entity);
+    const playerOf = (entity: EntityId | undefined): EntityId | null =>
+      entity !== undefined && this.seats.has(entity) ? entity : null;
+    const mover = playerOf(this.pieces.get(move.from));
     const loser = takenOn === null ? undefined : this.pieces.get(takenOn);
     if (takenOn !== null) this.pieces.delete(takenOn);
     if (loser !== undefined) this.remove(loser);
@@ -385,7 +401,8 @@ export class BoardRun {
     this.backs.clear();
     this.phase = 'playing';
     this.endsAt = world.tick + world.ticksFor(config.playMs);
-    this.instance.events.emit(MovePlayed, {
+    const { events } = this.instance;
+    events.emit(MovePlayed, {
       board: this.id,
       side: piece.side,
       piece: piece.kind,
@@ -393,8 +410,15 @@ export class BoardRun {
       to: chess.squareName(move.to),
       taken: taken?.kind ?? null,
       check: chess.inCheck(position, position.toMove),
+      mate: chess.statusOf(position).end === 'checkmate',
+      by: offer?.by ?? null,
+      mover,
+      loser: playerOf(loser),
       ...(promotion && { promotion }),
     });
+    events.emit(MoveBacked, { board: this.id, side: piece.side, players: backers });
+    if (promotion !== null)
+      events.emit(Promotion, { board: this.id, side: piece.side, square: chess.squareName(move.to), piece: promotion, player: mover });
   }
 
   /** Carries the piece on a square to an empty one. */
@@ -480,12 +504,13 @@ export class BoardRun {
   /** Ends the match (R29): everyone is free at once, and the board is Gathering again 15 seconds later. */
   private finish(result: Result): void {
     const { world, config } = this.ctx;
+    const players = this.seatedPlayers();
     this.clearBoard();
     this.result = result;
     this.phase = 'finished';
     this.endsAt = world.tick + world.ticksFor(config.resetMs);
     this.announce(resultWords(result, this.def.name).line);
-    this.instance.events.emit(MatchEnded, { board: this.id, ...result });
+    this.instance.events.emit(MatchEnded, { board: this.id, ...result, players });
   }
 
   /** Says a system line to everyone in the enclosure. The Umpires take this over in M3. */
@@ -538,7 +563,7 @@ export class BoardRun {
     const move = chess.fullMove(this.position, asked);
     const live = this.offers.find((o) => chess.sameMove(o.move, move));
     if (live !== undefined) {
-      this.backs.set(player, live.number);
+      this.moveBack(player, live.number);
       return null;
     }
     const illegal = chess.refusal(this.position, move);
@@ -548,7 +573,22 @@ export class BoardRun {
     const number = this.offers.length + 1;
     this.offers.push({ number, move, by: player, byName: this.seats.get(player)?.name ?? '?' });
     this.backs.set(player, number);
+    this.instance.events.emit(OfferMade, {
+      board: this.id,
+      side: this.position.toMove,
+      player,
+      number,
+      from: chess.squareName(move.from),
+      to: chess.squareName(move.to),
+      ...(move.promotion && { promotion: move.promotion }),
+    });
     return null;
+  }
+
+  private moveBack(player: EntityId, number: number): void {
+    if (this.backs.get(player) === number) return;
+    this.backs.set(player, number);
+    this.instance.events.emit(BackMoved, { board: this.id, side: this.position.toMove, offer: number });
   }
 
   /** Moves a player's back to an offer. Returns the reason if it is refused. */
@@ -556,7 +596,7 @@ export class BoardRun {
     const refused = this.notNow(player);
     if (refused !== null) return refused;
     if (!this.offers.some((o) => o.number === number)) return 'no_such_offer';
-    this.backs.set(player, number);
+    this.moveBack(player, number);
     return null;
   }
 
@@ -756,6 +796,7 @@ export class BoardRun {
       this.halt(entity);
     }
     this.carry(entity, this.tileOf(square));
+    this.instance.events.emit(SteppedIn, { board: this.id, side, square: chess.squareName(square), player: entity });
     return null;
   }
 

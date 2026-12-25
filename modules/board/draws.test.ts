@@ -24,7 +24,7 @@ scenario('R21: the third time a position stands on the board is a draw, and the 
   const phases = await playAll(world, ann, cal, [...SHUFFLE, ...SHUFFLE]);
   expect(phases.slice(0, 7).every((p) => p === 'turn')).toBe(true);
   expect(phases[7]).toBe('finished');
-  expect(endOf(ann)).toEqual({ board: WELL, winner: null, how: 'repetition' });
+  expect(endOf(ann)).toEqual({ board: WELL, winner: null, how: 'repetition', players: expect.any(Array) });
   for (const bot of [ann, cal])
     expect(lines(bot)).toEqual(['The same position has come up three times. The Well Dispute is a draw.']);
 });
@@ -34,7 +34,7 @@ scenario('R21: 50 moves each with no capture and no pawn move is a draw', async 
   // 49 moves each are behind them.
   const { ann, cal } = await seated(world, { ann: 'a1', cal: 'h8' }, 'r6k/7p/8/8/8/8/P7/K6R w - - 98 55');
   expect(await playAll(world, ann, cal, ['h1g1', 'a8b8'])).toEqual(['turn', 'finished']);
-  expect(endOf(ann)).toEqual({ board: WELL, winner: null, how: 'fifty_moves' });
+  expect(endOf(ann)).toEqual({ board: WELL, winner: null, how: 'fifty_moves', players: expect.any(Array) });
   expect(lines(cal)).toEqual(['Fifty moves each with nothing taken and no pawn moved. The Well Dispute is a draw.']);
 });
 
@@ -48,7 +48,7 @@ scenario('R21: too few pieces to give mate is a draw', async (t) => {
   const world = await boardGame(t);
   const { ann, cal } = await seated(world, { ann: 'e4', cal: 'h8' }, '7k/8/8/3p4/4B3/8/8/K7 w');
   expect(await playAll(world, ann, cal, ['e4d5'])).toEqual(['finished']);
-  expect(endOf(ann)).toEqual({ board: WELL, winner: null, how: 'material' });
+  expect(endOf(ann)).toEqual({ board: WELL, winner: null, how: 'material', players: expect.any(Array) });
   expect(lines(cal)).toEqual(['Neither side has the pieces left to give mate. The Well Dispute is a draw.']);
 });
 

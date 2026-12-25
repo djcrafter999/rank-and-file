@@ -25,6 +25,10 @@ scenario('R14, R24: a taken player goes to the bench and the taker lands exactly
     to: 'd5',
     taken: 'pawn',
     check: false,
+    mate: false,
+    by: ann.self().id,
+    mover: ann.self().id,
+    loser: cal.self().id,
   });
   // The other side's clock starts 30 ticks after the move was chosen.
   while (board.phase(WELL) === 'playing') await world.advance({ ticks: 1 });

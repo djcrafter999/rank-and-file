@@ -30,7 +30,7 @@ scenario('R23: with four a side, the third white flag resigns and two do not', a
   expect(phase(world)).toBe('turn');
   expect(await flip(tom, 'flag')).toEqual(OKAY);
   expect(phase(world)).toBe('finished');
-  expect(await endOf(world, ann)).toEqual({ board: WELL, winner: 'chalk', how: 'resignation' });
+  expect(await endOf(world, ann)).toEqual({ board: WELL, winner: 'chalk', how: 'resignation', players: expect.any(Array) });
   expect(lines(sid)).toEqual(['Soot flies the white flag. Chalk wins The Well Dispute.']);
   expect(await flip(tom, 'flag')).toEqual({ ok: false, code: 'not_seated' });
 });
@@ -42,7 +42,7 @@ scenario('R23: the match is drawn once more than half of each side shake hands, 
   expect(phase(world)).toBe('turn');
   await flip(uma, 'shake');
   expect(phase(world)).toBe('finished');
-  expect(await endOf(world, ann)).toEqual({ board: WELL, winner: null, how: 'handshake' });
+  expect(await endOf(world, ann)).toEqual({ board: WELL, winner: null, how: 'handshake', players: expect.any(Array) });
   expect(lines(sid)).toEqual(['Both sides shake hands. The Well Dispute is a draw.']);
 });
 
@@ -52,7 +52,7 @@ scenario('R23, R27: someone leaving lowers the head count, which can resign the 
   await flip(ann, 'flag');
   await flip(bea, 'flag');
   expect(await leave(cat)).toEqual(OKAY); // two of three
-  expect(await endOf(world, dee)).toMatchObject({ winner: 'soot', how: 'resignation' });
+  expect(await endOf(world, dee)).toMatchObject({ winner: 'soot', how: 'resignation', players: expect.any(Array) });
 
   run(world, 'board:reset well_dispute');
   const again = await boardGame(t);
@@ -60,7 +60,7 @@ scenario('R23, R27: someone leaving lowers the head count, which can resign the 
   for (const bot of [bots.ann, bots.bea, bots.sid, bots.tom, bots.uma]) await flip(bot, 'shake');
   expect(phase(again)).toBe('turn');
   await leave(bots.cat);
-  expect(await endOf(again, bots.dee)).toMatchObject({ winner: null, how: 'handshake' });
+  expect(await endOf(again, bots.dee)).toMatchObject({ winner: null, how: 'handshake', players: expect.any(Array) });
 });
 
 scenario('R23, R27: a flag leaves with its player', async (t) => {

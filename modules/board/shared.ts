@@ -236,6 +236,66 @@ export const SwitchIntent = defineIntent({
 /** Give up your seat for the rest of the match (R27). The browser asks first. */
 export const LeaveIntent = defineIntent({ name: 'board:leave', schema: z.strictObject({}) });
 
+/** A seated player: their entity and side. */
+const PlayerSchema = z.strictObject({ entity: z.number().int(), side: SideSchema });
+
+/** A match began and its players are seated (R3). */
+export const MatchStarted = defineEvent({
+  name: 'board:matchStarted',
+  schema: z.strictObject({ board: z.string(), players: z.array(PlayerSchema) }),
+  broadcast: true,
+});
+
+/** A new offer was made. Offering a live move again is a back (R7). */
+export const OfferMade = defineEvent({
+  name: 'board:offerMade',
+  schema: z.strictObject({
+    board: z.string(),
+    side: SideSchema,
+    player: z.number().int(),
+    number: z.number().int(),
+    from: SquareSchema,
+    to: SquareSchema,
+    promotion: z.enum(PROMOTIONS).optional(),
+  }),
+  broadcast: true,
+});
+
+/** Someone put their back on a live offer, or moved it there. Who it was is only for their own side (R8), so this does not say. */
+export const BackMoved = defineEvent({
+  name: 'board:backMoved',
+  schema: z.strictObject({ board: z.string(), side: SideSchema, offer: z.number().int() }),
+  broadcast: true,
+});
+
+/** Who backed the move that is being played. Never sent to a client: it goes to the other modules on the server only (R8). */
+export const MoveBacked = defineEvent({
+  name: 'board:moveBacked',
+  schema: z.strictObject({ board: z.string(), side: SideSchema, players: z.array(z.number().int()) }),
+  broadcast: false,
+});
+
+/** A pawn became another piece (R19). */
+export const Promotion = defineEvent({
+  name: 'board:promotion',
+  schema: z.strictObject({
+    board: z.string(),
+    side: SideSchema,
+    square: SquareSchema,
+    piece: z.enum(PROMOTIONS),
+    /** The pawn's player, or null for a statue. */
+    player: z.number().int().nullable(),
+  }),
+  broadcast: true,
+});
+
+/** A player took a statue's place (R25, R26). */
+export const SteppedIn = defineEvent({
+  name: 'board:steppedIn',
+  schema: z.strictObject({ board: z.string(), side: SideSchema, square: SquareSchema, player: z.number().int() }),
+  broadcast: true,
+});
+
 /** A move was chosen and its pieces are being carried (R14). */
 export const MovePlayed = defineEvent({
   name: 'board:movePlayed',
@@ -247,8 +307,14 @@ export const MovePlayed = defineEvent({
     to: SquareSchema,
     /** What was taken, if anything. */
     taken: z.enum(KINDS).nullable(),
-    /** The other side is in check. */
+    /** The other side is in check, and whether it is mate. */
     check: z.boolean(),
+    mate: z.boolean(),
+    /** Who offered the move; null when the Umpire played it (R12, R13). */
+    by: z.number().int().nullable(),
+    /** The players who are the piece that moved (in castling the king) and the piece taken; null for a statue or none. */
+    mover: z.number().int().nullable(),
+    loser: z.number().int().nullable(),
     /** What a pawn became (R19). */
     promotion: z.enum(PROMOTIONS).optional(),
   }),
@@ -265,7 +331,12 @@ export const Dither = defineEvent({
 /** A match ended with a result (R29). A reset by an admin has none and raises nothing. */
 export const MatchEnded = defineEvent({
   name: 'board:matchEnded',
-  schema: z.strictObject({ board: z.string(), ...ResultSchema.shape }),
+  schema: z.strictObject({
+    board: z.string(),
+    ...ResultSchema.shape,
+    /** Everyone who was seated when it ended. */
+    players: z.array(PlayerSchema),
+  }),
   broadcast: true,
 });
 
@@ -300,7 +371,7 @@ export const boardModule = defineModule({
   entityTypes: { board_anchor: BoardAnchorSchema },
   components: { Seat, BoardState, BoardRoster, Ballot, Switches },
   intents: { OfferIntent, BackIntent, StepInIntent, SwitchIntent, LeaveIntent },
-  events: { MovePlayed, Dither, MatchEnded },
+  events: { MatchStarted, OfferMade, BackMoved, MoveBacked, MovePlayed, Promotion, SteppedIn, Dither, MatchEnded },
 });
 
 /** What other modules and tests get from `ctx.use('board')`. */
