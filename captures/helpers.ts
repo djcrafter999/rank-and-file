@@ -31,6 +31,9 @@ export async function match<N extends string>(
   await c.admin(`board:set well_dispute ${position}`);
   for (const name of Object.keys(others)) bots[name] ??= await c.bot(name);
   const seats: [string, string][] = [[c.player.name, mine], ...Object.entries<string>(others)];
+  // Whoever stands on a square already would be moved beside it, so everyone steps off first.
+  for (const [i, [name]] of seats.entries()) await c.admin(`teleport ${name} ${22 + i} 30`);
+  await c.wait(200);
   for (const [name, square] of seats) await c.admin(`teleport ${name} ${tileOf(square).join(' ')}`);
   await c.wait(500);
   await c.admin('board:start well_dispute');

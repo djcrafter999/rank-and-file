@@ -20,6 +20,7 @@ import {
   type BoardDef,
   type boardModule,
   BoardState,
+  Dither,
   MatchEnded,
   MovePlayed,
   type OfferView,
@@ -79,6 +80,8 @@ export class BoardRun {
   private result: Result | null = null;
   /** How often each position of this match has stood on the board (R21). */
   private readonly stood = new Map<string, number>();
+  /** Dither marks this match (R12). */
+  private dithers = { chalk: 0, soot: 0 };
   private lastMove: chess.Move | null = null;
   /** The legal moves of this turn, and the tick it began. */
   private legal: readonly chess.Move[] = [];
@@ -165,6 +168,7 @@ export class BoardRun {
       if (move !== null) this.play(move);
       // Only a position set by an admin can start with no move to make.
       else if (this.legal.length === 0) this.afterMove();
+      else if (tick >= (this.endsAt ?? 0)) this.dither();
     } else if (this.phase === 'playing' && tick >= (this.endsAt ?? 0)) this.afterMove();
     else if (this.phase === 'finished' && tick >= (this.endsAt ?? 0)) this.reset();
     if (this.running && tick % SWEEP_EVERY === 0) this.sweep();
@@ -193,6 +197,7 @@ export class BoardRun {
     this.pieces.clear();
     this.stood.clear();
     this.count();
+    this.dithers = { chalk: 0, soot: 0 };
     this.result = null;
     this.lastMove = null;
     for (const [square, piece] of this.position.squares.entries()) {
@@ -284,6 +289,7 @@ export class BoardRun {
     this.phase = 'gathering';
     this.endsAt = null;
     this.offers = [];
+    this.dithers = { chalk: 0, soot: 0 };
     this.lastMove = null;
     this.result = null;
   }
@@ -298,7 +304,7 @@ export class BoardRun {
   /** The move to play this tick, or null while the turn goes on. */
   private decided(): chess.Move | null {
     const { tick } = this.ctx.world;
-    if (tick >= (this.endsAt ?? 0)) return this.bestOffer()?.move ?? this.anyMove();
+    if (tick >= (this.endsAt ?? 0)) return this.bestOffer()?.move ?? (this.forced ? (this.legal[0] ?? null) : null);
     if (this.forced || tick - this.turnStart < this.ctx.world.ticksFor(this.ctx.config.earlyPlayMs)) return null;
     // Early play counts heads, not weight (R10).
     const heads = this.seatedOn(this.position.toMove).length;
@@ -314,9 +320,23 @@ export class BoardRun {
     )[0];
   }
 
-  /** A turn with no offer: the only move, or a legal one picked by the world's seeded generator. M2 adds the dither mark (R12). */
-  private anyMove(): chess.Move | null {
-    return this.legal[this.forced ? 0 : this.ctx.world.rng.int(0, this.legal.length - 1)] ?? null;
+  /**
+   * The clock ran out with no offer (R12). The side takes a dither mark and
+   * the Umpire plays a legal move picked by the world's seeded generator; the
+   * last mark forfeits the match instead.
+   */
+  private dither(): void {
+    const side = this.position.toMove;
+    const marks = ++this.dithers[side];
+    const { dithersToForfeit } = this.ctx.config;
+    this.instance.events.emit(Dither, { board: this.id, side, marks });
+    if (marks >= dithersToForfeit) {
+      this.finish({ winner: chess.otherSide(side), how: 'dithers' });
+      return;
+    }
+    this.announce(`No offer from ${SIDE_NAMES[side]}, so the Umpire moves for them. Dither mark ${marks} of ${dithersToForfeit}.`);
+    const move = this.legal[this.ctx.world.rng.int(0, this.legal.length - 1)];
+    if (move !== undefined) this.play(move);
   }
 
   /**
@@ -523,6 +543,7 @@ export class BoardRun {
       position: chess.writePosition(this.position),
       endsAt: this.endsAt === null ? null : (this.endsAt * 1000) / this.ctx.world.tickRate,
       seated: { chalk: this.seatedOn('chalk').length, soot: this.seatedOn('soot').length },
+      dithers: { ...this.dithers },
       offers: this.offerViews(),
       lastMove: this.lastMove && {
         from: chess.squareName(this.lastMove.from),
@@ -664,6 +685,7 @@ export class BoardRun {
       `${this.def.name} (${this.id}): ${this.phase}`,
       `position: ${chess.writePosition(this.position)}`,
       `clock: ${left}`,
+      `dither marks: Chalk ${this.dithers.chalk}, Soot ${this.dithers.soot}`,
       `seats: ${seats.length === 0 ? 'none' : seats.join(', ')}`,
       ...this.offerViews().map((o) => `offer ${o.number}: ${o.from}${o.to}${o.promotion ? ` ${o.promotion}` : ''} by ${o.by}, ${o.backs} back(s), weight ${o.weight}`),
     ].join('\n');

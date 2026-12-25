@@ -22,6 +22,8 @@ export interface HudContent {
   }[];
   /** How near dusk is, from 10 moves before it (R22). */
   readonly dusk: string;
+  /** Each side's dither marks, once there are any (R12). */
+  readonly dithers: string;
   readonly hint: string;
 }
 
@@ -39,10 +41,12 @@ export function hudContent(input: {
   readonly ballot: ComponentValue<typeof Ballot> | undefined;
   /** This player is choosing what a pawn becomes (R19). */
   readonly choosing?: boolean;
+  /** Dither marks that lose the match (R12). */
+  readonly forfeitAt: number;
   /** Server time in ms. */
   readonly now: number;
 }): HudContent {
-  const { view, def, names, side, ballot, choosing = false, now } = input;
+  const { view, def, names, side, ballot, choosing = false, forfeitAt, now } = input;
   const { state, position } = view;
   const toMove = position.toMove;
   const yours = side === toMove;
@@ -97,6 +101,10 @@ export function hudContent(input: {
       };
     }),
     dusk: near ? (left === 1 ? 'Last move each before dusk.' : `${left} moves each until dusk.`) : '',
+    dithers:
+      state.dithers.chalk + state.dithers.soot === 0 || state.phase === 'gathering'
+        ? ''
+        : `Dither marks (of ${forfeitAt}): Chalk ${state.dithers.chalk}, Soot ${state.dithers.soot}`,
     hint: hint(),
   };
 }
@@ -118,6 +126,7 @@ export const HUD_STYLE = `
 .rf-hud-offers li.mine { background: rgba(242, 193, 78, 0.28); }
 .rf-hud-number, .rf-hud-weight { font-weight: 700; }
 .rf-hud-by { grid-column: 2 / 4; color: #cbbf9f; font-size: 12px; }
+.rf-hud-dithers { margin-top: 2px; color: #ff8f7d; }
 .rf-hud-dusk { margin-top: 2px; color: #f2c14e; }
 .rf-hud-hint { margin-top: 8px; color: #cbbf9f; }
 .rf-hud-refused { margin-top: 6px; color: #ff8f7d; }
@@ -137,6 +146,7 @@ export function renderHud(root: HTMLElement, content: HudContent, refused: strin
   root.replaceChildren(
     el('div', 'rf-hud-top', '', el('span', 'rf-hud-title', content.title), clock),
     el('div', `rf-hud-status ${content.side ?? ''}`, content.status),
+    ...(content.dithers === '' ? [] : [el('div', 'rf-hud-dithers', content.dithers)]),
     ...(content.dusk === '' ? [] : [el('div', 'rf-hud-dusk', content.dusk)]),
     el(
       'ol',

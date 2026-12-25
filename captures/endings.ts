@@ -21,4 +21,10 @@ export const endings = capture(async (c) => {
   await says(c, 'Dusk: Chalk wins on points');
   await c.wait(700);
   await c.shot('dusk', { clip: 'page' });
+
+  // Nobody offers a move, so the Umpire plays one.
+  await match(c, 'r3k3/8/pppppppp/8/8/PPPPPPPP/8/R3K3 w', 'e1', { sid: 'e8' }, bots);
+  await says(c, 'Dither marks (of 3): Chalk 1', 40_000);
+  await says(c, 'Soot to move');
+  await c.shot('dither', { clip: 'page' });
 });

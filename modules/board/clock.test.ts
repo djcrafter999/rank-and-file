@@ -1,7 +1,7 @@
 import { scenario, type TestWorld } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
-import { START } from '../chess/rules.ts';
-import { back, boardGame, offer, run, seated, WELL } from './testing.ts';
+import { applyMove, legalMoves, readPosition, squareName, START, startPosition, writePosition } from '../chess/rules.ts';
+import { back, boardGame, lines, offer, run, seated, WELL } from './testing.ts';
 
 /** Ticks until the position changes, from now. */
 async function ticksToMove(world: TestWorld, limit = 700): Promise<number> {
@@ -96,16 +96,59 @@ scenario('R13: the only legal move is played after 3 seconds with no vote', asyn
   expect(placement(world)).toBe('7k/8/8/8/8/8/1K6/8');
 });
 
-scenario('until M2, a turn with no offer plays a legal move picked by the seed', async (t) => {
+scenario('R12: a turn with no offer plays a legal move picked by the seed, and the side takes a mark', async (t) => {
   const played = async (seed: number) => {
     const world = await boardGame(t, { seed });
     run(world, 'board:start well_dispute');
     expect(await ticksToMove(world)).toBe(600);
+    expect(run(world, 'board:state well_dispute')).toContain('dither marks: Chalk 1, Soot 0');
     return placement(world);
   };
   const first = await played(1);
   expect(first).not.toBe(START.split(' ')[0]);
+  const legal = legalMoves(startPosition()).map((m) => writePosition(applyMove(startPosition(), m).position).split(' ')[0]);
+  expect(legal).toContain(first);
   expect(await played(1)).toBe(first);
   const others = [await played(2), await played(3), await played(4)];
   expect(others.some((o) => o !== first)).toBe(true);
+});
+
+scenario("R12: a side's third turn with no offer forfeits the match", async (t) => {
+  const world = await boardGame(t);
+  const board = world.server.modules.use('board');
+  // Behind their pawns, no move of the kings and rooks can end the match early.
+  const { ann, cal } = await seated(world, { ann: 'e1', cal: 'e8' }, 'r3k3/8/pppppppp/8/8/PPPPPPPP/8/R3K3 w');
+  const marks = () => /dither marks: (.*)/.exec(run(world, 'board:state well_dispute'))?.[1];
+  for (const n of [1, 2]) {
+    await ticksToMove(world);
+    expect(marks()).toBe(`Chalk ${n}, Soot 0`);
+    await world.advance({ ticks: 30 });
+    // An offer keeps Soot clear of marks.
+    const before = board.position(WELL);
+    const moves = legalMoves(readPosition(before ?? '') ?? startPosition());
+    await offer(cal, squareName(moves[0]?.from ?? 0) + squareName(moves[0]?.to ?? 0));
+    await ticksToMove(world);
+    await world.advance({ ticks: 30 });
+  }
+  const before = board.position(WELL);
+  await world.advance({ seconds: 30 });
+  expect(board.phase(WELL)).toBe('finished');
+  expect(board.position(WELL)).toBe(before);
+  await world.advance({ ticks: 1 });
+  expect(ann.events().filter((e) => e.name === 'board:dither').map((e) => e.data)).toEqual(
+    [1, 2, 3].map((n) => ({ board: WELL, side: 'chalk', marks: n })),
+  );
+  expect(ann.events().find((e) => e.name === 'board:matchEnded')?.data).toEqual({ board: WELL, winner: 'soot', how: 'dithers' });
+  expect(lines(cal)).toEqual([
+    'No offer from Chalk, so the Umpire moves for them. Dither mark 1 of 3.',
+    'No offer from Chalk, so the Umpire moves for them. Dither mark 2 of 3.',
+    'Chalk has dithered too often and forfeits. Soot wins The Well Dispute.',
+  ]);
+});
+
+scenario('R12, R13: a forced move is no dither', async (t) => {
+  const world = await boardGame(t);
+  await seated(world, { ann: 'a1' }, '7k/7p/8/8/8/8/1q6/K7 w');
+  await ticksToMove(world);
+  expect(run(world, 'board:state well_dispute')).toContain('dither marks: Chalk 0, Soot 0');
 });
