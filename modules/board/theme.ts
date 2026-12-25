@@ -77,6 +77,11 @@ const THEME = `
 .tw-panels .tw-chat-log { background: color-mix(in srgb, ${CHAT.slate} ${CHAT.alpha * 100}%, transparent); border: 2px solid #7a4a2a; border-radius: 0; }
 .tw-panels .tw-chat-input { background: var(--rf-paper); color: var(--rf-ink); border: 2px solid #7a4a2a; border-top: 0; border-radius: 0; }
 .tw-panels .tw-chat-input::placeholder { color: var(--rf-soft); opacity: 1; }
+/* Folded, the chat is one word in the corner. It opens for as long as somebody types in it. */
+.rf-chat-folded .tw-chat:not(:focus-within) { width: auto; }
+.rf-chat-folded .tw-chat:not(:focus-within) > .tw-chat-tabs, .rf-chat-folded .tw-chat:not(:focus-within) > .tw-chat-log { display: none; }
+.rf-chat-folded .tw-chat:not(:focus-within) > .tw-chat-input { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; }
+.rf-chat-folded .tw-chat:not(:focus-within)::after { content: 'Chat (C)'; padding: 1px 8px; background: var(--rf-paper); color: var(--rf-ink); border: 2px solid #7a4a2a; border-radius: 4px; }
 
 .tw-status { background: ${CHAT.slate} !important; color: ${PAPER} !important; }
 
@@ -97,4 +102,9 @@ export function applyTheme(): void {
   style.id = 'rf-theme';
   style.textContent = THEME;
   document.head.append(style);
+}
+
+/** Folds the chat away, or opens it again. */
+export function foldChat(): void {
+  document.body.classList.toggle('rf-chat-folded');
 }

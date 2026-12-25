@@ -8,7 +8,7 @@ import { overlay } from './overlay.ts';
 import { button, rosterContent, RosterPanel } from './roster.ts';
 import { recordContent, RecordPanel } from './record-panel.ts';
 import { type RulesPage, RulesPanel, rulesPages } from './rules-panel.ts';
-import { applyTheme } from './theme.ts';
+import { applyTheme, foldChat } from './theme.ts';
 import { rows, Speeches } from './umpire.ts';
 import {
   BackIntent,
@@ -135,6 +135,8 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
   ctx.onTileClick((tile, button) => button === 'primary' && input.click(tile));
   for (let n = 1; n <= 9; n++) ctx.bind(`Digit${n}`, `Back offer ${n}`, () => input.key(n));
 
+  // In a small window the chat lies over a corner of the board.
+  ctx.bind('KeyC', 'Fold the chat away', foldChat);
   ctx.bind('KeyB', 'Step in for the picked statue', () => input.stepIn());
 
   ctx.effect({
