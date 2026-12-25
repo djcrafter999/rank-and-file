@@ -66,6 +66,13 @@ export const Seat = defineComponent({
   sync: 'observers',
 });
 
+/** How a match ended: checkmate has a winner, stalemate is a draw (R20). */
+export const ResultSchema = z.strictObject({
+  winner: SideSchema.nullable(),
+  how: z.enum(['checkmate', 'stalemate']),
+});
+export type Result = z.output<typeof ResultSchema>;
+
 const SquareSchema = z.string().regex(/^[a-h][1-8]$/);
 
 /** A live offer, as everyone near the board sees it. */
@@ -103,6 +110,8 @@ export const BoardState = defineComponent({
     seated: z.strictObject({ chalk: z.number().int(), soot: z.number().int() }),
     offers: z.array(OfferViewSchema),
     lastMove: z.strictObject({ from: SquareSchema, to: SquareSchema }).nullable(),
+    /** The result, while the board is Finished. */
+    result: ResultSchema.nullable(),
   }),
   version: 1,
   persist: false,
@@ -153,6 +162,13 @@ export const MovePlayed = defineEvent({
   broadcast: true,
 });
 
+/** A match ended with a result (R29). A reset by an admin has none and raises nothing. */
+export const MatchEnded = defineEvent({
+  name: 'board:matchEnded',
+  schema: z.strictObject({ board: z.string(), ...ResultSchema.shape }),
+  broadcast: true,
+});
+
 /** Why an offer or a back is refused, in words. The chess reasons are in the `chess` module. */
 export const REFUSALS: Readonly<Record<string, string>> = {
   not_seated: 'You are not in this match.',
@@ -178,7 +194,7 @@ export const boardModule = defineModule({
   entityTypes: { board_anchor: BoardAnchorSchema },
   components: { Seat, BoardState, Ballot },
   intents: { OfferIntent, BackIntent },
-  events: { MovePlayed },
+  events: { MovePlayed, MatchEnded },
 });
 
 /** What other modules and tests get from `ctx.use('board')`. */

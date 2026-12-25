@@ -37,6 +37,8 @@ Both are refused with a code; `REFUSALS` in `shared.ts` has the words.
 
 - `board:movePlayed` `{ board, side, piece, from, to, taken, check }`: a move
   was chosen; its pieces are on their way.
+- `board:matchEnded` `{ board, winner, how }`: checkmate, or stalemate with
+  no winner.
 
 ## Components
 

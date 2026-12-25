@@ -1,4 +1,5 @@
 import type { EntityId, MapId } from '@flagstone-engine/schema';
+import type {} from '@flagstone-engine/chat/shared';
 import type { ServerContext } from '@flagstone-engine/server';
 import {
   Blocker,
@@ -19,9 +20,11 @@ import {
   type BoardDef,
   type boardModule,
   BoardState,
+  MatchEnded,
   MovePlayed,
   type OfferView,
   type Phase,
+  type Result,
   Seat,
   VARIANT_SIZE,
 } from './shared.ts';
@@ -44,6 +47,8 @@ interface Offer {
   readonly by: EntityId;
   readonly byName: string;
 }
+
+const SIDE_NAMES: Readonly<Record<chess.Side, string>> = { chalk: 'Chalk', soot: 'Soot' };
 
 const KIND_NAMES: Readonly<Record<chess.Kind, string>> = {
   pawn: 'Pawn',
@@ -79,6 +84,7 @@ export class BoardRun {
   readonly pieces = new Map<chess.SquareIndex, EntityId>();
   /** The tick the current phase ends at, if it ends by itself. */
   endsAt: number | null = null;
+  private result: Result | null = null;
   private lastMove: chess.Move | null = null;
   /** The legal moves of this turn, and the tick it began. */
   private legal: readonly chess.Move[] = [];
@@ -163,7 +169,8 @@ export class BoardRun {
     } else if (this.phase === 'turn') {
       const move = this.decided();
       if (move !== null) this.play(move);
-    } else if (this.phase === 'playing' && tick >= (this.endsAt ?? 0)) this.startTurn();
+    } else if (this.phase === 'playing' && tick >= (this.endsAt ?? 0)) this.afterMove();
+    else if (this.phase === 'finished' && tick >= (this.endsAt ?? 0)) this.reset();
     if (this.running && tick % SWEEP_EVERY === 0) this.sweep();
   }
 
@@ -188,6 +195,7 @@ export class BoardRun {
    */
   start(): void {
     this.pieces.clear();
+    this.result = null;
     this.lastMove = null;
     for (const [square, piece] of this.position.squares.entries()) {
       if (piece === null) continue;
@@ -279,6 +287,7 @@ export class BoardRun {
     this.endsAt = null;
     this.offers = [];
     this.lastMove = null;
+    this.result = null;
   }
 
   // The clock (R6, R10, R11, R13)
@@ -347,6 +356,46 @@ export class BoardRun {
       taken: taken?.kind ?? null,
       check: chess.inCheck(position, position.toMove),
     });
+  }
+
+  /** The move is done: announce a check, end the match, or start the other side's clock (R20). */
+  private afterMove(): void {
+    const { check, end } = chess.statusOf(this.position);
+    const side = this.position.toMove;
+    if (end === 'checkmate') this.finish({ winner: chess.otherSide(side), how: end });
+    else if (end === 'stalemate') this.finish({ winner: null, how: end });
+    else {
+      if (check) this.announce(`Check! ${SIDE_NAMES[side]}'s king is attacked.`);
+      this.startTurn();
+    }
+  }
+
+  /** Ends the match (R29): everyone is free at once, and the board is Gathering again 15 seconds later. */
+  private finish(result: Result): void {
+    const { world, config } = this.ctx;
+    this.clearBoard();
+    this.result = result;
+    this.phase = 'finished';
+    this.endsAt = world.tick + world.ticksFor(config.resetMs);
+    this.announce(
+      result.winner === null
+        ? `Stalemate. ${this.def.name} is a draw.`
+        : `Checkmate! ${SIDE_NAMES[result.winner]} wins ${this.def.name}.`,
+    );
+    this.instance.events.emit(MatchEnded, { board: this.id, ...result });
+  }
+
+  /** Says a system line to everyone in the enclosure. The Umpires take this over in M3. */
+  private announce(text: string): void {
+    const { entities } = this.instance;
+    const { from, to } = this.layout.enclosure;
+    const near = entities.with(PlayerControlled, Position).filter((id) => {
+      const at = entities.get(id, Position);
+      if (at === undefined) return false;
+      const { x, y } = this.toLocal(at);
+      return x >= from.x && x <= to.x && y >= from.y && y <= to.y;
+    });
+    this.ctx.use('chat').system(text, near);
   }
 
   /** Takes a piece off the board: a statue is gone, a player goes to the stands and is free (the bench comes in M2). */
@@ -446,6 +495,7 @@ export class BoardRun {
         from: chess.squareName(this.lastMove.from),
         to: chess.squareName(this.lastMove.to),
       },
+      result: this.result,
     });
     for (const side of ['chalk', 'soot'] as const) {
       const players = this.seatedOn(side);
