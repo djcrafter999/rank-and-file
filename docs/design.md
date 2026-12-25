@@ -336,7 +336,8 @@ dusk rule caps the worst case at 60 minutes on the 30 second board.
   side member may offer any piece's move (R7), an idle side still moves
   (R12), a leaver's piece becomes a statue (R27), and one player's bad
   back is one vote. Heckles are canned text. Offers are capped (R7).
-  Moderators have the engine's mute, plus an admin command to unseat.
+  Moderators have the engine's mute, kick and ban, and `board:unseat`,
+  which takes a player out of one match (`docs/moderation.md`).
 - **Logging out mid-match** is R27. A restart mid-match is R37.
 
 ## Maps

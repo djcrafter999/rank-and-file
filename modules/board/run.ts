@@ -123,6 +123,8 @@ export class BoardRun {
   record: BoardRecord;
   /** The side of each character who left this match (R27). */
   private readonly leavers = new Map<string, chess.Side>();
+  /** Characters a moderator took out of this match: they get no seat in it again (`board:unseat`). */
+  private readonly unseated = new Set<string>();
   /** Dither marks this match (R12). */
   private dithers = { chalk: 0, soot: 0 };
   private lastMove: chess.Move | null = null;
@@ -289,6 +291,7 @@ export class BoardRun {
     for (const side of [this.peopled.chalk, this.peopled.soot]) side.clear();
     this.moves = 0;
     this.leavers.clear();
+    this.unseated.clear();
     this.result = null;
     this.lastMove = null;
     for (const [square, piece] of this.position.squares.entries()) {
@@ -940,6 +943,7 @@ export class BoardRun {
   stepIn(entity: EntityId, square: chess.SquareIndex): string | null {
     if (this.phase === 'playing') return 'move_being_played';
     if (this.phase !== 'turn') return 'no_match';
+    if (this.unseated.has(this.characterOf(entity) ?? '')) return 'unseated';
     const seat = this.seats.get(entity);
     if (seat !== undefined && seat.square !== null) return 'already_a_piece';
     const side = seat?.side ?? this.benchUnder(entity);
@@ -976,12 +980,29 @@ export class BoardRun {
   leaveMatch(entity: EntityId): string | null {
     if (!this.running) return 'no_match';
     this.wentAway(entity);
+    this.sendOff(entity);
+    return null;
+  }
+
+  /**
+   * A moderator takes a player out of the match (`board:unseat`). It is like
+   * leaving, but the match does not hold their side for them: they are not
+   * seated again until the next one.
+   */
+  unseatForGood(entity: EntityId): void {
+    const character = this.characterOf(entity);
+    if (character !== undefined) this.unseated.add(character);
+    this.leave(entity);
+    this.sendOff(entity);
+  }
+
+  /** Puts a player who has just given up their seat outside the rope. */
+  private sendOff(entity: EntityId): void {
     // Leaving may have ended the match, and then everyone is free where they stand.
-    if (!this.running) return null;
+    if (!this.running) return;
     this.clearStrays();
     // On their way to a square already, they are sent on from there.
     if (this.beingCarried(entity)) this.carryToFree(entity, this.layout.stands);
-    return null;
   }
 
   /** A player gives up their seat, by choice or by leaving the world. The match remembers their side (R27). */
