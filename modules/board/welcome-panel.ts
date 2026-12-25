@@ -94,6 +94,8 @@ const STYLE = `
 .rf-welcome-board { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 8px; }
 .rf-welcome-key { display: grid; grid-template-columns: 62px 1fr; }
 .rf-welcome-key > :first-child { color: var(--rf-gold); font-weight: 700; }
+/* On a narrow page the steps and the lists stand one under the other. */
+@media (max-width: 640px) { .rf-welcome-steps, .rf-welcome-lists { grid-template-columns: 1fr; } .rf-welcome-steps svg { display: none; } }
 @media (max-height: 640px) { .rf-welcome-steps svg { display: none; } }
 `;
 

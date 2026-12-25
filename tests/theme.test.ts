@@ -1,3 +1,4 @@
+import { globSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { isLow, sandLeft } from '../modules/board/hud.ts';
 import { sandglass } from '../modules/board/sandglass.ts';
@@ -28,6 +29,15 @@ test("the chat's lines are at least 4.5 to 1 on the slate, with the lightest squ
   const under = slate.map((c, i) => c * CHAT.alpha + (square[i] ?? 0) * (1 - CHAT.alpha));
   // The engine's four colours, and the side channel's.
   for (const line of ['#f2f2f2', '#ffd78a', '#e39bff', '#8ad4ff', '#f2c14e']) expect(contrast(rgb(line), under), line).toBeGreaterThanOrEqual(4.5);
+});
+
+test('no words on the page are smaller than 13 pixels', () => {
+  const files = globSync('modules/**/*.ts').filter((file) => !file.endsWith('.test.ts'));
+  const sizes = files.flatMap((file) =>
+    [...readFileSync(file, 'utf8').matchAll(/(?:font-size:|font:)[^;`]*?(\d+)px/g)].map(([rule, size]) => ({ file, rule, size: Number(size) })),
+  );
+  expect(sizes.length).toBeGreaterThan(10);
+  expect(sizes.filter(({ size }) => size < 13)).toEqual([]);
 });
 
 test('the sand runs from the upper bulb to the lower one, and none is lost', () => {

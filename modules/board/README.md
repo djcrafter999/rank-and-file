@@ -159,7 +159,7 @@ the event is about, or the middle of the board. Effects and sounds cue on it. Al
   Umpire, has the voting
   rules a page at a time, with the numbers of the board you are at. On a small
   board the first page is about Los Alamos chess (R36). `rules(page)` adds a page.
-- Click one of your side's pieces, then a green square, to offer. With
+- Click one of your side's pieces, then a dotted square, to offer. With
   nothing picked, clicking a square your own piece can reach offers that
   move. A pawn's move to the last rank first shows the pieces to choose
   from (four, or three on a small board): the queen on the square itself, the others behind it. Keys 1 to 9 back an offer. From
