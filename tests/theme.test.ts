@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { isLow, sandLeft } from '../modules/board/hud.ts';
 import { sandglass } from '../modules/board/sandglass.ts';
 import { CHAT, COLORS } from '../modules/board/theme.ts';
+import { STONES } from '../modules/longgame/panel.ts';
 
 const rgb = (hex: string): number[] => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
 /** The contrast of two colours, from 1 to 21, as WCAG 2 counts it. */
@@ -29,6 +30,11 @@ test("the chat's lines are at least 4.5 to 1 on the slate, with the lightest squ
   const under = slate.map((c, i) => c * CHAT.alpha + (square[i] ?? 0) * (1 - CHAT.alpha));
   // The engine's four colours, and the side channel's.
   for (const line of ['#f2f2f2', '#ffd78a', '#e39bff', '#8ad4ff', '#f2c14e']) expect(contrast(rgb(line), under), line).toBeGreaterThanOrEqual(4.5);
+});
+
+test("the Long Game's small figures are at least 3 to 1 on either square", () => {
+  for (const figure of ['chalk', 'soot'] as const)
+    for (const square of ['light', 'dark'] as const) expect(contrast(rgb(STONES[figure]), rgb(STONES[square])), `${figure} on ${square}`).toBeGreaterThanOrEqual(3);
 });
 
 test('no words on the page are smaller than 13 pixels', () => {
