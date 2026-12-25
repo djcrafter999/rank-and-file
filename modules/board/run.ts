@@ -34,6 +34,7 @@ import {
   type Result,
   resultWords,
   Seat,
+  type SeatInfo,
   SteppedIn,
   Switches,
   VARIANT_SIZE,
@@ -690,6 +691,17 @@ export class BoardRun {
     if (this.sent.get(key) === text && this.instance.entities.has(entity, def)) return;
     this.sent.set(key, text);
     this.instance.entities.set(entity, def, value);
+  }
+
+  seatInfo(entity: EntityId): SeatInfo | undefined {
+    const seat = this.seats.get(entity);
+    if (seat === undefined) return undefined;
+    const { name, side, square } = seat;
+    return { entity, name, board: this.id, side, square: square === null ? null : chess.squareName(square) };
+  }
+
+  seatInfos(): SeatInfo[] {
+    return [...this.seats.keys()].flatMap((entity) => this.seatInfo(entity) ?? []);
   }
 
   seatedOn(side: chess.Side): SeatedPlayer[] {

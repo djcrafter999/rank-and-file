@@ -1,6 +1,6 @@
-import { z } from '@flagstone-engine/schema';
+import { type EntityId, z } from '@flagstone-engine/schema';
 import { defineComponent, defineEvent, defineIntent, defineModule } from '@flagstone-engine/sim';
-import { KINDS, PROMOTIONS } from '../chess/rules.ts';
+import { KINDS, PROMOTIONS, type Side } from '../chess/rules.ts';
 
 /** Tile tags this module gives a meaning (`tags` in a tileset). */
 export const BOARD_TAGS = {
@@ -374,6 +374,16 @@ export const boardModule = defineModule({
   events: { MatchStarted, OfferMade, BackMoved, MoveBacked, MovePlayed, Promotion, SteppedIn, Dither, MatchEnded },
 });
 
+/** A player's place in a match, as other modules see it. */
+export interface SeatInfo {
+  readonly entity: EntityId;
+  readonly name: string;
+  readonly board: string;
+  readonly side: Side;
+  /** The square of the piece they are, or null on the bench (R24). */
+  readonly square: string | null;
+}
+
 /** What other modules and tests get from `ctx.use('board')`. */
 export interface BoardApi {
   readonly config: BoardConfig;
@@ -389,6 +399,10 @@ export interface BoardApi {
   pieceOn(board: string, square: string): number | undefined;
   /** The board an entity is seated at. */
   seatedAt(entity: number): string | undefined;
+  /** An entity's place in the match they are seated at. */
+  seat(entity: number): SeatInfo | undefined;
+  /** Everyone seated at a board, on the board and on the benches, in the order they were seated. */
+  seated(board: string): readonly SeatInfo[];
 }
 
 declare module '@flagstone-engine/sim' {

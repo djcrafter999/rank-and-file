@@ -91,5 +91,7 @@ export const board = defineServer(boardModule, (ctx): BoardApi => {
       return square === null ? undefined : boards.get(id)?.pieces.get(square);
     },
     seatedAt: (entity) => boardOf(entity as EntityId)?.id,
+    seat: (entity) => boardOf(entity as EntityId)?.seatInfo(entity as EntityId),
+    seated: (id) => boards.get(id)?.seatInfos() ?? [],
   };
 });

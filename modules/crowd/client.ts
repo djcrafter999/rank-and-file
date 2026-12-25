@@ -1,4 +1,27 @@
+import type {} from '@flagstone-engine/chat/client';
 import { defineClient } from '@flagstone-engine/client';
-import { crowdModule } from './shared.ts';
+import type {} from '../board/client.ts';
+import { crowdModule, REFUSALS, SIDE_CHANNEL } from './shared.ts';
+import { SideInput } from './side-input.ts';
 
-export const crowd = defineClient(crowdModule, () => ({}));
+/** Longest line of the chat module (`flagstone.config.ts`). */
+const MAX_LINE = 200;
+
+export const crowd = defineClient(crowdModule, (ctx) => {
+  const board = ctx.use('board');
+  const chat = ctx.use('chat');
+
+  // The side channel (R30): a tab, `/side` from any tab, and key Y.
+  chat.channel({ channel: SIDE_CHANNEL, label: 'Side', slash: 'side', color: '#f2c14e' });
+  let sideInput: SideInput | undefined;
+  board.hud(() => {
+    sideInput = new SideInput((text) => chat.submit(`/side ${text}`), MAX_LINE);
+    return sideInput.element;
+  });
+  ctx.bind('KeyY', 'Talk to your side', () => {
+    if (board.seat() === null) board.tell(REFUSALS.not_seated ?? '');
+    else sideInput?.open();
+  });
+
+  return {};
+});
