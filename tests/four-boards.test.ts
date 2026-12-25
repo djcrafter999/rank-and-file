@@ -4,9 +4,30 @@ import { expect } from 'vitest';
 import { applyMove, legalMoves, type Position, readPosition, squareName, startPosition, writePosition } from '../modules/chess/rules.ts';
 import { BoardState, UmpireSays } from '../modules/board/shared.ts';
 import {
-  at, back, boardGame, BRIDGE, GOOSE, HEDGE, linesOf, mismatches, offer, onBench, place, playMove, run, seated, sideTile, tileOf, UMPIRES, type UmpireName, WELL,
+  at,
+  back,
+  boardGame,
+  BRIDGE,
+  configOf,
+  FLOOR,
+  GOOSE,
+  HEDGE,
+  linesOf,
+  mismatches,
+  offer,
+  onBench,
+  place,
+  playMove,
+  RULES,
+  run,
+  seated,
+  sideTile,
+  tileOf,
+  type UmpireName,
+  UMPIRES,
+  WELL,
 } from '../modules/board/testing.ts';
-import { SIDE_CHANNEL } from '../modules/crowd/shared.ts';
+import { CrowdConfigSchema, SIDE_CHANNEL } from '../modules/crowd/shared.ts';
 
 const sideLines = (bot: Bot) => bot.heard().filter((l) => l.channel === SIDE_CHANNEL).map((l) => l.text);
 
@@ -56,11 +77,11 @@ scenario('M4: four matches run at once and share nothing, while people walk betw
     Object.fromEntries(tables.map(({ id, bots }) => [id, bots[0]?.entities().map((e) => e.get(BoardState)).find((s) => s?.board === id)?.endsAt]));
   expect(new Set(Object.values(clocks())).size).toBe(4);
 
-  // One point of order gives its own board ten seconds, and no other.
+  // One point of order gives its own board more time, and no other.
   const before = clocks();
   expect(await tables[1]?.bots[0]?.intent('crowd:pointOfOrder', {})).toEqual({ ok: true });
   await world.advance({ ticks: 1 });
-  expect(clocks()).toEqual({ ...before, [HEDGE]: (before[HEDGE] ?? 0) + 10_000 });
+  expect(clocks()).toEqual({ ...before, [HEDGE]: (before[HEDGE] ?? 0) + CrowdConfigSchema.parse(configOf('crowd')).pointOfOrderMs });
 
   // Four people go round the stands, each starting at another board.
   const walkers = guests.map((bot, i) => ({ bot, i, stop: i, visits: 0 }));
@@ -167,7 +188,7 @@ scenario('R40, R30: someone taken on one board can walk to another, and has no p
   const world = await boardGame(t, { boards: { [WELL]: { clockMs: 600_000 }, [HEDGE]: { minimum: 1, clockMs: 600_000 } } });
   const board = world.server.modules.use('board');
   const { ann, ben, sid } = await seated(world, { ann: 'e1', ben: 'e4', sid: 'd5' }, '4k3/8/8/3p4/4P3/8/8/4K3 b');
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await playMove(world, sid, 'd5e4');
   expect(onBench('chalk', at(world, ben.self().id))).toBe(true);
   /** Ben walks, by the same path anyone would take. */
@@ -183,7 +204,7 @@ scenario('R40, R30: someone taken on one board can walk to another, and has no p
   await world.advance({ seconds: 2 });
   expect(board.phase(HEDGE)).toBe('gathering');
   await place(world, { bea: 'e2' }, HEDGE);
-  await world.advance({ seconds: 21 });
+  await world.advance({ ms: RULES.countdownMs + 1000 });
   expect(board.phase(HEDGE)).toBe('turn');
   expect(board.seated(HEDGE).map((s) => s.name).sort()).toEqual(['bea', 'cal']);
   expect(board.seatedAt(ben.self().id)).toBe(WELL);

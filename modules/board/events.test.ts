@@ -2,7 +2,7 @@ import type { Bot } from '@flagstone-engine/bots';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import { MoveBacked } from './shared.ts';
-import { back, boardGame, greenOf, middle, offer, playMove, run, seated, spot, WELL } from './testing.ts';
+import { back, boardGame, FLOOR, greenOf, middle, offer, PLAYED, playMove, run, seated, spot, WELL } from './testing.ts';
 
 /** The match events a player was sent, by name without the prefix, and the last event of a name. */
 const names = (bot: Bot) => bot.events().filter((e) => e.name.startsWith('board:') && !['board:umpireSays', 'board:welcome'].includes(e.name)).map((e) => e.name.slice(6));
@@ -36,7 +36,7 @@ scenario('a match with a capture, a check and a mate raises each event once, at 
   expect(last(ann, 'matchStarted')).toEqual({ board: WELL, players, at: middle() });
 
   // Ann takes Tom: an offer, and Bea's back decides it.
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await offer(ann, 'a1a5');
   await world.advance({ ticks: 1 });
   expect(names(ann)).toEqual(['matchStarted', 'offerMade']);
@@ -85,14 +85,14 @@ scenario('a match with a capture, a check and a mate raises each event once, at 
 scenario('promoting and stepping in raise their events, and a repeated back raises none', async (t) => {
   const world = await boardGame(t);
   const { ann, bea, sid } = await seated(world, { ann: 'b7', bea: 'e1', sid: 'h7' }, '8/1P5k/8/8/8/8/P7/4K3 w');
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await offer(bea, 'e1e2');
   await back(bea, 1);
   await world.advance({ ticks: 1 });
   expect(names(ann)).not.toContain('backMoved');
   await offer(ann, 'b7b8', 'rook');
   await back(bea, 2);
-  await world.advance({ ticks: 32 });
+  await world.advance(PLAYED);
   expect(last(sid, 'promotion')).toEqual({ board: WELL, side: 'chalk', square: 'b8', piece: 'rook', player: ann.self().id, at: spot('b8') });
   expect(last(sid, 'movePlayed')).toMatchObject({ promotion: 'rook', check: false, mate: false });
   await playMove(world, sid, 'h7h6');

@@ -1,7 +1,7 @@
 import type { Bot } from '@flagstone-engine/bots';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
-import { boardGame, offer, onBench, at, run, seated } from '../board/testing.ts';
+import { at, boardGame, FLOOR, offer, onBench, run, seated } from '../board/testing.ts';
 import { SIDE_CHANNEL } from './shared.ts';
 
 const heard = (bot: Bot) => bot.heard().filter((l) => l.channel === SIDE_CHANNEL).map((l) => `${l.from}: ${l.text}`);
@@ -17,7 +17,7 @@ scenario('R30: a line to the side reaches that side of that match, bench include
   run(world, 'teleport yan 83 17');
   await world.advance({ ticks: 1 });
   run(world, 'board:start hedge_dispute');
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await offer(sid, 'd5e4');
   await world.advance({ ticks: 2 });
   expect(onBench('chalk', at(world, ben.self().id))).toBe(true);

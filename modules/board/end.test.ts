@@ -1,7 +1,7 @@
 import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import { START } from '../chess/rules.ts';
-import { boardGame, ENDINGS, greenOf, hob, matchStatues, middle, playMove, run, said, seated, WELL } from './testing.ts';
+import { boardGame, ENDINGS, greenOf, hob, matchStatues, middle, playMove, RULES, run, said, seated, ticksOf, WELL } from './testing.ts';
 
 const GATES = [
   [24, 16],
@@ -37,20 +37,20 @@ scenario('R20, R29: the four-move mate is a win for Chalk, and the board resets'
   expect(await ann.step('north')).toEqual({ ok: true });
   expect(await ann.moveTo(24, 26)).toEqual({ ok: true });
 
-  // 15 seconds after the end it is Gathering, set up afresh.
+  // After its wait it is Gathering, set up afresh.
   run(world, 'board:state well_dispute');
-  await world.advance({ seconds: 15 });
+  await world.advance({ ms: RULES.resetMs });
   expect(board.phase(WELL)).toBe('gathering');
   expect(board.position(WELL)).toBe(START);
 });
 
-scenario('R29: the board stays Finished for exactly 15 seconds', async (t) => {
+scenario('R29: the board stays Finished for its whole wait, to the tick', async (t) => {
   const world = await boardGame(t);
   const board = world.server.modules.use('board');
   const { ann } = await seated(world, { ann: 'g6' }, '7k/8/5QK1/8/8/8/8/8 w');
   await playMove(world, ann, 'f6g7');
   expect(board.phase(WELL)).toBe('finished');
-  await world.advance({ ticks: 299 });
+  await world.advance({ ticks: ticksOf(RULES.resetMs) - 1 });
   expect(board.phase(WELL)).toBe('finished');
   await world.advance({ ticks: 1 });
   expect(board.phase(WELL)).toBe('gathering');

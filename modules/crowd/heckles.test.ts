@@ -1,8 +1,8 @@
 import type { Bot } from '@flagstone-engine/bots';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect, test } from 'vitest';
-import { boardGame, run } from '../board/testing.ts';
-import { heckleText } from './shared.ts';
+import { boardGame, configOf, run, ticksOf } from '../board/testing.ts';
+import { CrowdConfigSchema, heckleText } from './shared.ts';
 
 const heckle = (bot: Bot, name: string) => bot.intent('crowd:heckle', { heckle: `rank-and-file:heckle_${name}` });
 const heard = (bot: Bot) => bot.heard().filter((l) => l.channel === 'local').map((l) => `${l.from}: ${l.text}`);
@@ -21,7 +21,7 @@ scenario('R31: a heckle from the stands carries to the far bench, and not to the
   expect(heard(cos as Bot)).toEqual([]);
 });
 
-scenario('R31: one heckle every 3 seconds for each player', async (t) => {
+scenario('R31: a player waits between heckles, and others do not wait for them', async (t) => {
   const world = await boardGame(t);
   const [eve, ben] = (await world.bots('eve', 'ben')) as [Bot, Bot];
   run(world, 'teleport eve 17 20');
@@ -29,16 +29,17 @@ scenario('R31: one heckle every 3 seconds for each player', async (t) => {
   await world.advance({ ticks: 1 });
   expect(await heckle(eve, 'push')).toEqual(OKAY);
   const first = world.tick;
+  const gap = ticksOf(CrowdConfigSchema.parse(configOf('crowd')).heckleGapMs);
   // The intent is handled in the tick after it is sent.
-  await world.advance({ ticks: 39 });
+  await world.advance({ ticks: gap - 21 });
   expect(await heckle(eve, 'shame')).toEqual({ ok: false, code: 'too_soon' });
-  expect(world.tick - first).toBe(40);
+  expect(world.tick - first).toBe(gap - 20);
   expect(await heckle(ben, 'shame')).toEqual(OKAY);
   await world.advance({ ticks: 17 });
   expect(await heckle(eve, 'huzzah')).toEqual({ ok: false, code: 'too_soon' });
-  expect(world.tick - first).toBe(59);
+  expect(world.tick - first).toBe(gap - 1);
   expect(await heckle(eve, 'huzzah')).toEqual(OKAY);
-  expect(world.tick - first).toBe(60);
+  expect(world.tick - first).toBe(gap);
   await world.advance({ ticks: 1 });
   expect(heard(ben)).toEqual(['eve: Push!', 'ben: Shame!', 'eve: Huzzah!']);
 });

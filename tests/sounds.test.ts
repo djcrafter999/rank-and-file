@@ -2,7 +2,8 @@ import type { Bot } from '@flagstone-engine/bots';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import { clientOf } from '../modules/board/drawing.ts';
-import { at, boardGame, onBench, playMove, run, seated, tileOf } from '../modules/board/testing.ts';
+import { CrowdConfigSchema } from '../modules/crowd/shared.ts';
+import { at, boardGame, configOf, FLOOR, FORCED, onBench, playMove, RULES, run, seated, tileOf } from '../modules/board/testing.ts';
 
 /** How many times the server had a bot's browser play the tick. */
 const ticks = (bot: Bot): number =>
@@ -14,14 +15,14 @@ scenario('the last ten seconds tick for the side to move, on the board and on th
   const eve = await world.bot('eve');
   run(world, 'teleport eve 32 20');
   const { ann, bea, sid } = await seated(world, { ann: 'e4', bea: 'd1', sid: 'e8' }, '4k3/8/8/3p4/4P3/8/P6P/3QK3 b');
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   // Ann is taken and goes to the bench.
   await playMove(world, sid, 'd5e4');
   await world.advance({ ticks: 1 });
   expect(onBench('chalk', at(world, ann.self().id))).toBe(true);
   const before = ticks(sid);
 
-  await world.advance({ seconds: 19 });
+  await world.advance({ ms: RULES.well.clockMs - 11_000 });
   expect([ann, bea].map(ticks)).toEqual([0, 0]);
   await world.advance({ seconds: 5 });
   const early = ticks(ann);
@@ -30,7 +31,7 @@ scenario('the last ten seconds tick for the side to move, on the board and on th
   expect(await bea.intent('crowd:pointOfOrder', {})).toEqual({ ok: true });
   await world.advance({ seconds: 3 });
   expect(ticks(ann)).toBe(early);
-  await world.advance({ seconds: 15 });
+  await world.advance({ ms: CrowdConfigSchema.parse(configOf('crowd')).pointOfOrderMs + 5000 });
   expect(ticks(ann)).toBe(early + 10);
   expect(ticks(bea)).toBe(early + 10);
   expect([sid, eve].map(ticks)).toEqual([before, 0]);
@@ -44,7 +45,7 @@ scenario('a call made right chimes for its caller only, and a move that plays it
   await world.advance({ ticks: 2 });
   // The king has only h7 to go to.
   expect(await ann.intent('crowd:call', { square: 'h8' })).toEqual({ ok: true });
-  await world.advance({ seconds: 5 });
+  await world.advance(FORCED);
   expect(at(world, sid.self().id)).toEqual(tileOf('h7'));
   expect(heard(ann, 'crowd:calledIt')).toBe(1);
   expect([bea, sid, eve].map((bot) => heard(bot, 'crowd:calledIt'))).toEqual([0, 0, 0]);

@@ -5,7 +5,7 @@ import { Position } from '@flagstone-engine/sim';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import { clientOf, itemsOf } from '../modules/board/drawing.ts';
-import { boardGame, greenOf, offer, playMove, run, seated, tileOf, WELL } from '../modules/board/testing.ts';
+import { boardGame, FLOOR, FORCED, greenOf, offer, playMove, RULES, run, seated, tileOf, WELL } from '../modules/board/testing.ts';
 
 /** A browser that draws only the particles, and is sent on what its bot gets. */
 class Watcher {
@@ -44,7 +44,7 @@ scenario('a capture, a check, a promotion and a mate each burst at their own squ
   const eve = await world.bot('eve');
   run(world, 'teleport eve 32 20');
   const { ann, sid } = await seated(world, { ann: 'c7', sid: 'h8' }, '3r3k/2P5/1R6/8/8/8/8/K5R1 w');
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   const watcher = new Watcher(eve);
   expect(watcher.pass(100)).toEqual([]);
 
@@ -57,7 +57,7 @@ scenario('a capture, a check, a promotion and a mate each burst at their own squ
   expect(watcher.pass(3000)).toEqual([]);
 
   // The king has one move, which plays itself.
-  await world.advance({ seconds: 5 });
+  await world.advance(FORCED);
   expect(world.server.modules.use('board').pieceOn(WELL, 'h7')).toBe(sid.self().id);
   expect(watcher.pass(100)).toEqual([]);
   await playMove(world, ann, 'd8g8');
@@ -108,7 +108,7 @@ scenario('each offer glows on its square in the colour of its side until the tur
   expect(watcher.count).toBeLessThan(200);
 
   // The clock runs out, and the glow goes with the turn.
-  await world.advance({ seconds: 32 });
+  await world.advance({ ms: RULES.well.clockMs + 2000 });
   expect(glows()).toEqual([]);
   watcher.pass(3000);
   expect(watcher.count).toBe(0);

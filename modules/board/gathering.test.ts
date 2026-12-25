@@ -2,9 +2,9 @@ import type { EntityId } from '@flagstone-engine/schema';
 import { Sprite } from '@flagstone-engine/sim';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
-import { at, boardGame, GREEN, greenOf, HEDGE, place, run, tileOf, WELL } from './testing.ts';
+import { at, boardGame, GREEN, greenOf, HEDGE, place, RULES, run, ticksOf, tileOf, WELL } from './testing.ts';
 
-scenario('R2: two players a side start a 20 second countdown, and each is seated as their piece', async (t) => {
+scenario('R2: two players a side start the countdown, and each is seated as their piece', async (t) => {
   const world = await boardGame(t);
   const board = world.server.modules.use('board');
   const [ann, bea, cal, dot] = await world.bots('ann', 'bea', 'cal', 'dot');
@@ -18,7 +18,7 @@ scenario('R2: two players a side start a 20 second countdown, and each is seated
   expect(await dot.moveTo(24, 17)).toEqual({ ok: true });
   await world.advance({ ticks: 5 });
   expect(board.phase(WELL)).toBe('countdown');
-  await world.advance({ seconds: 19 });
+  await world.advance({ ms: RULES.countdownMs - 1000 });
   expect(board.phase(WELL)).toBe('countdown');
   await world.advance({ ticks: 20 });
   expect(board.phase(WELL)).toBe('turn');
@@ -47,9 +47,9 @@ scenario('R2: a side that drops below the minimum cancels the countdown', async 
   expect(board.phase(WELL)).toBe('gathering');
   await world.advance({ seconds: 15 });
   expect(board.phase(WELL)).toBe('gathering');
-  // Coming back starts the whole 20 seconds again.
+  // Coming back starts the whole countdown again.
   expect(await ann.step('south')).toEqual({ ok: true });
-  await world.advance({ seconds: 19 });
+  await world.advance({ ms: RULES.countdownMs - 1000 });
   expect(board.phase(WELL)).toBe('countdown');
   await world.advance({ seconds: 2 });
   expect(board.phase(WELL)).toBe('turn');
@@ -63,7 +63,7 @@ scenario('R3: strays go to the stands, and statues fill the empty squares', asyn
   if (!eve || !fay) throw new Error('no bots');
   await place(world, { ann: 'e2', bea: 'd2', cal: 'd7', dot: 'e7', eve: 'e4', fay: 'e5' });
   let ticks = 0;
-  while (board.phase(WELL) !== 'turn' && ticks++ < 500) await world.advance({ ticks: 1 });
+  while (board.phase(WELL) !== 'turn' && ticks++ < ticksOf(RULES.countdownMs) + 100) await world.advance({ ticks: 1 });
   await world.advance({ ticks: 1 });
   const stands = [16, 17, 18, 31, 32, 33];
   const places = [eve, fay].map((bot) => at(world, bot.self().id));
@@ -119,7 +119,7 @@ scenario('R40: a player seated on one board is not seated by another', async (t)
   expect(board.phase(HEDGE)).toBe('gathering'); // Ann does not count for Chalk
   const { x, y } = tileOf('e2', HEDGE);
   run(world, `teleport bea ${x} ${y}`);
-  await world.advance({ seconds: 21 });
+  await world.advance({ ms: RULES.countdownMs + 1000 });
   expect(board.phase(HEDGE)).toBe('turn');
   expect(board.seatedAt(bea.self().id)).toBe(HEDGE);
   expect(board.seatedAt(ann.self().id)).toBe(WELL);

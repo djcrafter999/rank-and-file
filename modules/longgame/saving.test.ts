@@ -2,7 +2,7 @@ import { scenario, type TestWorld } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import { boardGame, run } from '../board/testing.ts';
 import { GAME_KEY } from './run.ts';
-import { back, offer, restartOn, villagers, wrongStatues } from './testing.ts';
+import { back, LONG_TURN, offer, restartOn, villagers, wrongStatues } from './testing.ts';
 
 /** All of the game that must survive. */
 const state = (world: TestWorld) => {
@@ -51,7 +51,7 @@ scenario('R38: a restart 10 minutes before the end of a turn keeps the position,
   await world.advance({ ticks: 11_999 - world.tick });
   expect(state(world).offers).toHaveLength(3);
   await world.advance({ ticks: 1 });
-  expect(state(world)).toMatchObject({ position: expect.stringContaining('/2B1P3/'), ticksLeft: 36_000, offers: [] });
+  expect(state(world)).toMatchObject({ position: expect.stringContaining('/2B1P3/'), ticksLeft: LONG_TURN, offers: [] });
 }, 60_000);
 
 scenario('R38: the game is written at most once a second, and a restart loses no more than that', async (t) => {

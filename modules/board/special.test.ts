@@ -1,6 +1,6 @@
 import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
-import { at, back, boardGame, mismatches, offer, seated, tileOf, WELL } from './testing.ts';
+import { at, back, boardGame, FLOOR, mismatches, offer, PLAYED, seated, tileOf, WELL } from './testing.ts';
 
 const CASTLES = 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq';
 
@@ -18,7 +18,7 @@ for (const [who, seats] of Object.entries(CASES))
     const { ann, bea } = await seated(world, seats, CASTLES);
     if (ann === undefined) throw new Error('no Ann');
     const [king, rook] = [board.pieceOn(WELL, 'e1'), board.pieceOn(WELL, 'h1')];
-    await world.advance({ seconds: 3 });
+    await world.advance(FLOOR);
     expect(await offer(ann, 'e1g1')).toEqual({ ok: true });
     if (bea !== undefined) await back(bea, 1);
     await world.advance({ ticks: 1 });
@@ -40,13 +40,13 @@ for (const [who, seats] of Object.entries({
     const world = await boardGame(t);
     const board = world.server.modules.use('board');
     const { ann, cal, sid } = await seated(world, seats, '4k3/3p3p/8/4P3/8/8/8/4K3 b');
-    await world.advance({ seconds: 3 });
+    await world.advance(FLOOR);
     await offer(cal, 'd7d5');
     await back(sid, 1);
-    await world.advance({ ticks: 31 });
+    await world.advance(PLAYED);
     const [passed, taker] = [board.pieceOn(WELL, 'd5'), board.pieceOn(WELL, 'e5')];
     expect(passed).toBeDefined();
-    await world.advance({ seconds: 3 });
+    await world.advance(FLOOR);
     expect(await offer(ann, 'e5d6')).toEqual({ ok: true });
     await world.advance({ ticks: 1 });
     expect(at(world, passed ?? 0)).not.toEqual(tileOf('d5'));
@@ -75,16 +75,16 @@ scenario("R19: the pawn's player becomes the new piece, with its moves", async (
   const world = await boardGame(t);
   const board = world.server.modules.use('board');
   const { ann, sid } = await seated(world, { ann: 'd7', sid: 'g8' }, '6k1/3P1ppp/8/8/8/8/5PPP/6K1 w');
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await offer(ann, 'd7d8', 'knight');
-  await world.advance({ ticks: 31 });
+  await world.advance(PLAYED);
   expect(board.position(WELL)?.split(' ')[0]).toBe('3N2k1/5ppp/8/8/8/8/5PPP/6K1');
   expect(board.pieceOn(WELL, 'd8')).toBe(ann.self().id);
   expect(at(world, ann.self().id)).toEqual(tileOf('d8'));
   expect(ann.events().find((e) => e.name === 'board:movePlayed')?.data).toMatchObject({ piece: 'pawn', promotion: 'knight' });
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await offer(sid, 'h7h6');
-  await world.advance({ ticks: 31 });
+  await world.advance(PLAYED);
   expect(await offer(ann, 'd8d7')).toEqual({ ok: false, code: 'cannot_go_there' });
   expect(await offer(ann, 'd8c6')).toEqual({ ok: true });
   expect(board.offers(WELL)[0]?.weight).toBe(2);
@@ -93,7 +93,7 @@ scenario("R19: the pawn's player becomes the new piece, with its moves", async (
 scenario('R19: a statue pawn becomes a statue of the new kind', async (t) => {
   const world = await boardGame(t);
   const { ann } = await seated(world, { ann: 'g1', sid: 'g8' }, '6k1/3P1ppp/8/8/8/8/5PPP/6K1 w');
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await offer(ann, 'd7d8', 'bishop');
   await world.advance({ ticks: 1 });
   expect(world.server.modules.use('board').position(WELL)).toContain('3B2k1/');

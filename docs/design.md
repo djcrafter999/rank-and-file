@@ -403,12 +403,19 @@ target frame and hotbar are simply absent because their modules are off.
 - Touch and gamepad play.
 - Free-text piece names, custom boards made by players.
 
-## Open questions
+## Settled questions
 
-- Is 30 seconds right for 16 a side, or should the clock grow with the
-  number of seated players? Decide in M7 from playtests.
-- Should the other side see offers as they are made, or only the
-  played move? Launch shows them (it feeds calling and heckling);
-  revisit if it makes play too easy to read.
-- Should the Long Game's half hour be shorter on quiet servers? It is
-  one config value.
+Answered in M7 with 50 bot matches (`tools/balance.ts`). The bots are a
+model of casual players, so the first evening with people may reopen them.
+
+- **30 seconds is right for 16 a side.** The clock does not grow with the
+  side. With early play the median turn is about 11 seconds at 2, 8 and 16 a
+  side alike, and 9 turns in 10 are over within 22: a bigger side needs more
+  heads to agree, but has more offers sooner.
+- **The 3 second floor stays.** Almost no turn comes near it.
+- **Three dither marks stay.** No side that was there lost a match to them.
+- **The other side sees offers as they are made.** Calling and heckling
+  feed on them.
+- **A Long Game turn stays half an hour.** On a quiet server the
+  Tallykeeper keeps it moving. It is one value, `clockMs` in
+  `content/long_games/long_game.json`.

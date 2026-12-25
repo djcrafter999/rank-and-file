@@ -8,7 +8,7 @@ import { ChronicleSchema, NO_GAMES, withGame } from './chronicle.ts';
 import { CHRONICLE_KEY } from './run.ts';
 import { LongGameEnded, TallyStone } from './shared.ts';
 import { tallyContent } from './tally-panel.ts';
-import { back, offer, restartOn, seenBy, villagers, wrongStatues } from './testing.ts';
+import { back, LONG_TURN, offer, restartOn, seenBy, villagers, wrongStatues } from './testing.ts';
 
 const game = (world: TestWorld) => world.server.modules.use('longgame');
 const ended = (bot: Bot) => bot.events().filter((e) => e.name === LongGameEnded.name).map((e) => e.data);
@@ -18,7 +18,7 @@ const carved = (world: TestWorld) => {
   return entities.with(TallyStone).map((id) => entities.get(id as EntityId, TallyStone));
 };
 
-scenario('R38: a mate adds a win and a row to the chronicle, and a new game begins 36,000 ticks later', async (t) => {
+scenario('R38: a mate adds a win and a row to the chronicle, and a new game begins a turn later', async (t) => {
   const world = await boardGame(t);
   const { una, ulf, ned, nan } = await villagers(world, { una: 'upper_cross', ulf: 'upper_cross', ned: 'nether_cross', nan: 'nether_cross' });
   // Ulf backs once and then says nothing more; Nan never backs at all.
@@ -38,13 +38,13 @@ scenario('R38: a mate adds a win and a row to the chronicle, and a new game begi
   // The mate stands, and nobody can offer.
   expect(await offer(una, 'e2e4')).toMatchObject({ code: 'between_games' });
   expect(await back(ned, 1)).toMatchObject({ code: 'between_games' });
-  await world.advance({ ticks: end + 35_999 - world.tick });
+  await world.advance({ ticks: end + LONG_TURN - 1 - world.tick });
   expect(game(world).position()).toContain('/6Pq/');
   expect(wrongStatues(world)).toEqual([]);
   await world.advance({ ticks: 1 });
   expect(game(world).position()).toBe(START);
   expect(game(world).result()).toBeNull();
-  expect(game(world).ticksLeft()).toBe(36_000);
+  expect(game(world).ticksLeft()).toBe(LONG_TURN);
   expect(longGameStatues(world)).toHaveLength(32);
   expect(wrongStatues(world)).toEqual([]);
   expect(await offer(una, 'e2e4')).toEqual({ ok: true });

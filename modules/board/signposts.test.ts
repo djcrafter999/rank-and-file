@@ -60,12 +60,8 @@ test('each signpost has the history line of story.md, and no two are the same', 
 
 test('the panel names the clock and the variant of the board', () => {
   const rules = NAMES.map((n) => recordContent(defs[n], NO_RECORD).rules);
-  expect(rules).toEqual([
-    'Chess on 8 by 8 squares, 30 seconds a turn.',
-    'Chess on 8 by 8 squares, 60 seconds a turn.',
-    'Los Alamos chess on 6 by 6 squares, 20 seconds a turn.',
-    'Los Alamos chess on 6 by 6 squares, 30 seconds a turn.',
-  ]);
+  const chess = { standard: 'Chess on 8 by 8 squares', los_alamos: 'Los Alamos chess on 6 by 6 squares' };
+  expect(rules).toEqual(NAMES.map((n) => `${chess[defs[n].variant]}, ${defs[n].clockMs / 1000} seconds a turn.`));
   expect(recordContent({ ...defs.goose_dispute, clockMs: 45_000 }, NO_RECORD).rules).toContain('45 seconds');
 });
 
