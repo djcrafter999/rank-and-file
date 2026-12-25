@@ -2,10 +2,10 @@ import type { Bot } from '@flagstone-engine/bots';
 import type { HeadlessClient } from '@flagstone-engine/client';
 import { Position } from '@flagstone-engine/sim';
 import { scenario } from '@flagstone-engine/testkit';
-import { expect } from 'vitest';
+import { expect, test } from 'vitest';
 import { KINDS } from '../chess/rules.ts';
 import { clientOf, drawn } from './drawing.ts';
-import { hudContent } from './hud.ts';
+import { hudContent, placeOf } from './hud.ts';
 import { BoardInput } from './input.ts';
 import { BADGE_UP, BADGES, MARKERS, STATUE_BADGE_ASIDE, STATUE_BADGE_DOWN } from './overlay.ts';
 import { Ballot, BoardRoster, BoardState, Seat } from './shared.ts';
@@ -162,11 +162,19 @@ scenario('the turn panel names the turn, the clock and the offers, and backers o
     status: 'Chalk to move.',
     side: 'chalk',
     seconds: 13,
-    offers: [{ number: 1, text: 'pawn e2 to e4', by: 'ann', weight: 3, mine: true }],
+    offers: [{ number: 1, text: 'pawn e2 to e4', by: 'ann', weight: 3, mine: true, place: 'leads' }],
+    you: 'chalk',
   });
   expect(hud(ann).offers[0]?.backers.split(', ').sort()).toEqual(['ann', 'bea']);
   expect(hud(cal).offers[0]).toMatchObject({ weight: 3, mine: false, backers: '' });
-  expect(hud(cal).hint).toBe('You are Soot. It is their turn.');
+  expect(hud(cal)).toMatchObject({ hint: 'You are Soot. It is their turn.', you: 'soot' });
+});
+
+test('the turn panel says which offer leads, and which are level', () => {
+  const places = (...weights: number[]) => weights.map((weight) => placeOf({ weight }, weights.map((w) => ({ weight: w }))));
+  expect(places(1, 3, 2)).toEqual(['', 'leads', '']);
+  expect(places(2, 1, 2)).toEqual(['level', '', 'level']);
+  expect(places(0, 0)).toEqual(['', '']);
 });
 
 scenario('the turn panel shows inside the enclosure only', async (t) => {

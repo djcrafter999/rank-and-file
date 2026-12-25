@@ -1,7 +1,11 @@
+import { readFile } from 'node:fs/promises';
 import type { Bot } from '@flagstone-engine/bots';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect, test } from 'vitest';
 import { boardGame, configOf, run, ticksOf } from '../board/testing.ts';
+import { BOARD_KEYS } from '../board/welcome-panel.ts';
+import { WheelKeys } from './heckle-wheel.ts';
+import { CROWD_KEYS } from './keys.ts';
 import { CrowdConfigSchema, heckleText } from './shared.ts';
 
 const heckle = (bot: Bot, name: string) => bot.intent('crowd:heckle', { heckle: `rank-and-file:heckle_${name}` });
@@ -71,6 +75,46 @@ scenario('R31: the game has eight heckles, on F1 to F8', async (t) => {
     F7: 'Huzzah!',
     F8: 'Whose idea was that?',
   });
+});
+
+scenario('R31: the wheel heckles with G and a number, no function key needed, and the wait still holds', async (t) => {
+  const world = await boardGame(t);
+  const [eve, ben] = (await world.bots('eve', 'ben')) as [Bot, Bot];
+  run(world, 'teleport eve 17 20');
+  run(world, 'teleport ben 18 20');
+  await world.advance({ ticks: 1 });
+  // In the order of the browser: F1 first.
+  const ids = [...(world.project.content.get('heckles') ?? [])]
+    .sort(([, a], [, b]) => (a.value as { key: string }).key.localeCompare((b.value as { key: string }).key))
+    .map(([id]) => id);
+  const answers: unknown[] = [];
+  const wheel = new WheelKeys(ids, (id) => void eve.intent('crowd:heckle', { heckle: id }).then((r) => answers.push(r)));
+  const press = async (...codes: string[]) => {
+    const taken = codes.map((code) => wheel.press(code));
+    await world.advance({ ticks: 2 });
+    return taken;
+  };
+  // Closed, it leaves the numbers to the offers.
+  expect(await press('Digit8')).toEqual([false]);
+  expect(await press('KeyG', 'Digit8')).toEqual([true, true]);
+  expect(wheel.open).toBe(false);
+  expect(await press('KeyG', 'Numpad7')).toEqual([true, true]);
+  expect(answers).toEqual([OKAY, { ok: false, code: 'too_soon' }]);
+  await world.advance({ seconds: 3 });
+  // Escape, G or a number with no heckle puts it away, and any other key does what it always does.
+  expect(await press('KeyG', 'Escape', 'KeyG', 'KeyG', 'KeyG', 'Digit9', 'KeyG', 'KeyW')).toEqual([true, true, true, true, true, true, true, false]);
+  expect(answers).toHaveLength(2);
+  await press('KeyG', 'Digit7');
+  expect(heard(ben)).toEqual(['eve: Whose idea was that?', 'eve: Huzzah!']);
+});
+
+test('the welcome panel lists every key of the design', async () => {
+  const design = await readFile(new URL('../../docs/design.md', import.meta.url), 'utf8');
+  const table = design.slice(design.indexOf('## UI and controls'), design.indexOf('On screen: a board overlay'));
+  const inputs = [...table.matchAll(/^\| ([^|]+) \|/gm)].map(([, input = '']) => input).filter((i) => !/^(Input|-+|Click .*)$/.test(i));
+  const keys = inputs.map((i) => i.replace(/^Keys /, '').replace(/,.*/, ''));
+  expect(keys).toHaveLength(10);
+  expect([...BOARD_KEYS, ...CROWD_KEYS].map((k) => k.key).sort()).toEqual(keys.sort());
 });
 
 test('R31: a small board has no bishops to mind', () => {

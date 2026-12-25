@@ -10,6 +10,8 @@ export interface HudContent {
   /** Whose turn, or what the board is doing. */
   readonly status: string;
   readonly side: chess.Side | null;
+  /** The reader's own side, if they have one. */
+  readonly you: chess.Side | null;
   /** Whole seconds left, or null when nothing runs. */
   readonly seconds: number | null;
   /** What part of the clock's time that is, from 1 to 0: the sand still to run. */
@@ -20,6 +22,8 @@ export interface HudContent {
     readonly by: string;
     readonly weight: number;
     readonly mine: boolean;
+    /** How it stands against the others: alone in front, level in front, or neither. */
+    readonly place: 'leads' | 'level' | '';
     /** Who on your side backs it. */
     readonly backers: string;
   }[];
@@ -32,6 +36,16 @@ export interface HudContent {
   /** Lines other modules add. */
   readonly notes: readonly string[];
   readonly hint: string;
+}
+
+/** Each side's letter, so that nobody has to go by its colour. */
+export const SIDE_LETTERS: Readonly<Record<chess.Side, string>> = { chalk: 'C', soot: 'S' };
+
+/** How an offer stands against the others by weight. Who wins a tie is the Umpire's to say (R11). */
+export function placeOf(offer: { readonly weight: number }, offers: readonly { readonly weight: number }[]): 'leads' | 'level' | '' {
+  const best = Math.max(...offers.map((o) => o.weight));
+  if (offer.weight < best || best === 0) return '';
+  return offers.filter((o) => o.weight === best).length === 1 ? 'leads' : 'level';
 }
 
 /** Moves each before dusk at which the panel starts to say so. */
@@ -118,6 +132,7 @@ export function hudContent(input: {
     title: def?.name ?? state.board,
     status,
     side: state.phase === 'turn' ? toMove : null,
+    you: isRunning(state.phase) ? (side ?? bench?.side ?? null) : null,
     seconds,
     sand: sandLeft(seconds, whole),
     offers: state.offers.map((o) => {
@@ -128,6 +143,7 @@ export function hudContent(input: {
         by: o.by,
         weight: o.weight,
         mine: ballot?.mine === o.number,
+        place: placeOf(o, state.offers),
         backers: yours ? (ballot?.backs ?? []).filter((b) => b.offer === o.number).map((b) => b.name).join(', ') : '',
       };
     }),
@@ -162,11 +178,17 @@ export const HUD_STYLE = `
 .rf-hud-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 30px; }
 .rf-hud-title { color: var(--rf-soft); }
 .rf-hud-status { font-size: 16px; font-weight: 700; }
+.rf-hud-side { display: inline-block; box-sizing: border-box; width: 20px; height: 20px; margin-right: 6px; border: 2px solid #2a1c12;
+  font: 700 13px/16px system-ui, sans-serif; text-align: center; vertical-align: 1px; }
+.rf-hud-side.chalk { border-radius: 50%; background: #fffdf4; color: #2a1c12; }
+.rf-hud-side.soot { background: #2a1c12; color: #fffdf4; }
+.rf-hud-you .rf-hud-side { margin: 0 0 0 6px; }
 .rf-hud-status.chalk { color: var(--rf-chalk); }
 .rf-hud-status.soot { color: var(--rf-soot); }
 .rf-hud-offers { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 3px; }
 .rf-hud-offers li { display: grid; grid-template-columns: 20px 1fr auto; gap: 6px; padding: 4px 6px; border-radius: 4px;
   background: var(--rf-tint); }
+.rf-hud-offers li.leads { outline: 2px solid var(--rf-ink); }
 .rf-hud-offers li.mine { background: var(--rf-mine); }
 .rf-hud-number, .rf-hud-weight { font-weight: 700; }
 .rf-hud-by { grid-column: 2 / 4; color: var(--rf-soft); font-size: 12px; }
@@ -189,11 +211,14 @@ export function renderHud(root: HTMLElement, content: HudContent, told: string, 
     e.append(...children);
     return e;
   };
+  /** A side's letter: Chalk's dark on a light round, Soot's light on a dark square. */
+  const letter = (side: chess.Side): HTMLElement => el('span', `rf-hud-side ${side}`, SIDE_LETTERS[side]);
   const clock = el('span', 'rf-hud-clock');
   showClock(clock, { seconds: content.seconds, sand: content.sand, low: isLow(content) });
   root.replaceChildren(
     el('div', 'rf-hud-top', '', el('span', 'rf-hud-title', content.title), clock),
-    el('div', `rf-hud-status ${content.side ?? ''}`, content.status),
+    ...(content.you === null ? [] : [el('div', 'rf-hud-you', `You are ${SIDE_NAMES[content.you]}`, letter(content.you))]),
+    el('div', `rf-hud-status ${content.side ?? ''}`, '', ...(content.side === null ? [] : [letter(content.side)]), el('span', '', content.status)),
     ...(content.dithers === '' ? [] : [el('div', 'rf-hud-dithers', content.dithers)]),
     ...(content.dusk === '' ? [] : [el('div', 'rf-hud-dusk', content.dusk)]),
     ...(content.switches === '' ? [] : [el('div', 'rf-hud-switches', content.switches)]),
@@ -205,12 +230,12 @@ export function renderHud(root: HTMLElement, content: HudContent, told: string, 
       ...content.offers.map((o) =>
         el(
           'li',
-          o.mine ? 'mine' : '',
+          [o.mine ? 'mine' : '', o.place].join(' ').trim(),
           '',
           el('span', 'rf-hud-number', String(o.number)),
           el('span', '', o.text),
-          el('span', 'rf-hud-weight', String(o.weight)),
-          el('span', 'rf-hud-by', o.backers === '' ? `offered by ${o.by}` : `offered by ${o.by}, backed by ${o.backers}`),
+          el('span', 'rf-hud-weight', o.place === '' ? String(o.weight) : `${o.place} ${o.weight}`),
+          el('span', 'rf-hud-by', `offered by ${o.by}${o.backers === '' ? '' : `, backed by ${o.backers}`}${o.mine ? ' (your back)' : ''}`),
         ),
       ),
     ),
