@@ -10,7 +10,7 @@ export function orderNote(mine: MineValue | undefined, seat: Pick<Place, 'view' 
   if (mine === undefined || seat === null) return '';
   const { state, position } = seat.view;
   if (state.phase !== 'turn' || position.toMove !== seat.side) return '';
-  return mine.pointOfOrder ? `Need time? Press P for ${addsMs / 1000} more seconds, once a match.` : 'Point of order: spent';
+  return mine.pointOfOrder ? `Press P for ${addsMs / 1000} more seconds, once a match.` : 'Point of order: spent';
 }
 
 /** The turn panel's line about this player's call (R33). Empty except on the other side's turn. */

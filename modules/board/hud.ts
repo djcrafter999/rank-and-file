@@ -126,9 +126,9 @@ export function hudContent(input: {
         if (!yours)
           return bench === null
             ? `${SIDE_NAMES[toMove]} is choosing a move. Your side is next.`
-            : `${SIDE_NAMES[toMove]} is choosing a move. Click one of your side's statues and press B to step in.`;
+            : `${SIDE_NAMES[toMove]} is choosing a move. Click a statue and press B to step in.`;
         if (bench !== null && ballot?.offersLeft !== 0)
-          return 'You are on the bench and still have a say: offer any move, or back one. Or click a statue and press B to step in.';
+          return 'You still have a say: offer any move, or back one. Or click a statue and press B to step in.';
         return ballot?.offersLeft === 0
           ? 'Your offers are spent. Keys 1 to 9 move your back.'
           : 'Click a piece, then a green square, to offer. Keys 1 to 9 back an offer.';

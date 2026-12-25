@@ -16,7 +16,7 @@ const note = (bot: Bot) => {
   const side = bot.self().get(Seat)?.side;
   return orderNote(bot.self().get(Mine), view === null || side == null ? null : { view, side }, 10_000);
 };
-const FREE = 'Need time? Press P for 10 more seconds, once a match.';
+const FREE = 'Press P for 10 more seconds, once a match.';
 /** The tick the running clock ends at, as players are told. */
 const endsAt = (bot: Bot) => (bot.entities().map((e) => e.get(BoardState)).find((s) => s !== undefined)?.endsAt ?? 0) / 50;
 const phase = (world: TestWorld) => world.server.modules.use('board').phase('rank-and-file:well_dispute');

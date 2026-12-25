@@ -21,7 +21,7 @@ const GOOSE = { size: 6, anchor: { x: 22, y: 52 } };
 /** The middle of a tile of the enclosure, given as its offset from the anchor. */
 const at = ({ anchor }: typeof WELL, x: number, y: number) => ({ x: anchor.x + x + 0.5, y: anchor.y + y + 0.5 });
 
-const GO_RIGHT = "You can't see the whole board from here. Walk to the front row of the stands on its right, halfway along.";
+const GO_RIGHT = "You can't see the whole board from here. Walk to the front of the stands on its right, halfway along.";
 const FOLD = 'The chat is over part of the board. Press C to fold it away.';
 
 test('R24: from either bench in a small window, the panel sends the player to the stands on the right', () => {
