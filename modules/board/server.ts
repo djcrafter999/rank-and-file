@@ -1,8 +1,11 @@
 import { defineServer } from '@flagstone-engine/server';
+import { MoveToIntent, StepIntent } from '@flagstone-engine/sim';
 import { parseSquare, writePosition } from '../chess/rules.ts';
 import { registerCommands } from './commands.ts';
 import { BoardRun } from './run.ts';
 import { type BoardApi, boardModule } from './shared.ts';
+
+const WALKING: ReadonlySet<string> = new Set([StepIntent.name, MoveToIntent.name]);
 
 export const board = defineServer(boardModule, (ctx): BoardApi => {
   const boards = new Map<string, BoardRun>();
@@ -21,6 +24,16 @@ export const board = defineServer(boardModule, (ctx): BoardApi => {
     run(instance) {
       for (const b of boards.values()) if (b.instance === instance) b.tick();
     },
+  });
+
+  // Pieces do not walk (R4). A walk under way when a match starts is stopped by the seating.
+  ctx.guard((_instance, entity, intent) =>
+    WALKING.has(intent) && [...boards.values()].some((b) => b.holds(entity)) ? 'seated' : undefined,
+  );
+
+  // Someone may log in on a square of a match they are not in (R5).
+  ctx.onPlayerArrive((instance) => {
+    for (const b of boards.values()) if (b.running && b.instance === instance) b.clearStrays();
   });
 
   // A leaver's piece becomes a statue, so the board is never short of one. M2 adds the rest of R27.
