@@ -35,10 +35,15 @@ A stop saves first and takes a few seconds. Then:
   backs and time left (R38). The clock stands still while the server is down.
 - Accounts, honours, villages and board records are kept (R35, R37).
 
+- **Every player is put out, and nobody comes back by themselves.** Their
+  page says "You were disconnected: shutdown." The button on it works only
+  once the server is up again; pressed too early it leaves the page on
+  "Loading...", and only a reload helps (issue #164).
+
 So say it a few minutes ahead (`$DC exec game npx flagstone admin
-chat:announce "Back in a minute at nine"`), and pick a moment
-when no big match is on. After a crash the server starts again by itself
-and at most 10 seconds are lost.
+chat:announce "The server restarts at nine. Reload the page a minute later"`),
+and pick a moment when no big match is on. After a crash the server starts again by itself,
+players' pages reconnect, and at most 10 seconds are lost.
 
 ## Backup
 

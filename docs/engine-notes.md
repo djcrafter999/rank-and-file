@@ -301,6 +301,18 @@ engine-bug-report skill, never as an issue or comment on its repository.
 - **Engine's answer:** the same on 1.4.0 (read on 2026-12-25, not run). The
   report is in that issue.
 
+### Names over a full rank run into each other
+
+- **Needed for:** seeing who stands where when a side is full.
+- **What happens:** the renderer draws every name in full. With 16 a side,
+  names over 5 letters overlap in a window of 960 by 540, and names over 10
+  letters at 1366 by 768. `decorate` can colour a name but not shorten or
+  hide it.
+- **Stand-in in the game:** none; the Players panel lists who stands where.
+  Issue #165 here tracks it.
+- **Engine's answer:** the same on its `main` on 2026-12-25. The request is
+  in that issue.
+
 ### No spectator camera
 
 - **Needed for:** watching a match (pillar 4).
@@ -329,3 +341,14 @@ stand-ins for missing features are under "Engine gaps".
 - **Stand-in:** `docs/operations.md`, Restore, has its own steps, which
   remove `-wal` and `-shm` first. Nothing in the code.
 - **Remove it when** the guide or a command covers this. Issue #152 here.
+
+### A planned stop puts players out for good
+
+- **Problem:** a clean stop kicks every page with the reason `shutdown`, and
+  a kicked page doesn't reconnect, though it does after a crash. "Back to
+  characters", pressed while the server is down, hangs on "Loading...".
+  Seen on 1.3.0 on 2026-12-25; the code read the same on the engine's `main`.
+- **Stand-in:** none in the code. `docs/operations.md`, "Stop, restart and
+  update", has the operator tell players to reload the page.
+- **Remove it when** pages come back by themselves after a planned stop.
+  Issue #164 here has the report.
