@@ -19,3 +19,13 @@ tab and `/side <text>`, and key Y opens a line in the turn panel to type in.
 it floats over their head. It is refused outside every board's enclosure
 (`not_at_a_board`), within 3 seconds of the player's last (`too_soon`), and
 with the chat module's own codes for a muted or flooding player.
+
+## Points of order (R32)
+
+The intent `crowd:pointOfOrder` adds 10 seconds to the running clock, on the
+player's own side's turn. It is refused with `order_spent` (one a match for
+each character, also after leaving and coming back), `order_taken` (one a
+turn), `forced_move` (the only legal move is played after 3 seconds, R13) or
+the codes of `board` for the wrong moment. `crowd:orderRaised` `{ board, side,
+player }` is broadcast. `crowd:mine`, sent only to its player, says whether
+they still have theirs, and the turn panel shows it. Key P raises it.

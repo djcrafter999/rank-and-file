@@ -96,6 +96,11 @@ export const board = defineServer(boardModule, (ctx): BoardApi => {
       const b = [...boards.values()].find((one) => one.inEnclosure(entity as EntityId));
       return b && { board: b.id, size: b.layout.size };
     },
+    notNow: (entity) => {
+      const at = boardOf(entity as EntityId);
+      return at === undefined ? 'not_seated' : at.notNow(entity as EntityId);
+    },
+    extendTurn: (id, ms) => boards.get(id)?.extendTurn(ms),
     seated: (id) => boards.get(id)?.seatInfos() ?? [],
   };
 });

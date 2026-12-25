@@ -3,7 +3,8 @@ import { defineClient } from '@flagstone-engine/client';
 import type { IntentResult } from '@flagstone-engine/sim';
 import type {} from '../board/client.ts';
 import { rulesPage } from './rules.ts';
-import { crowdModule, HeckleIntent, REFUSALS, SIDE_CHANNEL } from './shared.ts';
+import { crowdModule, HeckleIntent, Mine, PointOfOrder, PointOfOrderIntent, REFUSALS, SIDE_CHANNEL } from './shared.ts';
+import { orderNote } from './notes.ts';
 import { SideInput } from './side-input.ts';
 
 /** Longest line of the chat module (`flagstone.config.ts`). */
@@ -33,6 +34,15 @@ export const crowd = defineClient(crowdModule, (ctx) => {
   const heckles = [...ctx.content('heckles')].sort(([, a], [, b]) => a.key.localeCompare(b.key));
   for (const [id, { key, text }] of heckles)
     ctx.bind(key, `Heckle: ${text}`, () => answer(ctx.send(HeckleIntent, { heckle: id })));
+
+  // The point of order (R32), on P.
+  const mine = () => {
+    const self = ctx.self();
+    return board.seat() === null || self === null ? undefined : ctx.entity(self)?.get(Mine);
+  };
+  ctx.bind('KeyP', 'Point of order', () => answer(ctx.send(PointOfOrderIntent, {})));
+  ctx.on(PointOfOrder, ({ player }) => ctx.floatText(player, 'Point of order!', '#f2c14e', 2500));
+  board.note(() => orderNote(mine()));
 
   board.rules(rulesPage(ctx.config, heckles.map(([, h]) => h)));
   return {};

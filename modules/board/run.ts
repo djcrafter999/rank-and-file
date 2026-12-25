@@ -330,6 +330,11 @@ export class BoardRun {
 
   // The clock (R6, R10, R11, R13)
 
+  /** Adds time to the running clock (R32). */
+  extendTurn(ms: number): void {
+    if (this.phase === 'turn' && this.endsAt !== null) this.endsAt += this.ctx.world.ticksFor(ms);
+  }
+
   /** The side to move has exactly one legal move, so there is nothing to vote on (R13). */
   private get forced(): boolean {
     return this.legal.length === 1;
@@ -550,7 +555,7 @@ export class BoardRun {
   // Offers and backs (R7, R8, R9)
 
   /** Why a player may not offer or back now, or null if they may. */
-  private notNow(player: EntityId): string | null {
+  notNow(player: EntityId): string | null {
     const seat = this.seats.get(player);
     if (seat === undefined) return 'not_seated';
     if (this.phase === 'playing') return 'move_being_played';
@@ -699,7 +704,8 @@ export class BoardRun {
     const seat = this.seats.get(entity);
     if (seat === undefined) return undefined;
     const { name, side, square } = seat;
-    return { entity, name, board: this.id, side, square: square === null ? null : chess.squareName(square) };
+    const character = this.characterOf(entity) ?? '';
+    return { entity, name, character, board: this.id, side, square: square === null ? null : chess.squareName(square) };
   }
 
   seatInfos(): SeatInfo[] {

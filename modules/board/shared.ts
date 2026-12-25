@@ -378,6 +378,8 @@ export const boardModule = defineModule({
 export interface SeatInfo {
   readonly entity: EntityId;
   readonly name: string;
+  /** Their character, which stays the same when they leave the world and come back. */
+  readonly character: string;
   readonly board: string;
   readonly side: Side;
   /** The square of the piece they are, or null on the bench (R24). */
@@ -403,6 +405,10 @@ export interface BoardApi {
   seat(entity: number): SeatInfo | undefined;
   /** The board whose enclosure an entity stands in, and its squares a side. */
   enclosure(entity: number): { readonly board: string; readonly size: number } | undefined;
+  /** Why a player may not act on their side's turn now (a code of `REFUSALS`), or null if they may. */
+  notNow(entity: number): string | null;
+  /** Adds time to the clock of the turn that is running. */
+  extendTurn(board: string, ms: number): void;
   /** Everyone seated at a board, on the board and on the benches, in the order they were seated. */
   seated(board: string): readonly SeatInfo[];
 }

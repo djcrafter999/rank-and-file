@@ -26,6 +26,8 @@ export interface HudContent {
   readonly dithers: string;
   /** White flags and handshakes, once there are any (R23). */
   readonly switches: string;
+  /** Lines other modules add. */
+  readonly notes: readonly string[];
   readonly hint: string;
 }
 
@@ -47,10 +49,11 @@ export function hudContent(input: {
   readonly choosing?: boolean;
   /** Dither marks that lose the match (R12). */
   readonly forfeitAt: number;
+  readonly notes?: readonly string[];
   /** Server time in ms. */
   readonly now: number;
 }): HudContent {
-  const { view, def, names, side, bench = null, ballot, choosing = false, forfeitAt, now } = input;
+  const { view, def, names, side, bench = null, ballot, choosing = false, forfeitAt, notes = [], now } = input;
   const { state, position } = view;
   const toMove = position.toMove;
   const yours = side === toMove;
@@ -131,6 +134,7 @@ export function hudContent(input: {
       .filter(([, n]) => isRunning(state.phase) && n.chalk + n.soot > 0)
       .map(([what, n]) => `${what}: Chalk ${n.chalk} of ${state.seated.chalk}, Soot ${n.soot} of ${state.seated.soot}`)
       .join('\n'),
+    notes,
     hint: hint(),
   };
 }
@@ -155,6 +159,7 @@ export const HUD_STYLE = `
 .rf-hud-dithers { margin-top: 2px; color: #ff8f7d; }
 .rf-hud-dusk { margin-top: 2px; color: #f2c14e; }
 .rf-hud-switches { margin-top: 2px; white-space: pre-line; }
+.rf-hud-note { margin-top: 2px; }
 .rf-hud-hint { margin-top: 8px; color: #cbbf9f; }
 .rf-hud-refused { margin-top: 6px; color: #ff8f7d; }
 .rf-hud-buttons { display: flex; gap: 6px; margin-top: 8px; }
@@ -181,6 +186,7 @@ export function renderHud(root: HTMLElement, content: HudContent, refused: strin
     ...(content.dithers === '' ? [] : [el('div', 'rf-hud-dithers', content.dithers)]),
     ...(content.dusk === '' ? [] : [el('div', 'rf-hud-dusk', content.dusk)]),
     ...(content.switches === '' ? [] : [el('div', 'rf-hud-switches', content.switches)]),
+    ...content.notes.map((note) => el('div', 'rf-hud-note', note)),
     el(
       'ol',
       'rf-hud-offers',

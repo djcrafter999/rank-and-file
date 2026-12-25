@@ -1,5 +1,5 @@
 import { z } from '@flagstone-engine/schema';
-import { defineIntent, defineModule } from '@flagstone-engine/sim';
+import { defineComponent, defineEvent, defineIntent, defineModule } from '@flagstone-engine/sim';
 
 /** The chat channel of one side of one match (R30). Its ID starts with the module's, as the chat module asks. */
 export const SIDE_CHANNEL = 'crowd:side';
@@ -21,6 +21,7 @@ export const heckleText = ({ text, smallBoardText }: Heckle, size: number): stri
 
 export const CrowdConfigSchema = z.strictObject({
   heckleGapMs: z.number().int().positive().default(3000).describe('From one heckle of a player to their next (R31).'),
+  pointOfOrderMs: z.number().int().positive().default(10_000).describe('What a point of order adds to the clock (R32).'),
 });
 export type CrowdConfig = z.output<typeof CrowdConfigSchema>;
 
@@ -30,9 +31,37 @@ export const HeckleIntent = defineIntent({
   schema: z.strictObject({ heckle: z.string().min(1).max(100) }),
 });
 
+/** Raise a point of order: more time for your own side's turn (R32). */
+export const PointOfOrderIntent = defineIntent({ name: 'crowd:pointOfOrder', schema: z.strictObject({}) });
+
+/** Someone raised a point of order. */
+export const PointOfOrder = defineEvent({
+  name: 'crowd:orderRaised',
+  schema: z.strictObject({ board: z.string(), side: z.enum(['chalk', 'soot']), player: z.number().int() }),
+  broadcast: true,
+});
+
+/** What only a seated player is told of their own part in the crowd. */
+export const Mine = defineComponent({
+  id: 'crowd:mine',
+  schema: z.strictObject({
+    /** They still have their point of order this match (R32). */
+    pointOfOrder: z.boolean(),
+  }),
+  version: 1,
+  persist: false,
+  sync: 'owner',
+});
+
 /** Why something the crowd does is refused, in words. */
 export const REFUSALS: Readonly<Record<string, string>> = {
   not_seated: 'You are not in a match.',
+  not_your_turn: "A point of order is for your own side's turn.",
+  move_being_played: 'A move is being played.',
+  forced_move: 'There is only one legal move, so there is nothing to talk over.',
+  no_match: 'No match is running.',
+  order_spent: 'You have raised your point of order for this match.',
+  order_taken: 'This turn has had its point of order.',
   no_such_heckle: 'That is not one of the heckles.',
   not_at_a_board: 'Heckles are for the boards. Walk up to one.',
   too_soon: 'Let that one land first.',
@@ -46,5 +75,7 @@ export const crowdModule = defineModule({
   dependsOn: ['board', 'chat', 'flags'],
   configSchema: CrowdConfigSchema,
   contentTypes: { heckles: HeckleSchema },
-  intents: { HeckleIntent },
+  components: { Mine },
+  intents: { HeckleIntent, PointOfOrderIntent },
+  events: { PointOfOrder },
 });
