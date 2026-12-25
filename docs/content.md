@@ -82,8 +82,8 @@ None.
 
 | Id | Name | Variant | Squares | Clock | Minimum a side | Most a side | Dusk rule at | Umpire | Milestone |
 |----|------|---------|---------|-------|----------------|-------------|--------------|--------|-----------|
-| `rank-and-file:well_dispute` | The Well Dispute | standard | 8 x 8 | 30 s | 2 | 16 | 60 moves each | `rank-and-file:umpire_hob` | M1 |
-| `rank-and-file:hedge_dispute` | The Hedge Dispute | standard | 8 x 8 | 60 s | 2 | 16 | 60 moves each | `rank-and-file:umpire_ottoline` | M4 |
+| `rank-and-file:well_dispute` | The Well Dispute | standard | 8 x 8 | 30 s | 2 | 16 | 50 moves each | `rank-and-file:umpire_hob` | M1 |
+| `rank-and-file:hedge_dispute` | The Hedge Dispute | standard | 8 x 8 | 60 s | 2 | 16 | 50 moves each | `rank-and-file:umpire_ottoline` | M4 |
 | `rank-and-file:goose_dispute` | The Goose Dispute | Los Alamos | 6 x 6 | 20 s | 1 | 12 | 40 moves each | `rank-and-file:umpire_pip` | M4 |
 | `rank-and-file:bridge_toll` | The Bridge Toll | Los Alamos | 6 x 6 | 30 s | 1 | 12 | 40 moves each | `rank-and-file:umpire_marrow` | M4 |
 
