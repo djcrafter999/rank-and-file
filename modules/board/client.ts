@@ -1,12 +1,11 @@
 import { defineClient } from '@flagstone-engine/client';
 import type { IntentResult } from '@flagstone-engine/sim';
-import type { Side } from '../chess/rules.ts';
 import type {} from '../chess/client.ts';
 import { HUD_STYLE, hudContent, renderHud } from './hud.ts';
-import { BoardInput } from './input.ts';
+import { BoardInput, type Place } from './input.ts';
 import { overlay } from './overlay.ts';
-import { BackIntent, Ballot, BoardState, boardModule, OfferIntent, REFUSALS, Seat } from './shared.ts';
-import { type BoardView, boardView, inEnclosure } from './view.ts';
+import { BackIntent, Ballot, BoardRoster, BoardState, boardModule, OfferIntent, REFUSALS, Seat, StepInIntent } from './shared.ts';
+import { benchOf, type BoardView, boardView, inEnclosure, isRunning } from './view.ts';
 
 /** How long a refusal stays in the HUD. */
 const REFUSED_MS = 4000;
@@ -16,7 +15,7 @@ export const board = defineClient(boardModule, (ctx) => {
   const { badges, names } = ctx.use('chess');
 
   /** Boards in view. Each is read again only when its state changed. */
-  const read = new Map<number, { readonly state: object; readonly view: BoardView | null }>();
+  const read = new Map<number, { readonly text: string; readonly view: BoardView | null }>();
   const views = (): BoardView[] => {
     const out: BoardView[] = [];
     const seen = new Set<number>();
@@ -24,9 +23,11 @@ export const board = defineClient(boardModule, (ctx) => {
       const state = e.get(BoardState);
       if (state === undefined) continue;
       seen.add(e.id);
+      const players = e.get(BoardRoster)?.players ?? [];
+      const text = JSON.stringify([state, players]);
       let known = read.get(e.id);
-      if (known === undefined || JSON.stringify(known.state) !== JSON.stringify(state)) {
-        known = { state, view: boardView(state) };
+      if (known?.text !== text) {
+        known = { text, view: boardView(state, players) };
         read.set(e.id, known);
       }
       if (known.view !== null) out.push(known.view);
@@ -38,10 +39,20 @@ export const board = defineClient(boardModule, (ctx) => {
     const id = ctx.self();
     return id === null ? undefined : ctx.entity(id);
   };
-  const mySeat = (): { view: BoardView; side: Side; benched: boolean } | null => {
+  const mySeat = (): Place | null => {
     const seat = me()?.get(Seat);
-    const view = views().find((v) => v.state.board === seat?.board);
-    return seat?.side == null || view === undefined ? null : { view, side: seat.side, benched: seat.square === null };
+    if (seat?.side != null) {
+      const view = views().find((v) => v.state.board === seat.board);
+      return view === undefined ? null : { view, side: seat.side, as: seat.square === null ? 'bench' : 'piece' };
+    }
+    // Someone who is in no match and stands on a bench may join that side (R26).
+    const at = me()?.position;
+    if (at === undefined) return null;
+    for (const view of views()) {
+      const side = isRunning(view.state.phase) ? benchOf(view, at) : null;
+      if (side !== null) return { view, side, as: 'late' };
+    }
+    return null;
   };
 
   let refused = { text: '', until: 0 };
@@ -54,9 +65,12 @@ export const board = defineClient(boardModule, (ctx) => {
     standing: () => me()?.position ?? null,
     offer: (from, to, promotion) => answer(ctx.send(OfferIntent, { from, to, ...(promotion && { promotion }) })),
     back: (offer) => answer(ctx.send(BackIntent, { offer })),
+    stepIn: (square) => answer(ctx.send(StepInIntent, { square })),
   });
   ctx.onTileClick((tile, button) => button === 'primary' && input.click(tile));
   for (let n = 1; n <= 9; n++) ctx.bind(`Digit${n}`, `Back offer ${n}`, () => input.key(n));
+
+  ctx.bind('KeyB', 'Step in for the picked statue', () => input.stepIn());
 
   ctx.effect({
     id: 'board:overlay',
@@ -106,8 +120,8 @@ export const board = defineClient(boardModule, (ctx) => {
       view,
       def: defs.get(view.state.board),
       names,
-      side: seat?.side ?? null,
-      benched: seat?.benched ?? false,
+      side: seat === null || seat.as === 'late' ? null : seat.side,
+      bench: seat === null || seat.as === 'piece' ? null : { side: seat.side, late: seat.as === 'late', statue: input.statue },
       ballot: me()?.get(Ballot),
       choosing: input.choices.length > 0,
       forfeitAt: ctx.config.dithersToForfeit,

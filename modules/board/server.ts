@@ -4,7 +4,7 @@ import { type IntentResult, MoveToIntent, OK, reject, StepIntent } from '@flagst
 import { parseSquare, writePosition } from '../chess/rules.ts';
 import { registerCommands } from './commands.ts';
 import { BoardRun } from './run.ts';
-import { BackIntent, type BoardApi, boardModule, OfferIntent } from './shared.ts';
+import { BackIntent, type BoardApi, boardModule, OfferIntent, StepInIntent } from './shared.ts';
 
 const WALKING: ReadonlySet<string> = new Set([StepIntent.name, MoveToIntent.name]);
 
@@ -44,6 +44,13 @@ export const board = defineServer(boardModule, (ctx): BoardApi => {
   ctx.intent(BackIntent, (_instance, entity, { offer }) => {
     const at = boardOf(entity);
     return at === undefined ? reject('not_seated') : answer(at.back(entity, offer));
+  });
+
+  ctx.intent(StepInIntent, (instance, entity, data) => {
+    const square = parseSquare(data.square);
+    if (square === null) return reject('not_a_statue');
+    const at = boardOf(entity) ?? [...boards.values()].find((b) => b.instance === instance && b.benchUnder(entity) !== null);
+    return at === undefined ? reject('not_on_bench') : answer(at.stepIn(entity, square));
   });
 
   // Someone may log in on a square of a match they are not in (R5).
