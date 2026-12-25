@@ -1,6 +1,6 @@
 import { z } from '@flagstone-engine/schema';
-import { defineComponent, defineIntent, defineModule } from '@flagstone-engine/sim';
-import type { Side } from '../chess/rules.ts';
+import { defineComponent, defineEvent, defineIntent, defineModule } from '@flagstone-engine/sim';
+import { KINDS, PROMOTIONS, type Side } from '../chess/rules.ts';
 
 /** `content/long_games/<name>.json`: the board the two villages play (R38). Its place on the map is a `longgame_anchor`. */
 export const LongGameSchema = z.strictObject({
@@ -46,6 +46,20 @@ export const TallyStoneSchema = z.strictObject({});
 
 const SquareSchema = z.string().regex(/^[a-h][1-8]$/);
 
+/** A live offer, as everyone near sees it. */
+export const LongOfferSchema = z.strictObject({
+  /** 1 to 9, in the order made. */
+  number: z.number().int(),
+  from: SquareSchema,
+  to: SquareSchema,
+  promotion: z.enum(PROMOTIONS).optional(),
+  /** Who offered it. */
+  by: z.string(),
+  /** How many back it. */
+  backs: z.number().int(),
+});
+export type LongOfferView = z.output<typeof LongOfferSchema>;
+
 /**
  * What everyone near the Long Game knows of it. It sits on an unseen entity
  * in the middle of the board, like a match board's `board:state`.
@@ -57,11 +71,56 @@ export const LongGameState = defineComponent({
     anchor: z.strictObject({ x: z.number().int(), y: z.number().int() }),
     /** One line of chess notation. */
     position: z.string(),
+    /** Server time in ms the turn ends at. */
+    endsAt: z.number(),
+    offers: z.array(LongOfferSchema),
     lastMove: z.strictObject({ from: SquareSchema, to: SquareSchema }).nullable(),
   }),
   version: 1,
   persist: false,
   sync: 'observers',
+});
+
+/** What only a player with a village is told: their own back, and the offers they have left this turn. */
+export const LongBallot = defineComponent({
+  id: 'longgame:ballot',
+  schema: z.strictObject({ mine: z.number().int().nullable(), offersLeft: z.number().int() }),
+  version: 1,
+  persist: false,
+  sync: 'owner',
+});
+
+/** Offer a move for your village's side, from inside the enclosure (R38). A live move offered again is a back. */
+export const LongOfferIntent = defineIntent({
+  name: 'longgame:offer',
+  schema: z.strictObject({ from: SquareSchema, to: SquareSchema, promotion: z.enum(PROMOTIONS).optional() }),
+});
+
+/** Put your back on an offer. */
+export const LongBackIntent = defineIntent({
+  name: 'longgame:back',
+  schema: z.strictObject({ offer: z.number().int().min(1).max(9) }),
+});
+
+/** A Long Game move was played. */
+export const LongMovePlayed = defineEvent({
+  name: 'longgame:movePlayed',
+  schema: z.strictObject({
+    side: z.enum(['chalk', 'soot']),
+    piece: z.enum(KINDS),
+    from: SquareSchema,
+    to: SquareSchema,
+    /** What was taken, if anything. */
+    taken: z.enum(KINDS).nullable(),
+    /** The other side is in check, and whether it is mate. */
+    check: z.boolean(),
+    mate: z.boolean(),
+    /** Who offered it, or null when the Tallykeeper chose it. */
+    by: z.string().nullable(),
+    /** What a pawn became (R19). */
+    promotion: z.enum(PROMOTIONS).optional(),
+  }),
+  broadcast: true,
 });
 
 /** Choose your village, once (R39). */
@@ -70,9 +129,11 @@ export const ChooseIntent = defineIntent({
   schema: z.strictObject({ village: z.enum(VILLAGE_IDS) }),
 });
 
-/** Why something at the Long Game is refused, in words. */
+/** Why something at the Long Game is refused, in words. The reasons it shares with the match boards are in the `board` module. */
 export const REFUSALS: Readonly<Record<string, string>> = {
   not_at_the_long_game: 'Walk up to the Long Game first.',
+  no_village: 'Choose your village at a lectern first.',
+  not_your_turn: "It is the other village's turn.",
   village_chosen: 'You have chosen your village already.',
 };
 
@@ -82,8 +143,9 @@ export const longgameModule = defineModule({
   dependsOn: ['chess', 'board', 'chat', 'flags'],
   contentTypes: { long_games: LongGameSchema },
   entityTypes: { longgame_anchor: LongGameAnchorSchema, longgame_lectern: LecternSchema, longgame_tally_stone: TallyStoneSchema },
-  components: { Lectern, LongGameState },
-  intents: { ChooseIntent },
+  components: { Lectern, LongGameState, LongBallot },
+  intents: { ChooseIntent, LongOfferIntent, LongBackIntent },
+  events: { LongMovePlayed },
 });
 
 /** What other modules and tests get from `ctx.use('longgame')`. */
@@ -92,6 +154,10 @@ export interface LongGameApi {
   village(entity: number): Village | null;
   /** The position as one line of chess notation. */
   position(): string;
+  /** Ticks left of the running turn. */
+  ticksLeft(): number;
+  /** The live offers, as everyone near sees them. */
+  offers(): readonly LongOfferView[];
   /** The statue on a square (`e4`). */
   pieceOn(square: string): number | undefined;
 }

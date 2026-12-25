@@ -5,17 +5,17 @@ import type { LongGameState } from './shared.ts';
 const NONE = { chalk: 0, soot: 0 } as const;
 
 /** The Long Game as the `board` module's drawing and clicks take a board: one with no players on it. */
-export const longView = (state: ComponentValue<typeof LongGameState>): BoardView | null =>
+export const longView = ({ offers, ...state }: ComponentValue<typeof LongGameState>): BoardView | null =>
   boardView({
     board: '',
     size: 8,
-    phase: 'playing',
-    endsAt: null,
-    offers: [],
+    phase: 'turn',
     result: null,
     seated: NONE,
     dithers: NONE,
     flags: NONE,
     shakes: NONE,
     ...state,
+    // Every back weighs 1 (R38).
+    offers: offers.map((o) => ({ ...o, weight: o.backs })),
   });

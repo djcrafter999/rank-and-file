@@ -2,16 +2,35 @@ import type {} from '@flagstone-engine/flags/client';
 import { defineClient } from '@flagstone-engine/client';
 import type { IntentResult } from '@flagstone-engine/sim';
 import type {} from '../board/client.ts';
+import { renderHud } from '../board/hud.ts';
+import { BoardInput, type Place } from '../board/input.ts';
 import { overlay } from '../board/overlay.ts';
-import type { BoardView } from '../board/view.ts';
+import { REFUSALS as BOARD_REFUSALS } from '../board/shared.ts';
+import { type BoardView, inEnclosure, squareOnBoard } from '../board/view.ts';
 import type {} from '../chess/client.ts';
+import { longHud } from './hud.ts';
 import { longGameContent, LongGamePanel } from './panel.ts';
-import { ChooseIntent, Lectern, LongGameState, longgameModule, REFUSALS, VILLAGE_FLAG, villageOf } from './shared.ts';
+import {
+  ChooseIntent,
+  Lectern,
+  LongBackIntent,
+  LongBallot,
+  LongGameState,
+  longgameModule,
+  LongOfferIntent,
+  REFUSALS,
+  VILLAGE_FLAG,
+  villageOf,
+  VILLAGES,
+} from './shared.ts';
 import { longView } from './view.ts';
+
+/** How long a refusal stays on the page. */
+const REFUSED_MS = 4000;
 
 export const longgame = defineClient(longgameModule, (ctx) => {
   const flags = ctx.use('flags');
-  const { badges } = ctx.use('chess');
+  const { badges, names } = ctx.use('chess');
   const [def] = ctx.content('long_games').values();
   if (def === undefined) return {};
 
@@ -24,23 +43,39 @@ export const longgame = defineClient(longgameModule, (ctx) => {
     if (text !== read.text) read = { text, view: longView(state) };
     return read.view;
   };
-  ctx.effect({
-    id: 'longgame:overlay',
-    slot: 'world',
-    draw: () => {
-      const seen = view();
-      return seen === null ? [] : overlay({ view: seen, badges, selected: null, lit: [], mine: null });
-    },
-  });
+  const me = () => {
+    const id = ctx.self();
+    return id === null ? undefined : ctx.entity(id);
+  };
+  const village = () => villageOf(flags.get(VILLAGE_FLAG));
+  /** The Long Game while this player stands in its enclosure. */
+  const here = (): BoardView | null => {
+    const [seen, at] = [view(), me()?.position];
+    return seen !== null && at !== undefined && inEnclosure(seen, at) ? seen : null;
+  };
+  /** As the clicks of a match board take it: a voter with no piece of their own. */
+  const place = (): Place | null => {
+    const [seen, mine] = [here(), village()];
+    return seen === null || mine === null ? null : { view: seen, side: VILLAGES[mine].side, as: 'piece' };
+  };
 
   /** Why the last thing this player asked for was refused. */
-  let told = '';
+  let told = { text: '', until: 0 };
   const answer = (result: Promise<IntentResult>): void =>
     void result.then((r) => {
-      told = r.ok ? '' : (REFUSALS[r.code] ?? `Refused (${r.code}).`);
+      told = { text: r.ok ? '' : (REFUSALS[r.code] ?? BOARD_REFUSALS[r.code] ?? `Refused (${r.code}).`), until: ctx.clock() + REFUSED_MS };
     });
+  const back = (offer: number): void => answer(ctx.send(LongBackIntent, { offer }));
+  const input = new BoardInput({
+    seat: place,
+    standing: () => null,
+    offer: (from, to, promotion) => answer(ctx.send(LongOfferIntent, { from, to, ...(promotion && { promotion }) })),
+    back,
+    stepIn: () => {},
+  });
+  for (let n = 1; n <= 9; n++) ctx.bind(`Digit${n}`, `Back offer ${n}`, () => input.key(n));
 
-  const panel = new LongGamePanel((village) => answer(ctx.send(ChooseIntent, { village })));
+  const panel = new LongGamePanel({ choose: (chosen) => answer(ctx.send(ChooseIntent, { village: chosen })), back });
   const panelWindow = ctx.panel({
     id: 'longgame',
     title: def.name,
@@ -50,14 +85,75 @@ export const longgame = defineClient(longgameModule, (ctx) => {
       return undefined;
     },
   });
+  ctx.onTileClick((tile, button) => {
+    if (button !== 'primary') return false;
+    const seen = here();
+    // Someone with no village who tries to have a say is asked for it.
+    if (seen !== null && village() === null && squareOnBoard(seen, tile) !== null) {
+      panelWindow.open();
+      return true;
+    }
+    return input.click(tile);
+  });
   ctx.onEntityClick((id) => {
     if (ctx.entity(id)?.get(Lectern) === undefined) return false;
-    told = '';
     panelWindow.toggle();
     return true;
   });
+
+  ctx.effect({
+    id: 'longgame:overlay',
+    slot: 'world',
+    draw: () => {
+      const seen = view();
+      if (seen === null) return [];
+      const mine = me()?.get(LongBallot)?.mine ?? null;
+      return overlay({ view: seen, badges, selected: input.selected, lit: input.lit, choices: input.choices, mine });
+    },
+  });
+
+  let hud: HTMLElement | undefined;
+  let shown = '';
+  ctx.panel({
+    id: 'longturn',
+    title: def.name,
+    hud: true,
+    position: 'top-right',
+    // The turn panel of the `board` module brings the style.
+    mount: (el) => {
+      hud = document.createElement('div');
+      hud.className = 'rf-hud';
+      hud.hidden = true;
+      el.append(hud);
+      return undefined;
+    },
+  });
   ctx.onFrame(() => {
-    if (panelWindow.isOpen) panel.show(longGameContent({ def, village: villageOf(flags.get(VILLAGE_FLAG)) }), told);
+    const seen = view();
+    const near = here() !== null;
+    // The open panel says all of it and more.
+    if (hud !== undefined) hud.hidden = !near || panelWindow.isOpen;
+    // Out of sight of the board the panel closes.
+    if (seen === null) {
+      if (panelWindow.isOpen) panelWindow.close();
+      return;
+    }
+    const now = ctx.clock();
+    const content = longHud({
+      title: def.name,
+      view: seen,
+      names,
+      village: village(),
+      ballot: me()?.get(LongBallot),
+      choosing: input.choices.length > 0,
+      now,
+    });
+    const text = now < told.until ? told.text : '';
+    if (panelWindow.isOpen) panel.show(longGameContent({ def, village: village(), hud: content, view: seen }), content.seconds, text);
+    const next = JSON.stringify([content, text]);
+    if (hud === undefined || !near || next === shown) return;
+    shown = next;
+    renderHud(hud, content, text, false);
   });
   return {};
 });

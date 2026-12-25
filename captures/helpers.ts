@@ -51,3 +51,24 @@ export async function match<N extends string>(
   await c.wait(500);
   return bots as Record<N, Bot>;
 }
+
+/** The tile of a square of the Long Game: a1 is (51,42). */
+export const longTile = (square: string): [number, number] => ['abcdefgh'.indexOf(square.charAt(0)) + 51, 43 - Number(square.charAt(1))];
+
+/** Brings the browser player and some bots to the Long Game, each of a village. The player stands in the west stands, clear of the chat. */
+export async function villagers<N extends string>(
+  c: CaptureContext,
+  mine: string,
+  others: Readonly<Record<N, string>>,
+): Promise<Record<N, Bot>> {
+  const bots: Partial<Record<string, Bot>> = {};
+  for (const name of Object.keys(others)) bots[name] = await c.bot(name);
+  const all: [string, string][] = [[c.player.name, mine], ...Object.entries<string>(others)];
+  for (const [i, [name, village]] of all.entries()) {
+    await c.admin(`teleport ${name} ${i === 0 ? '48 39' : `${50 + i} 46`}`);
+    await c.admin(`longgame:village ${name} ${village}`);
+  }
+  await c.waitFor(async () => (await c.player.at()).x === 48, { message: 'the player did not arrive' });
+  await c.wait(1200);
+  return bots as Record<N, Bot>;
+}
