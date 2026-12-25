@@ -11,7 +11,9 @@ export const bench = capture(async (c) => {
   await c.wait(2500);
   await sid.intent('board:offer', { from: 'd5', to: 'e4' });
   await says(c, 'on the bench');
-  await c.wait(1000);
+  // The panel says so while the move is still being played.
+  await says(c, 'Chalk to move');
+  await c.wait(600);
   // Ann offers the queen's move from the bench, and Bea backs it.
   await c.player.click(...tileOf('d1'));
   await c.wait(800);
