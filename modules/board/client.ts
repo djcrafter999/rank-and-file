@@ -1,5 +1,5 @@
 import { defineClient } from '@flagstone-engine/client';
-import type { IntentResult } from '@flagstone-engine/sim';
+import { type IntentResult, MoveToIntent } from '@flagstone-engine/sim';
 import type {} from '@flagstone-engine/audio/client';
 import type {} from '../chess/client.ts';
 import { HUD_STYLE, hudContent, renderHud } from './hud.ts';
@@ -226,7 +226,11 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
   });
 
   // The welcome panel opens on a character's first arrival and from the noticeboard, and closes when that is out of sight.
-  const welcome = new WelcomePanel();
+  const welcome = new WelcomePanel((gate) => {
+    welcomeWindow.close();
+    // A walk that is refused says nothing: the way is in the list.
+    void ctx.send(MoveToIntent, { ...gate, floor: 0 });
+  });
   const keys: KeyHelp[] = [...BOARD_KEYS];
   let atNoticeboard = false;
   const welcomeWindow = ctx.panel({
@@ -254,7 +258,7 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
     // On arrival the panel can be open before the noticeboard has come into view.
     if (boards === undefined && atNoticeboard) welcomeWindow.close();
     if (boards !== undefined) atNoticeboard = true;
-    welcome.show(welcomeContent(boards ?? [], defs, keys));
+    welcome.show(welcomeContent(boards ?? [], defs, keys, me()?.position ?? { x: 0, y: 0 }));
   });
 
   // A click on an Umpire opens the rules of their board, and what they say is over their head.

@@ -52,7 +52,8 @@ export const board = defineServer(boardModule, (ctx): BoardApi => {
     [...boards.values()].map((b) => ({
       board: b.id,
       now: b.phase === 'turn' || b.phase === 'playing' ? ('match' as const) : b.phase,
-      seated: { chalk: b.seatedOn('chalk').length, soot: b.seatedOn('soot').length },
+      players: b.running ? { chalk: b.seatedOn('chalk').length, soot: b.seatedOn('soot').length } : b.waiting(),
+      gate: b.southGate,
     }));
   ctx.system({
     id: 'board:noticeboards',

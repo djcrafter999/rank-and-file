@@ -193,6 +193,9 @@ outraged.").
 full: "Stand on a marked square to take that piece. On your side's
 turn, click a piece and a square to offer a move, or press a number to
 back one. When the glass runs out, the best-backed move is played."
+Under it, each board has what it is doing ("Gathering: Chalk 1 of 2,
+Soot 0 of 2"), the way to its gate ("31 steps west, 13 north") and a
+"Walk there" button.
 The rules panel (`rank-and-file:panel_rules`) restates the voting
 rules in the Umpire's voice. The Long Game panel
 (`rank-and-file:panel_longgame`) asks the village question once:
