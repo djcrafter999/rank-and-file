@@ -6,6 +6,7 @@ import { BoardInput, type Place } from './input.ts';
 import { overlay } from './overlay.ts';
 import { button, rosterContent, RosterPanel } from './roster.ts';
 import { type RulesPage, RulesPanel, rulesPages } from './rules-panel.ts';
+import { rows, Speeches } from './umpire.ts';
 import {
   BackIntent,
   Ballot,
@@ -19,6 +20,8 @@ import {
   StepInIntent,
   SwitchIntent,
   Switches,
+  Umpire,
+  UmpireSays,
 } from './shared.ts';
 import { benchOf, type BoardView, boardView, inEnclosure, isRunning } from './view.ts';
 
@@ -50,6 +53,8 @@ declare module '@flagstone-engine/client' {
 
 /** How long a refusal, or good news, stays in the HUD. */
 const REFUSED_MS = 4000;
+/** How long an Umpire's words float over their head. */
+const SPEECH_MS = 4000;
 
 export const board = defineClient(boardModule, (ctx): BoardClientApi => {
   const defs = ctx.content('boards');
@@ -171,6 +176,25 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
     if (def !== undefined) rules.show([...rulesPages(def, ctx.config), ...morePages]);
     rulesWindow.toggle();
   };
+
+  // A click on an Umpire opens the rules of their board, and what they say is over their head.
+  ctx.onEntityClick((id) => {
+    const umpire = ctx.entity(id)?.get(Umpire);
+    if (umpire === undefined) return false;
+    nearBoard = umpire.board;
+    openRules();
+    return true;
+  });
+  const speeches = new Map<number, Speeches>();
+  ctx.on(UmpireSays, ({ umpire, text }) => {
+    const at = ctx.entity(umpire)?.position;
+    if (at === undefined) return;
+    const over = speeches.get(umpire) ?? new Speeches();
+    speeches.set(umpire, over);
+    const words = rows(text, 26);
+    const up = over.add(words, ctx.clock(), SPEECH_MS);
+    ctx.floatText({ ...at, y: at.y - up }, words, '#ffe9a8', SPEECH_MS);
+  });
 
   let hud: HTMLElement | undefined;
   /** The words of the panel, apart from its buttons, which must not be replaced under a click. */

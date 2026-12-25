@@ -1,0 +1,70 @@
+{
+  "figure": "rank-and-file:umpire_hob",
+  "speaker": "Hob Quillon",
+  "animation": "hob",
+  "lines": {
+    "gathering_call": [
+      "{board} is gathering. {minimum} a side and we begin.",
+      "Stand on a square if you're playing. Stand off it if you're not. There is no third thing."
+    ],
+    "countdown_start": [
+      "{seconds} seconds. If you're on a square, you're in.",
+      "The rope goes up in {seconds} seconds. Pick a square and mean it."
+    ],
+    "countdown_cancelled": ["{side} has wandered off. We wait.", "{side} is short of players again. We wait."],
+    "match_start": ["Rope's up. {side} to move.", "That's the rope. {side} goes first. Try to agree on something."],
+    "check": ["Check. Somebody tell the king.", "Check on {side}. The king would like a word with all of you."],
+    "capture": [
+      "Taken. To the bench with you, and keep your opinions handy.",
+      "One {piece} fewer for {side}. Mind the gap."
+    ],
+    "promotion": [
+      "A pawn has come up in the world. Don't let it go to your head.",
+      "That was a pawn. Now it's a {piece}. Address it properly."
+    ],
+    "castling": ["The king has moved house.", "King and rook change places. Yes, it's allowed. It always was."],
+    "dither": [
+      "No offers? Then I'll move one for you. That's a mark, {side}.",
+      "Not one offer from {side}. I'll pick, then. Mark {marks} of {limit}."
+    ],
+    "forced_move": [
+      "Only one move. Even you lot can agree on that.",
+      "There's one legal move, {side}. I'll spare you the debate."
+    ],
+    "point_of_order": [
+      "Point of order. {seconds} more seconds of this.",
+      "A point of order from {side}. {seconds} seconds, and make it good."
+    ],
+    "early_play": ["Carried.", "That's more than half of {side}. Carried."],
+    "last_ten_seconds": ["Ten seconds!", "Ten seconds, {side}. Any time you like."],
+    "white_flag": [
+      "{loser} has had enough. {winner} takes it.",
+      "That's a white flag from {loser}. {winner} wins, and may stop shouting."
+    ],
+    "handshake": ["Hands shaken. A draw, and nobody's happy.", "Both sides shake on it. A draw. The well is still dry."],
+    "checkmate": [
+      "Mate. The well stays with {winner}, for all the good it does them.",
+      "That's mate. {winner} wins. {loser} may start explaining."
+    ],
+    "stalemate": [
+      "Nothing can move and nobody's won. Well done, everyone.",
+      "Stalemate. A draw, for want of anywhere to go."
+    ],
+    "automatic_draw": ["{why} A draw.", "{why} I'm calling it a draw and sitting down."],
+    "dusk_rule": ["It's getting dark, so I've counted what's left. {result}", "That's dusk. Stand still and be counted. {result}"],
+    "forfeit": [
+      "That's the last mark. {loser} forfeits for want of an opinion, and {winner} wins.",
+      "{loser} has dithered once too often. {winner} wins by having said something."
+    ],
+    "abandoned_side": [
+      "{loser} appears to have gone home. {winner} wins by staying.",
+      "There's nobody left on {loser}'s side. {winner} takes it. Shut the gate after you."
+    ]
+  },
+  "draws": {
+    "repetition": "We have been here before. Three times.",
+    "fifty_moves": "Fifty moves each, nothing taken and no pawn moved.",
+    "material": "Neither side has the pieces left to give mate."
+  },
+  "dusk": { "won": "{winner} wins on points.", "level": "It comes out level. A draw." }
+}

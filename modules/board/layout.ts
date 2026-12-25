@@ -20,6 +20,8 @@ export interface BoardLayout {
   readonly gates: readonly Point[];
   readonly bench: Readonly<Record<Side, readonly Point[]>>;
   readonly stands: readonly Point[];
+  /** Where the Umpire stands. */
+  readonly umpire: Point;
   /** The enclosure's corners, both included. */
   readonly enclosure: { readonly from: Point; readonly to: Point };
 }
@@ -45,6 +47,7 @@ export function boardLayout(size: number): BoardLayout {
     gates,
     bench: { chalk: cells(1, size + 3, size, size + 4), soot: cells(1, -3, size, -2) },
     stands: [...cells(-4, 0, -2, far), ...cells(size + 3, 0, size + 5, far)],
+    umpire: { x: size + 2, y: mid },
     enclosure: { from: { x: -5, y: -4 }, to: { x: size + 6, y: size + 5 } },
   };
 }

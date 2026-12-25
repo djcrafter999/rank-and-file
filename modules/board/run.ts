@@ -32,13 +32,16 @@ import {
   type Phase,
   Promotion,
   type Result,
-  resultWords,
   Seat,
+  SIDE_NAMES,
   type SeatInfo,
   SteppedIn,
   Switches,
+  Umpire,
+  UmpireSays,
   VARIANT_SIZE,
 } from './shared.ts';
+import { fillIn, type UmpireEvent, type UmpireLines } from './umpire.ts';
 
 type Ctx = ServerContext<typeof boardModule>;
 
@@ -62,12 +65,26 @@ interface Offer {
   readonly byName: string;
 }
 
-const SIDE_NAMES: Readonly<Record<chess.Side, string>> = { chalk: 'Chalk', soot: 'Soot' };
+/** The Umpire's word for each way a match ends. */
+const ABOUT: Readonly<Record<Result['how'], UmpireEvent>> = {
+  checkmate: 'checkmate',
+  stalemate: 'stalemate',
+  repetition: 'automatic_draw',
+  fifty_moves: 'automatic_draw',
+  material: 'automatic_draw',
+  dusk: 'dusk_rule',
+  dithers: 'forfeit',
+  abandoned: 'abandoned_side',
+  resignation: 'white_flag',
+  handshake: 'handshake',
+};
 
 /** Ticks between looks at who stands on a Gathering board. */
 const GATHERING_EVERY = 5;
 /** Ticks between looks for strays inside the rope during a match (R5). */
 const SWEEP_EVERY = 20;
+/** Time left at which the Umpire calls the last ten seconds. */
+const LAST_CALL_MS = 10_000;
 /** The map layer the rope and gates are on. */
 const LAYER = 'ground';
 
@@ -114,6 +131,13 @@ export class BoardRun {
   private readonly carried = new Map<EntityId, { readonly tick: number; readonly to: string }>();
   /** The unseen entity that holds what everyone near knows. */
   stateEntity: EntityId | null = null;
+  /** The Umpire's figure and their lines. */
+  private umpire: EntityId | null = null;
+  private readonly says: UmpireLines | undefined;
+  /** Somebody has heard the call to gather since the board last opened. */
+  private called = false;
+  /** The last ten seconds of this turn were called. */
+  private lastCalled = false;
   private readonly ctx: Ctx;
 
   constructor(ctx: Ctx, id: string, def: BoardDef, mapId: MapId, anchor: Point) {
@@ -123,6 +147,8 @@ export class BoardRun {
     this.mapId = mapId;
     this.anchor = anchor;
     this.layout = boardLayout(VARIANT_SIZE[def.variant]);
+    this.says = [...ctx.content('umpire_lines').values()].find((set) => set.figure === def.umpire);
+    if (this.says === undefined) ctx.log(`${id} names the umpire '${def.umpire}', who has no lines in content/umpire_lines.`);
   }
 
   /** The map copy the board is on. The green is shared, so there is one. */
@@ -167,6 +193,7 @@ export class BoardRun {
 
   /** Runs every tick, after the tick's intents. */
   tick(): void {
+    this.placeUmpire();
     this.advance();
     this.publish();
   }
@@ -176,18 +203,28 @@ export class BoardRun {
     if (this.phase === 'gathering' && tick % GATHERING_EVERY === 0 && this.enoughPlayers()) {
       this.phase = 'countdown';
       this.endsAt = tick + this.ctx.world.ticksFor(this.ctx.config.countdownMs);
+      this.announce('countdown_start', { seconds: this.ctx.config.countdownMs / 1000 });
+    } else if (this.phase === 'gathering' && !this.called && tick % GATHERING_EVERY === 0) {
+      // To whoever comes first: nobody hears it on an empty green.
+      this.called = this.announce('gathering_call', { minimum: this.def.minimum });
     } else if (this.phase === 'countdown') {
       const over = tick >= (this.endsAt ?? 0);
       if ((over || tick % GATHERING_EVERY === 0) && !this.enoughPlayers()) {
         this.phase = 'gathering';
         this.endsAt = null;
+        const { chalk } = this.gathered();
+        this.announce('countdown_cancelled', { side: SIDE_NAMES[chalk < this.def.minimum ? 'chalk' : 'soot'] });
       } else if (over) this.start();
     } else if (this.phase === 'turn') {
       const move = this.decided();
-      if (move !== null) this.play(move);
+      if (move !== null) {
+        if (!this.forced && tick < (this.endsAt ?? 0)) this.announce('early_play', { side: SIDE_NAMES[this.position.toMove] });
+        this.play(move);
+      }
       // Only a position set by an admin can start with no move to make.
       else if (this.legal.length === 0) this.afterMove();
       else if (tick >= (this.endsAt ?? 0)) this.dither();
+      else this.lastCall();
     } else if (this.phase === 'playing' && tick >= (this.endsAt ?? 0)) this.afterMove();
     else if (this.phase === 'finished' && tick >= (this.endsAt ?? 0)) this.reset();
     if (this.running && tick % SWEEP_EVERY === 0) this.sweep();
@@ -195,10 +232,15 @@ export class BoardRun {
 
   /** Whether each side has its minimum of unseated players on its starting squares. */
   private enoughPlayers(): boolean {
+    const { chalk, soot } = this.gathered();
+    return chalk >= this.def.minimum && soot >= this.def.minimum;
+  }
+
+  private gathered(): Readonly<Record<chess.Side, number>> {
     const count = { chalk: 0, soot: 0 };
     for (const [square, piece] of this.position.squares.entries())
       if (piece !== null && this.playerOn(square) !== undefined) count[piece.side]++;
-    return count.chalk >= this.def.minimum && count.soot >= this.def.minimum;
+    return count;
   }
 
   // A match
@@ -232,6 +274,7 @@ export class BoardRun {
     this.clearStrays();
     this.setGates(true);
     this.instance.events.emit(MatchStarted, { board: this.id, players: this.seatedPlayers() });
+    this.announce('match_start', { side: SIDE_NAMES[this.position.toMove] });
     this.startTurn();
   }
 
@@ -315,6 +358,9 @@ export class BoardRun {
     this.legal = chess.legalMoves(this.position);
     this.turnStart = world.tick;
     this.endsAt = world.tick + world.ticksFor(this.forced ? config.forcedMoveMs : this.def.clockMs);
+    // A turn that is no longer than ten seconds gets no such call.
+    this.lastCalled = this.forced || this.def.clockMs <= LAST_CALL_MS;
+    if (this.forced) this.announce('forced_move', { side: SIDE_NAMES[side] });
   }
 
   /** Ends any match with no result: everyone is free and the board is Gathering. */
@@ -327,13 +373,25 @@ export class BoardRun {
     this.dithers = { chalk: 0, soot: 0 };
     this.lastMove = null;
     this.result = null;
+    this.called = false;
   }
 
   // The clock (R6, R10, R11, R13)
 
   /** Adds time to the running clock (R32). */
   extendTurn(ms: number): void {
-    if (this.phase === 'turn' && this.endsAt !== null) this.endsAt += this.ctx.world.ticksFor(ms);
+    if (this.phase !== 'turn' || this.endsAt === null) return;
+    this.endsAt += this.ctx.world.ticksFor(ms);
+    this.lastCalled = false;
+    this.announce('point_of_order', { side: SIDE_NAMES[this.position.toMove], seconds: ms / 1000 });
+  }
+
+  /** Calls the last ten seconds of a turn, once, or again after a point of order. */
+  private lastCall(): void {
+    const { world } = this.ctx;
+    if (this.lastCalled || world.tick < (this.endsAt ?? 0) - world.ticksFor(LAST_CALL_MS)) return;
+    this.lastCalled = true;
+    this.announce('last_ten_seconds', { side: SIDE_NAMES[this.position.toMove] });
   }
 
   /** The side to move has exactly one legal move, so there is nothing to vote on (R13). */
@@ -374,7 +432,7 @@ export class BoardRun {
       this.finish({ winner: chess.otherSide(side), how: 'dithers' });
       return;
     }
-    this.announce(`No offer from ${SIDE_NAMES[side]}, so the Umpire moves for them. Dither mark ${marks} of ${dithersToForfeit}.`);
+    this.announce('dither', { side: SIDE_NAMES[side], marks, limit: dithersToForfeit });
     const move = this.legal[this.ctx.world.rng.int(0, this.legal.length - 1)];
     if (move !== undefined) this.play(move);
   }
@@ -423,6 +481,9 @@ export class BoardRun {
       loser: playerOf(loser),
       ...(promotion && { promotion }),
     });
+    if (taken !== null) this.announce('capture', { side: SIDE_NAMES[taken.side], piece: taken.kind });
+    if (rook !== null) this.announce('castling', { side: SIDE_NAMES[piece.side] });
+    if (promotion !== null) this.announce('promotion', { side: SIDE_NAMES[piece.side], piece: promotion });
     events.emit(MoveBacked, { board: this.id, side: piece.side, players: backers });
     if (promotion !== null)
       events.emit(Promotion, { board: this.id, side: piece.side, square: chess.squareName(move.to), piece: promotion, player: mover });
@@ -455,7 +516,7 @@ export class BoardRun {
       return;
     }
     const side = this.position.toMove;
-    if (chess.inCheck(this.position, side)) this.announce(`Check! ${SIDE_NAMES[side]}'s king is attacked.`);
+    if (chess.inCheck(this.position, side)) this.announce('check', { side: SIDE_NAMES[side] });
     this.startTurn();
   }
 
@@ -516,14 +577,48 @@ export class BoardRun {
     this.result = result;
     this.phase = 'finished';
     this.endsAt = world.tick + world.ticksFor(config.resetMs);
-    this.announce(resultWords(result, this.def.name).line);
+    this.announceResult(result);
     this.instance.events.emit(MatchEnded, { board: this.id, ...result, players });
   }
 
-  /** Says a system line to everyone in the enclosure. The Umpires take this over in M3. */
-  private announce(text: string): void {
+  /**
+   * The Umpire says one of their lines about something to everyone in the
+   * enclosure: a line of chat, and an event for the words over their head.
+   * Returns whether anybody was there to hear it.
+   */
+  private announce(about: UmpireEvent, words: Readonly<Record<string, string | number>>): boolean {
     const near = this.instance.entities.with(PlayerControlled, Position).filter((id) => this.inEnclosure(id));
-    this.ctx.use('chat').system(text, near);
+    const lines = this.says?.lines[about];
+    if (near.length === 0 || this.says === undefined || lines === undefined) return near.length > 0;
+    const line = lines[this.ctx.world.rng.int(0, lines.length - 1)] ?? '';
+    const text = fillIn(line, { board: this.def.name, ...words });
+    const { speaker } = this.says;
+    this.ctx.use('chat').system(`${speaker}: ${text}`, near);
+    const umpire = this.placeUmpire();
+    if (umpire !== null) this.ctx.notify(UmpireSays, { board: this.id, umpire, speaker, about, text }, near);
+    return true;
+  }
+
+  private announceResult({ winner, how }: Result): void {
+    const sides: Record<string, string> = winner === null ? {} : { winner: SIDE_NAMES[winner], loser: SIDE_NAMES[chess.otherSide(winner)] };
+    const why = how === 'repetition' || how === 'fifty_moves' || how === 'material' ? this.says?.draws[how] : undefined;
+    const count = how === 'dusk' ? this.says?.dusk[winner === null ? 'level' : 'won'] : undefined;
+    this.announce(ABOUT[how], { ...sides, ...(why && { why }), ...(count && { result: fillIn(count, sides) }) });
+  }
+
+  /** Puts the Umpire beside the rope, if they are not there: a plain figure that blocks its tile and is never saved. */
+  private placeUmpire(): EntityId | null {
+    const { entities } = this.instance;
+    if (this.says === undefined || (this.umpire !== null && entities.exists(this.umpire))) return this.umpire;
+    const id = entities.create();
+    entities.set(id, Position, { ...this.toMap(this.layout.umpire), floor: 0, facing: 'south' });
+    entities.set(id, Sprite, { spriteId: 'rank-and-file:umpire', animation: this.says.animation });
+    entities.set(id, Name, { name: this.says.speaker });
+    entities.set(id, Blocker, { movement: true, sight: false });
+    entities.set(id, Umpire, { board: this.id });
+    entities.set(id, Unsaved, {});
+    this.umpire = id;
+    return id;
   }
 
   /** Whether an entity stands in the enclosure: the board, its benches, its stands and the grass between. */
