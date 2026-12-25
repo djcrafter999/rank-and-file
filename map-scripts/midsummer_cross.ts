@@ -86,6 +86,7 @@ export default (b: MapBuilder): string => {
       { id: 'leaves', pass: 'overhead' },
     ],
   });
+  green.props({ properties: { music: 'rank-and-file:green_afternoon' } });
   green.fill(T.grass);
   green.scatter(T.grassTuft, { count: 1500, seed: 1 }).scatter(T.grassDeep, { count: 1500, seed: 2 });
   // Hedges two deep along the edges. The village lanes cut through them.

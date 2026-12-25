@@ -1,6 +1,7 @@
 import type { Bot } from '@flagstone-engine/bots';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
+import { clientOf } from '../modules/board/drawing.ts';
 import { at, boardGame, onBench, playMove, run, seated, tileOf } from '../modules/board/testing.ts';
 
 /** How many times the server had a bot's browser play the tick. */
@@ -48,4 +49,42 @@ scenario('a call made right chimes for its caller only, and a move that plays it
   expect(heard(ann, 'crowd:calledIt')).toBe(1);
   expect([bea, sid, eve].map((bot) => heard(bot, 'crowd:calledIt'))).toEqual([0, 0, 0]);
   expect([ann, bea, sid, eve].map(ticks)).toEqual([0, 0, 0, 0]);
+});
+
+scenario('on the green the tune loops as music and the birds as a sound of the place, and a knock is louder than both', async (t) => {
+  const world = await boardGame(t);
+  const { ann } = await seated(world, { ann: 'e2', sid: 'e7' });
+  const played: { file: string; channel: string; gain: number; loop: boolean }[] = [];
+  const client = clientOf(ann, {
+    speaker: {
+      unlocked: true,
+      unlock: () => {},
+      preload: () => {},
+      setVolume: () => {},
+      play: (url, { channel, gain, loop }) => {
+        const sound = { file: url.replace(/^.*\/|\?.*$/g, ''), channel, gain, loop };
+        played.push(sound);
+        return { ended: false, stop: () => {}, setGain: (to) => void (sound.gain = to) };
+      },
+    },
+  });
+  client.frame(0);
+  expect(played).toEqual([
+    { file: 'green_afternoon.ogg', channel: 'music', gain: 0.55, loop: true },
+    { file: 'birdsong.ogg', channel: 'ambient', gain: 0.4, loop: true },
+  ]);
+  // Each starts once, however often the browser draws.
+  client.frame(16);
+  expect(played).toHaveLength(2);
+  await world.advance({ ticks: 5 });
+
+  const seen = ann.received.length;
+  await playMove(world, ann, 'e2e4');
+  await world.advance({ ticks: 1 });
+  for (const message of ann.received.slice(seen)) client.receive(message);
+  const [knock, ...others] = played.slice(2);
+  expect(others).toEqual([]);
+  expect(knock).toMatchObject({ file: 'knock.ogg', channel: 'effects', loop: false });
+  // On top of this, the player's music slider starts at 0.4 and the effects' at 1.
+  expect(knock?.gain).toBeGreaterThan(0.55);
 });

@@ -1,5 +1,6 @@
 import { defineClient } from '@flagstone-engine/client';
 import type { IntentResult } from '@flagstone-engine/sim';
+import type {} from '@flagstone-engine/audio/client';
 import type {} from '../chess/client.ts';
 import { HUD_STYLE, hudContent, renderHud } from './hud.ts';
 import { BoardInput, type Place } from './input.ts';
@@ -67,6 +68,9 @@ const SPEECH_MS = 4000;
 export const board = defineClient(boardModule, (ctx): BoardClientApi => {
   const defs = ctx.content('boards');
   const { badges, names } = ctx.use('chess');
+  // The map's own track is the music, so the birds are a loop of their own.
+  const audio = ctx.use('audio');
+  ctx.onMapEnter(() => audio.loop('birdsong', 'rank-and-file:birdsong'));
 
   /** Boards in view. Each is read again only when its state changed. */
   const read = new Map<number, { readonly text: string; readonly view: BoardView | null }>();

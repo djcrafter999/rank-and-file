@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { audio } from '@flagstone-engine/audio/client';
+import { type AudioBackend, audio, createAudio } from '@flagstone-engine/audio/client';
 import { audioModule } from '@flagstone-engine/audio/shared';
 import type { Bot } from '@flagstone-engine/bots';
 import { chatModule } from '@flagstone-engine/chat/shared';
@@ -37,9 +37,10 @@ const content = clientContent(project, 0, {
 /** The game needs chat to be there, and draws nothing with it; its real browser part needs a page. */
 const chat = defineClient(chatModule, () => ({ channel: () => {}, submit: () => {}, print: () => {} }));
 
-/** The game's browser part without a page, or `only` some modules of it, fed what a bot was sent. */
-export function clientOf(bot: Bot, only?: readonly string[]): HeadlessClient {
-  const client = headlessClient({ content, modules: [chat, flags, particles, audio, chess, board, longgame, crowd], ...(only && { only }) });
+/** The game's browser part without a page, fed what a bot was sent. It can be `only` some modules, and play its sounds on a `speaker`. */
+export function clientOf(bot: Bot, { only, speaker }: { only?: readonly string[]; speaker?: AudioBackend } = {}): HeadlessClient {
+  const sound = speaker === undefined ? audio : createAudio(() => speaker);
+  const client = headlessClient({ content, modules: [chat, flags, particles, sound, chess, board, longgame, crowd], ...(only && { only }) });
   for (const message of bot.received) client.receive(message);
   return client;
 }

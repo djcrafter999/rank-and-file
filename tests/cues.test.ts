@@ -43,7 +43,7 @@ test('every effect and sound of content.md has its cue here', () => {
 
 test('each effect and sound plays on just those events', () => {
   const [effects, sounds] = ['particles', 'sounds'].map((type) => PROJECT.content.get(type) ?? new Map());
-  expect([effects?.size, sounds?.size]).toEqual([8, 12]);
+  expect([effects?.size, sounds?.size]).toEqual([8, 14]);
   for (const [id, { value }] of [...(effects ?? []), ...(sounds ?? [])]) {
     const { on = [] } = value as { on?: { event: string; at: string }[] };
     // The cheer has a cue for each kind of result it is for.
