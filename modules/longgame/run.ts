@@ -198,6 +198,7 @@ export class LongGameRun {
       mate: chess.statusOf(position).end === 'checkmate',
       by: offer?.byName ?? null,
       ...(promotion && { promotion }),
+      at: { ...this.tileOf(move.to), floor: 0 },
     });
     const side = SIDE_NAMES[piece.side];
     const village = VILLAGES[VILLAGE_IDS.find((id) => VILLAGES[id].side === piece.side) ?? 'upper_cross'].name;

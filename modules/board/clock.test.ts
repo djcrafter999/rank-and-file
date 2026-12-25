@@ -1,7 +1,7 @@
 import { scenario, type TestWorld } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import { applyMove, legalMoves, readPosition, squareName, START, startPosition, writePosition } from '../chess/rules.ts';
-import { back, boardGame, ENDINGS, HEDGE, hob, offer, place, run, said, seated, WELL } from './testing.ts';
+import { back, boardGame, ENDINGS, HEDGE, hob, middle, offer, place, run, said, seated, WELL } from './testing.ts';
 
 /** Ticks until the position changes, from now. */
 async function ticksToMove(world: TestWorld, limit = 700): Promise<number> {
@@ -136,9 +136,9 @@ scenario("R12: a side's third turn with no offer forfeits the match", async (t) 
   expect(board.position(WELL)).toBe(before);
   await world.advance({ ticks: 1 });
   expect(ann.events().filter((e) => e.name === 'board:dither').map((e) => e.data)).toEqual(
-    [1, 2, 3].map((n) => ({ board: WELL, side: 'chalk', marks: n })),
+    [1, 2, 3].map((n) => ({ board: WELL, side: 'chalk', marks: n, at: middle() })),
   );
-  expect(ann.events().find((e) => e.name === 'board:matchEnded')?.data).toEqual({ board: WELL, winner: 'soot', how: 'dithers', players: expect.any(Array) });
+  expect(ann.events().find((e) => e.name === 'board:matchEnded')?.data).toEqual({ board: WELL, winner: 'soot', how: 'dithers', players: expect.any(Array), at: middle() });
   expect(said(cal, 'dither', ...ENDINGS)).toEqual([
     hob('dither', { side: 'Chalk', marks: 1, limit: 3 }),
     hob('dither', { side: 'Chalk', marks: 2, limit: 3 }),

@@ -1,7 +1,7 @@
 import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import { START } from '../chess/rules.ts';
-import { boardGame, ENDINGS, greenOf, hob, matchStatues, playMove, run, said, seated, WELL } from './testing.ts';
+import { boardGame, ENDINGS, greenOf, hob, matchStatues, middle, playMove, run, said, seated, WELL } from './testing.ts';
 
 const GATES = [
   [24, 16],
@@ -26,6 +26,7 @@ scenario('R20, R29: the four-move mate is a win for Chalk, and the board resets'
     winner: 'chalk',
     how: 'checkmate',
     players: expect.any(Array),
+    at: middle(),
   });
   for (const bot of [ann, cal, eve]) expect(said(bot, ...ENDINGS)).toEqual([hob('checkmate', { winner: 'Chalk', loser: 'Soot' })]);
 
@@ -65,6 +66,7 @@ scenario('R20: a stalemate is a draw', async (t) => {
     winner: null,
     how: 'stalemate',
     players: expect.any(Array),
+    at: middle(),
   });
   expect(said(ann, ...ENDINGS)).toEqual([hob('stalemate')]);
 });

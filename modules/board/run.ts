@@ -36,6 +36,7 @@ import {
   type SeatInfo,
   SteppedIn,
   Switches,
+  type Tile,
   Umpire,
 } from './shared.ts';
 import { type BoardRecord, NO_RECORD, recordKey, RecordSchema, withResult } from './records.ts';
@@ -183,6 +184,12 @@ export class BoardRun {
     return this.toMap(local);
   }
 
+  /** The tile of a square as events give it, or the middle of the board. */
+  private spot(square?: chess.SquareIndex): Tile {
+    const { x, y } = square === undefined ? this.toMap({ x: this.layout.size / 2, y: this.layout.size / 2 }) : this.tileOf(square);
+    return { x, y, floor: 0 };
+  }
+
   squareAt(tile: Point): chess.SquareIndex | null {
     const square = localToSquare(this.layout.size, this.toLocal(tile));
     return square === null ? null : chess.squareAt(square.file - 1, square.rank - 1);
@@ -286,7 +293,7 @@ export class BoardRun {
     }
     this.clearStrays();
     this.setGates(true);
-    this.instance.events.emit(MatchStarted, { board: this.id, players: this.seatedPlayers() });
+    this.instance.events.emit(MatchStarted, { board: this.id, players: this.seatedPlayers(), at: this.spot() });
     this.announce('match_start', { side: SIDE_NAMES[this.position.toMove] });
     this.startTurn();
   }
@@ -440,7 +447,7 @@ export class BoardRun {
     const side = this.position.toMove;
     const marks = ++this.dithers[side];
     const { dithersToForfeit } = this.ctx.config;
-    this.instance.events.emit(Dither, { board: this.id, side, marks });
+    this.instance.events.emit(Dither, { board: this.id, side, marks, at: this.spot() });
     if (marks >= dithersToForfeit) {
       this.finish({ winner: chess.otherSide(side), how: 'dithers' });
       return;
@@ -481,6 +488,7 @@ export class BoardRun {
     this.phase = 'playing';
     this.endsAt = world.tick + world.ticksFor(config.playMs);
     const { events } = this.instance;
+    const checked = chess.inCheck(position, position.toMove) ? chess.kingSquare(position, position.toMove) : null;
     events.emit(MovePlayed, {
       board: this.id,
       side: piece.side,
@@ -488,19 +496,22 @@ export class BoardRun {
       from: chess.squareName(move.from),
       to: chess.squareName(move.to),
       taken: taken?.kind ?? null,
-      check: chess.inCheck(position, position.toMove),
+      check: checked !== null,
       mate: chess.statusOf(position).end === 'checkmate',
       by: offer?.by ?? null,
       mover,
       loser: playerOf(loser),
       ...(promotion && { promotion }),
+      at: this.spot(move.to),
+      takenAt: takenOn === null ? null : this.spot(takenOn),
+      checkAt: checked === null ? null : this.spot(checked),
     });
     if (taken !== null) this.announce('capture', { side: SIDE_NAMES[taken.side], piece: taken.kind });
     if (rook !== null) this.announce('castling', { side: SIDE_NAMES[piece.side] });
     if (promotion !== null) this.announce('promotion', { side: SIDE_NAMES[piece.side], piece: promotion });
     events.emit(MoveBacked, { board: this.id, side: piece.side, players: backers });
     if (promotion !== null)
-      events.emit(Promotion, { board: this.id, side: piece.side, square: chess.squareName(move.to), piece: promotion, player: mover });
+      events.emit(Promotion, { board: this.id, side: piece.side, square: chess.squareName(move.to), piece: promotion, player: mover, at: this.spot(move.to) });
   }
 
   /** Carries the piece on a square to an empty one. */
@@ -594,7 +605,7 @@ export class BoardRun {
     this.phase = 'finished';
     this.endsAt = world.tick + world.ticksFor(config.resetMs);
     this.announceResult(result);
-    this.instance.events.emit(MatchEnded, { board: this.id, ...result, players });
+    this.instance.events.emit(MatchEnded, { board: this.id, ...result, players, at: this.spot() });
   }
 
   /**
@@ -689,6 +700,7 @@ export class BoardRun {
       from: chess.squareName(move.from),
       to: chess.squareName(move.to),
       ...(move.promotion && { promotion: move.promotion }),
+      at: this.spot(move.to),
     });
     return null;
   }

@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 import * as chess from '../chess/rules.ts';
 import { hudContent } from './hud.ts';
 import { BoardState } from './shared.ts';
-import { boardGame, ENDINGS, GOOSE, hob, lineOf, playMove, said, seated, WELL } from './testing.ts';
+import { boardGame, ENDINGS, GOOSE, hob, lineOf, middle, playMove, said, seated, WELL } from './testing.ts';
 import { boardView } from './view.ts';
 
 /**
@@ -51,7 +51,7 @@ scenario(
     const world = await boardGame(t);
     const { ann, cal } = await seated(world, { ann: 'e1', cal: 'e8' }, '4k3/8/pppppppp/8/8/PPPPPPPP/8/R3K3 w');
     expect(await shuffleToTheEnd(world, ann, cal)).toBe(120);
-    expect(endOf(ann)).toEqual({ board: WELL, winner: 'chalk', how: 'dusk', players: expect.any(Array) });
+    expect(endOf(ann)).toEqual({ board: WELL, winner: 'chalk', how: 'dusk', players: expect.any(Array), at: middle() });
     expect(said(cal, ...ENDINGS)).toEqual([hob('dusk_rule', { result: 'Chalk wins on points.' })]);
   },
   120_000,
@@ -63,7 +63,7 @@ scenario(
     const world = await boardGame(t);
     const { ann, cal } = await seated(world, { ann: 'e1', cal: 'e8' }, 'r3k3/8/pppppppp/8/8/PPPPPPPP/8/R3K3 w');
     expect(await shuffleToTheEnd(world, ann, cal)).toBe(120);
-    expect(endOf(ann)).toEqual({ board: WELL, winner: null, how: 'dusk', players: expect.any(Array) });
+    expect(endOf(ann)).toEqual({ board: WELL, winner: null, how: 'dusk', players: expect.any(Array), at: middle() });
     expect(said(cal, ...ENDINGS)).toEqual([hob('dusk_rule', { result: 'It comes out level. A draw.' })]);
   },
   120_000,
@@ -73,7 +73,7 @@ scenario('R22, R36: on a small board dusk is after 40 moves each', async (t) => 
   const world = await boardGame(t);
   const { ann, cal } = await seated(world, { ann: 'd1', cal: 'd6' }, '3k2/ppp3/6/6/PPP3/R2K2 w', GOOSE);
   expect(await shuffleToTheEnd(world, ann, cal, GOOSE)).toBe(80);
-  expect(endOf(ann)).toEqual({ board: GOOSE, winner: 'chalk', how: 'dusk', players: expect.any(Array) });
+  expect(endOf(ann)).toEqual({ board: GOOSE, winner: 'chalk', how: 'dusk', players: expect.any(Array), at: middle(GOOSE) });
   expect(said(cal, 'dusk_rule')).toEqual([lineOf('pip', 'dusk_rule', { result: 'Chalk has more! I did it on my fingers and everything!' })]);
 }, 60_000);
 

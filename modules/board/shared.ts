@@ -65,6 +65,10 @@ export type Phase = (typeof PHASES)[number];
 const SideSchema = z.enum(['chalk', 'soot']);
 const SquareSchema = z.string().regex(/^[a-h][1-8]$/);
 
+/** A tile of the map an event happened at, so that a particle effect or a sound can cue on it (`"at"` in their files). */
+export const TileSchema = z.strictObject({ x: z.number().int(), y: z.number().int(), floor: z.number().int() });
+export type Tile = z.output<typeof TileSchema>;
+
 /** Where a player is seated: on the player's entity, for everyone who sees them. */
 export const Seat = defineComponent({
   id: 'board:seat',
@@ -301,7 +305,12 @@ const PlayerSchema = z.strictObject({ entity: z.number().int(), side: SideSchema
 /** A match began and its players are seated (R3). */
 export const MatchStarted = defineEvent({
   name: 'board:matchStarted',
-  schema: z.strictObject({ board: z.string(), players: z.array(PlayerSchema) }),
+  schema: z.strictObject({
+    board: z.string(),
+    players: z.array(PlayerSchema),
+    /** The middle of the board. */
+    at: TileSchema,
+  }),
   broadcast: true,
 });
 
@@ -316,6 +325,8 @@ export const OfferMade = defineEvent({
     from: SquareSchema,
     to: SquareSchema,
     promotion: z.enum(PROMOTIONS).optional(),
+    /** The tile of `to`. */
+    at: TileSchema,
   }),
   broadcast: true,
 });
@@ -344,6 +355,8 @@ export const Promotion = defineEvent({
     piece: z.enum(PROMOTIONS),
     /** The pawn's player, or null for a statue. */
     player: z.number().int().nullable(),
+    /** The tile of `square`. */
+    at: TileSchema,
   }),
   broadcast: true,
 });
@@ -376,6 +389,10 @@ export const MovePlayed = defineEvent({
     loser: z.number().int().nullable(),
     /** What a pawn became (R19). */
     promotion: z.enum(PROMOTIONS).optional(),
+    /** The tile of `to`; where the taken piece stood, which en passant makes another tile; and where the king in check stands. */
+    at: TileSchema,
+    takenAt: TileSchema.nullable(),
+    checkAt: TileSchema.nullable(),
   }),
   broadcast: true,
 });
@@ -383,7 +400,13 @@ export const MovePlayed = defineEvent({
 /** A side let its turn run out with no offer and took a dither mark (R12). */
 export const Dither = defineEvent({
   name: 'board:dither',
-  schema: z.strictObject({ board: z.string(), side: SideSchema, marks: z.number().int() }),
+  schema: z.strictObject({
+    board: z.string(),
+    side: SideSchema,
+    marks: z.number().int(),
+    /** The middle of the board. */
+    at: TileSchema,
+  }),
   broadcast: true,
 });
 
@@ -395,6 +418,8 @@ export const MatchEnded = defineEvent({
     ...ResultSchema.shape,
     /** Everyone who was seated when it ended. */
     players: z.array(PlayerSchema),
+    /** The middle of the board. */
+    at: TileSchema,
   }),
   broadcast: true,
 });

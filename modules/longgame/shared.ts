@@ -2,6 +2,7 @@ import { z } from '@flagstone-engine/schema';
 import { defineComponent, defineEvent, defineIntent, defineModule } from '@flagstone-engine/sim';
 import { type Chronicle, ChronicleSchema } from './chronicle.ts';
 import { type Result, ResultSchema } from '../board/records.ts';
+import { TileSchema } from '../board/shared.ts';
 import { KINDS, PROMOTIONS, type Side } from '../chess/rules.ts';
 
 /** `content/long_games/<name>.json`: the board the two villages play (R38). Its place on the map is a `longgame_anchor`. */
@@ -142,6 +143,8 @@ export const LongMovePlayed = defineEvent({
     by: z.string().nullable(),
     /** What a pawn became (R19). */
     promotion: z.enum(PROMOTIONS).optional(),
+    /** The tile of `to`. */
+    at: TileSchema,
   }),
   broadcast: true,
 });

@@ -2,7 +2,7 @@ import type { Bot } from '@flagstone-engine/bots';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import { MoveBacked } from './shared.ts';
-import { back, boardGame, greenOf, offer, playMove, run, seated, WELL } from './testing.ts';
+import { back, boardGame, greenOf, middle, offer, playMove, run, seated, spot, WELL } from './testing.ts';
 
 /** The match events a player was sent, by name without the prefix, and the last event of a name. */
 const names = (bot: Bot) => bot.events().filter((e) => e.name.startsWith('board:') && !['board:umpireSays', 'board:welcome'].includes(e.name)).map((e) => e.name.slice(6));
@@ -33,19 +33,19 @@ scenario('a match with a capture, a check and a mate raises each event once, at 
   };
   await world.advance({ ticks: 1 });
   expect(names(ann)).toEqual(['matchStarted']);
-  expect(last(ann, 'matchStarted')).toEqual({ board: WELL, players });
+  expect(last(ann, 'matchStarted')).toEqual({ board: WELL, players, at: middle() });
 
   // Ann takes Tom: an offer, and Bea's back decides it.
   await world.advance({ seconds: 3 });
   await offer(ann, 'a1a5');
   await world.advance({ ticks: 1 });
   expect(names(ann)).toEqual(['matchStarted', 'offerMade']);
-  expect(last(sid, 'offerMade')).toEqual({ board: WELL, side: 'chalk', player: a, number: 1, from: 'a1', to: 'a5' });
+  expect(last(sid, 'offerMade')).toEqual({ board: WELL, side: 'chalk', player: a, number: 1, from: 'a1', to: 'a5', at: spot('a5') });
   await back(bea, 1);
   await world.advance({ ticks: 1 });
   expect(names(ann)).toEqual(['matchStarted', 'offerMade', 'backMoved', 'movePlayed']);
   expect(last(sid, 'backMoved')).toEqual({ board: WELL, side: 'chalk', offer: 1 });
-  const taking = { board: WELL, side: 'chalk', piece: 'rook', from: 'a1', to: 'a5', taken: 'pawn', check: false, mate: false };
+  const taking = { board: WELL, side: 'chalk', piece: 'rook', from: 'a1', to: 'a5', taken: 'pawn', check: false, mate: false, at: spot('a5'), takenAt: spot('a5'), checkAt: null };
   expect(last(sid, 'movePlayed')).toEqual({ ...taking, by: a, mover: a, loser: m });
   await settle();
 
@@ -56,7 +56,7 @@ scenario('a match with a capture, a check and a mate raises each event once, at 
   await offer(bea, 'h1h8');
   await back(ann, 1);
   await settle();
-  expect(last(ann, 'movePlayed')).toMatchObject({ from: 'h1', check: true, mate: false, by: b, mover: b, loser: null });
+  expect(last(ann, 'movePlayed')).toMatchObject({ from: 'h1', check: true, mate: false, by: b, mover: b, loser: null, checkAt: spot('g8') });
   await settle();
   expect(last(ann, 'movePlayed')).toMatchObject({ from: 'g8', taken: 'rook', by: null, mover: s, loser: b });
   // Mate. The match ends once the piece has been carried.
@@ -67,7 +67,7 @@ scenario('a match with a capture, a check and a mate raises each event once, at 
   expect(last(tom, 'movePlayed')).toMatchObject({ to: 'a8', check: true, mate: true, by: a, mover: a, loser: null });
   expect(names(tom)).not.toContain('matchEnded');
   await settle();
-  expect(last(tom, 'matchEnded')).toEqual({ board: WELL, winner: 'chalk', how: 'checkmate', players });
+  expect(last(tom, 'matchEnded')).toEqual({ board: WELL, winner: 'chalk', how: 'checkmate', players, at: middle() });
 
   const count = (name: string) => names(tom).filter((n) => n === name).length;
   expect(['matchStarted', 'offerMade', 'backMoved', 'movePlayed', 'matchEnded'].map(count)).toEqual([1, 4, 4, 5, 1]);
@@ -93,7 +93,7 @@ scenario('promoting and stepping in raise their events, and a repeated back rais
   await offer(ann, 'b7b8', 'rook');
   await back(bea, 2);
   await world.advance({ ticks: 32 });
-  expect(last(sid, 'promotion')).toEqual({ board: WELL, side: 'chalk', square: 'b8', piece: 'rook', player: ann.self().id });
+  expect(last(sid, 'promotion')).toEqual({ board: WELL, side: 'chalk', square: 'b8', piece: 'rook', player: ann.self().id, at: spot('b8') });
   expect(last(sid, 'movePlayed')).toMatchObject({ promotion: 'rook', check: false, mate: false });
   await playMove(world, sid, 'h7h6');
   const eve = await world.bot('eve');
