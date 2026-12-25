@@ -94,7 +94,7 @@ the default 10 s, 5 characters an account.
 | `chess` | Rules library for the standard and Los Alamos variants: legal moves, applying a move, check, mate, stalemate, automatic draws, material count, positions as one line of text. Shared by server and browser. Content type `pieces`. | none | M1 (standard core), M2 (castling, en passant, promotion, draws), M4 (Los Alamos) |
 | `board` | Content types `boards` and `umpire_lines`; placed types `board_anchor`, `board_signpost`, `board_noticeboard`; phases, seating, statues, the rope and gates, the walking guard, offers, backs, the clock, playing moves, the bench, stepping in, leaving, switches, match end, records; the overlay, HUD, roster, rules, welcome and record panels; Umpire figures and lines; the `board:*` commands | chess, chat, flags (from M4, for the welcome flag) | M1, growing to M4 |
 | `crowd` | The `crowd:side` channel, heckles (content type `heckles`), points of order, calling, the caller's ribbon, honours, titles, the honours panel | board, chat, flags | M3 |
-| `longgame` | The persistent board, villages, lecterns, the Tally Stone, the chronicle, the `longgame:*` commands | chess, board (overlay drawing), chat, flags | M5 |
+| `longgame` | Content type `long_games`; placed types `longgame_anchor`, `longgame_lectern`, `longgame_tally_stone`; the persistent board, villages, lecterns, the Tally Stone, the chronicle, the `longgame:*` commands | chess, board (overlay drawing), chat, flags | M5 |
 
 ## Hooks and scripts
 

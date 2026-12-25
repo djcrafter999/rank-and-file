@@ -89,7 +89,12 @@ export default (b: MapBuilder): string => {
   board(green, 'hedge_dispute', 8, { x: 78, y: 16 });
   board(green, 'goose_dispute', 6, { x: 22, y: 52 });
   board(green, 'bridge_toll', 6, { x: 82, y: 52 });
-  // The Long Game's rope never opens (R38), so it has no gates.
+  // The Long Game's rope never opens (R38), so it has no gates. Each village has a lectern two tiles wide, on its own side.
   green.rect(50, 34, 10, 10, T.closed).rect(50, 34, 10, 10, T.rope, { outline: true });
+  const longGame = { x: 50, y: 34 };
+  green.place({ id: 'long_game', type: 'longgame_anchor', ...longGame, props: { game: 'rank-and-file:long_game' } });
+  for (const [village, y] of [['upper_cross', 11], ['nether_cross', -2]] as const)
+    for (const x of [4, 5])
+      green.place({ id: `lectern_${village}_${x - 3}`, type: 'longgame_lectern', x: longGame.x + x, y: longGame.y + y, props: { village } });
   return 'Built Midsummer Cross.';
 };
