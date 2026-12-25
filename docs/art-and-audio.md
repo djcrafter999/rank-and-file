@@ -31,14 +31,16 @@ repository can stay free of third-party assets. The asset list is
 about 20 pieces, which is small enough for that. Third-party packs
 need Jacob's yes; if Jacob prefers one, only CC0 or CC-BY packs are
 acceptable, credited in `CREDITS.md`, and a repository holding paid art
-stays private. Placeholder art is swapped out in M6 and nowhere
+stays private. The scripts in `art-scripts/` are the source of the art:
+change one, run it with `node art-scripts/<name>.mjs`, and commit the
+picture it writes with it. Placeholder art is swapped out in M6 and nowhere
 earlier.
 
 ## Asset list
 
 | Asset | Kind | Frames or tiles | Used by | Milestone | Placeholder ok until |
 |-------|------|-----------------|---------|-----------|----------------------|
-| `rank-and-file:green_tiles` | tileset | 18 tiles: 3 grass, grass nobody walks on (the Long Game), lane, light square, dark square, rope, gate open, 2 bench planks (Chalk and Soot), stands plank, hedge, pond water, oak trunk, oak canopy, starting-square mark, bunting post | The map | M6 | M6 |
+| `rank-and-file:green_tiles` | tileset | 27 tiles: 3 grass, lane, light square, dark square, rope, gate open, 2 bench planks (Chalk and Soot), stands plank, hedge, pond water, oak trunk, oak canopy (9, one picture), 2 stones (the Long Game's squares), starting-square mark, bunting post | The map | M6 | M6 |
 | `rank-and-file:badges` | sprite | 12 frames (6 pieces x 2 sides), 16 x 16 each | Overlay, HUD, roster | M6 | M6 (letters) |
 | `rank-and-file:statue_chalk` | sprite | 6 frames | Statues | M6 | M6 |
 | `rank-and-file:statue_soot` | sprite | 6 frames | Statues | M6 | M6 |

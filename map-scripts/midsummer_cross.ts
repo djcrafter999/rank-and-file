@@ -23,12 +23,18 @@ const T = {
   hedge: 'green_tiles/10',
   water: 'green_tiles/11',
   trunk: 'green_tiles/12',
-  canopy: 'green_tiles/13',
   benchSoot: 'green_tiles/16',
   /** The Long Game's squares, which nobody walks on. */
   stoneLight: 'green_tiles/17',
   stoneDark: 'green_tiles/18',
 } as const;
+
+/** The oak's crown, row by row. */
+const CANOPY = [
+  [19, 20, 21],
+  [22, 13, 23],
+  [24, 25, 26],
+];
 
 const shift = (anchor: Point, points: readonly Point[]): Point[] => points.map((p) => ({ x: anchor.x + p.x, y: anchor.y + p.y }));
 
@@ -101,7 +107,9 @@ export default (b: MapBuilder): string => {
   green.rect(69, 30, 16, 2, T.lane);
 
   // The Scold's Oak.
-  green.set(56, 58, T.trunk).rect(55, 57, 3, 3, T.canopy, { layer: 'leaves' });
+  green.set(56, 58, T.trunk);
+  for (const [y, row] of CANOPY.entries())
+    for (const [x, tile] of row.entries()) green.set(55 + x, 57 + y, `green_tiles/${tile}`, { layer: 'leaves' });
   // The pond, with its corners rounded.
   green.rect(97, 36, 7, 9, T.water).rect(96, 37, 9, 7, T.water);
 
