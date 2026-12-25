@@ -19,6 +19,7 @@ import {
   type BoardDef,
   type boardModule,
   BoardState,
+  MovePlayed,
   type OfferView,
   type Phase,
   Seat,
@@ -78,6 +79,7 @@ export class BoardRun {
   readonly pieces = new Map<chess.SquareIndex, EntityId>();
   /** The tick the current phase ends at, if it ends by itself. */
   endsAt: number | null = null;
+  private lastMove: chess.Move | null = null;
   /** The legal moves of this turn, and the tick it began. */
   private legal: readonly chess.Move[] = [];
   private turnStart = 0;
@@ -161,7 +163,7 @@ export class BoardRun {
     } else if (this.phase === 'turn') {
       const move = this.decided();
       if (move !== null) this.play(move);
-    }
+    } else if (this.phase === 'playing' && tick >= (this.endsAt ?? 0)) this.startTurn();
     if (this.running && tick % SWEEP_EVERY === 0) this.sweep();
   }
 
@@ -186,6 +188,7 @@ export class BoardRun {
    */
   start(): void {
     this.pieces.clear();
+    this.lastMove = null;
     for (const [square, piece] of this.position.squares.entries()) {
       if (piece === null) continue;
       const player = this.playerOn(square);
@@ -275,6 +278,7 @@ export class BoardRun {
     this.phase = 'gathering';
     this.endsAt = null;
     this.offers = [];
+    this.lastMove = null;
   }
 
   // The clock (R6, R10, R11, R13)
@@ -308,12 +312,19 @@ export class BoardRun {
     return this.legal[this.forced ? 0 : this.ctx.world.rng.int(0, this.legal.length - 1)] ?? null;
   }
 
-  /** Plays a move: the taken piece leaves first, then the mover is carried to its square. */
+  /**
+   * Plays a move (R14). The pieces are carried at once: the taken piece
+   * leaves first, then the mover goes to its square, and the rest of the
+   * 1.5 seconds is for everyone to see it. Then the other side's clock starts.
+   */
   private play(move: chess.Move): void {
+    const { world, config } = this.ctx;
+    // Someone who has just logged in on the square must not push the mover aside.
+    this.clearStrays();
+    const { position, piece, taken } = chess.applyMove(this.position, move);
     const mover = this.pieces.get(move.from);
-    const taken = this.pieces.get(move.to);
-    if (taken !== undefined) this.remove(taken);
-    this.position = chess.applyMove(this.position, move).position;
+    const loser = this.pieces.get(move.to);
+    if (loser !== undefined) this.remove(loser);
     this.pieces.delete(move.from);
     if (mover !== undefined) {
       this.pieces.set(move.to, mover);
@@ -321,7 +332,21 @@ export class BoardRun {
       if (seat !== undefined) seat.square = move.to;
       this.carry(mover, this.tileOf(move.to));
     }
-    this.startTurn();
+    this.position = position;
+    this.lastMove = move;
+    this.offers = [];
+    this.backs.clear();
+    this.phase = 'playing';
+    this.endsAt = world.tick + world.ticksFor(config.playMs);
+    this.instance.events.emit(MovePlayed, {
+      board: this.id,
+      side: piece.side,
+      piece: piece.kind,
+      from: chess.squareName(move.from),
+      to: chess.squareName(move.to),
+      taken: taken?.kind ?? null,
+      check: chess.inCheck(position, position.toMove),
+    });
   }
 
   /** Takes a piece off the board: a statue is gone, a player goes to the stands and is free (the bench comes in M2). */
@@ -417,6 +442,10 @@ export class BoardRun {
       endsAt: this.endsAt,
       seated: { chalk: this.seatedOn('chalk').length, soot: this.seatedOn('soot').length },
       offers: this.offerViews(),
+      lastMove: this.lastMove && {
+        from: chess.squareName(this.lastMove.from),
+        to: chess.squareName(this.lastMove.to),
+      },
     });
     for (const side of ['chalk', 'soot'] as const) {
       const players = this.seatedOn(side);

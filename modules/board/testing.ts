@@ -2,9 +2,10 @@ import { fileURLToPath } from 'node:url';
 import type { Bot } from '@flagstone-engine/bots';
 import type { EntityId, MapId } from '@flagstone-engine/schema';
 import { openProject } from '@flagstone-engine/server';
-import { type MapInstance, Position } from '@flagstone-engine/sim';
-import { type ScenarioContext, type StartGameOptions, type TestWorld } from '@flagstone-engine/testkit';
-import type { BoardDef } from './shared.ts';
+import { Blocker, type MapInstance, Position, Sprite } from '@flagstone-engine/sim';
+import type { ScenarioContext, StartGameOptions, TestWorld } from '@flagstone-engine/testkit';
+import { readPosition, squareName } from '../chess/rules.ts';
+import { type BoardDef, Seat } from './shared.ts';
 
 /** Helpers for the module's scenario tests. */
 
@@ -88,4 +89,35 @@ export async function seated<N extends string>(
   await place(world, places);
   run(world, 'board:start well_dispute');
   return Object.fromEntries(names.map((n, i) => [n, bots[i]])) as Record<N, Bot>;
+}
+
+/** Every way the entities on the Well Dispute differ from its position: empty when all is right. */
+export function mismatches(world: TestWorld): string[] {
+  const board = world.server.modules.use('board');
+  const position = readPosition(board.position(WELL) ?? '');
+  if (position === null) return ['no position'];
+  const green = greenOf(world);
+  const out: string[] = [];
+  for (const [i, piece] of position.squares.entries()) {
+    const square = squareName(i);
+    const { x, y } = tileOf(square);
+    const entity = board.pieceOn(WELL, square);
+    const there = green.index.at(x, y, 0).filter((id) => green.entities.has(id, Blocker));
+    if (piece === null) {
+      if (entity !== undefined || there.length > 0) out.push(`${square} should be empty`);
+      continue;
+    }
+    if (entity === undefined || there.length !== 1 || there[0] !== entity) {
+      out.push(`${square} should hold only its ${piece.kind}`);
+      continue;
+    }
+    const seat = green.entities.get(entity as EntityId, Seat);
+    const sprite = green.entities.get(entity as EntityId, Sprite);
+    const right =
+      board.seatedAt(entity) === WELL
+        ? seat?.side === piece.side
+        : sprite?.spriteId === `rank-and-file:statue_${piece.side}` && sprite.animation === piece.kind;
+    if (!right) out.push(`${square} holds the wrong piece`);
+  }
+  return out;
 }
