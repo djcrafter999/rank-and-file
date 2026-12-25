@@ -82,6 +82,15 @@ export const onBench = (side: 'chalk' | 'soot', tile: { x: number; y: number } |
   return tile !== undefined && boardLayout(size).bench[side].some((p) => p.x + x === tile.x && p.y + y === tile.y);
 };
 
+/** One of the tiles of a board's stands, or of a side's bench. */
+export function sideTile(board: string, where: 'stands' | 'chalk' | 'soot', index: number): { x: number; y: number } {
+  const { x, y, size } = placeOf(board);
+  const { stands, bench } = boardLayout(size);
+  const tile = (where === 'stands' ? stands : bench[where])[index];
+  if (tile === undefined) throw new Error(`${board} has no tile ${index} there.`);
+  return { x: x + tile.x, y: y + tile.y };
+}
+
 /** Where an entity stands, on the server. */
 export function at(world: TestWorld, entity: number): { x: number; y: number } | undefined {
   const p = greenOf(world).entities.get(entity as EntityId, Position);
