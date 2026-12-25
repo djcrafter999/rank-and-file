@@ -14,7 +14,7 @@ import {
 } from '@flagstone-engine/sim';
 import * as chess from '../chess/rules.ts';
 import { placeFigure } from './figures.ts';
-import { type BoardLayout, boardLayout, localToSquare, type Point, squareToLocal } from './layout.ts';
+import { type BoardLayout, boardLayout, isInEnclosure, localToSquare, type Point, squareToLocal } from './layout.ts';
 import {
   BackMoved,
   Ballot,
@@ -640,10 +640,7 @@ export class BoardRun {
   /** Whether an entity stands in the enclosure: the board, its benches, its stands and the grass between. */
   inEnclosure(entity: EntityId): boolean {
     const at = this.instance.entities.get(entity, Position);
-    if (at === undefined || at.floor !== 0) return false;
-    const { from, to } = this.layout.enclosure;
-    const { x, y } = this.toLocal(at);
-    return x >= from.x && x <= to.x && y >= from.y && y <= to.y;
+    return at?.floor === 0 && isInEnclosure(this.layout, this.anchor, at);
   }
 
   /** Takes a piece off the board: a statue is gone, and a player goes to their side's bench, still seated (R24). */

@@ -41,6 +41,10 @@
     "#crowd": {
       "browser": "./modules/crowd/client.ts",
       "default": "./modules/crowd/server.ts"
+    },
+    "#longgame": {
+      "browser": "./modules/longgame/client.ts",
+      "default": "./modules/longgame/server.ts"
     }
   }
 }

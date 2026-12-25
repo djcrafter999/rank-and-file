@@ -86,12 +86,20 @@ None.
 | `rank-and-file:hedge_dispute` | The Hedge Dispute | standard | 8 x 8 | 60 s | 2 | 16 | 60 moves each | `rank-and-file:umpire_ottoline` | M4 |
 | `rank-and-file:goose_dispute` | The Goose Dispute | Los Alamos | 6 x 6 | 20 s | 1 | 12 | 40 moves each | `rank-and-file:umpire_pip` | M4 |
 | `rank-and-file:bridge_toll` | The Bridge Toll | Los Alamos | 6 x 6 | 30 s | 1 | 12 | 40 moves each | `rank-and-file:umpire_marrow` | M4 |
-| `rank-and-file:long_game` | The Long Game | standard | 8 x 8 | 30 min of server time | none (R38) | whole villages | never | `rank-and-file:tallykeeper_wenna` | M5 |
 
 Shared board settings (config of the `board` module, one value each):
 countdown 20 s, early-play floor 3 s, forced-move wait 3 s, play time
 1.5 s, reset 15 s, offers per player per turn 2, offers per turn 9,
 dither marks to forfeit 3, point of order 10 s, heckle gap 3 s.
+
+### The Long Game (content type `long_games`, module `longgame`)
+
+It is a content type of its own, because nobody stands on it: it has no minimum,
+no most and no dusk.
+
+| Id | Name | Variant | Squares | Clock | Figure | Milestone |
+|----|------|---------|---------|-------|--------|-----------|
+| `rank-and-file:long_game` | The Long Game | standard | 8 x 8 | 30 min of server time | `rank-and-file:tallykeeper_wenna` | M5 |
 
 ### Pieces (content type `pieces`, module `chess`)
 
@@ -111,6 +119,7 @@ dither marks to forfeit 3, point of order 10 s, heckle gap 3 s.
 | `board_anchor` | `board` | A board's local (0,0), naming its board id | M1 |
 | `board_signpost` | `board` | A board's signpost; opens the board record panel | M4 |
 | `board_noticeboard` | `board` | The noticeboard at the crossroads; opens the welcome panel | M4 |
+| `longgame_anchor` | `longgame` | The Long Game's local (0,0), naming its id | M5 |
 | `longgame_lectern` | `longgame` | A village's lectern (Chalk at local (4,11) and (5,11), Soot at local (4,-2) and (5,-2)); opens the Long Game panel | M5 |
 | `longgame_tally_stone` | `longgame` | The Tally Stone at local (10,6); opens the village tally | M5 |
 
@@ -236,7 +245,7 @@ which the board fills in; `modules/board/README.md` lists them. The gathering ca
 | `board:reset` | admin command | Ends the match with no result and returns to Gathering | M1 |
 | `board:unseat` | moderator command | Removes a named player from their match (their piece becomes a statue) | M7 |
 | `longgame:advance` | admin command | Ends the current Long Game turn now | M5 |
-| `longgame:village` | admin command | Changes a character's village (R39) | M5 |
+| `longgame:village` | admin command | Changes a character's village, or with `none` lets them choose again (R39) | M5 |
 
 ## Scripts the game needs
 

@@ -8,5 +8,10 @@
   {"id":"goose_dispute","type":"board_anchor","x":22,"y":52,"props":{"board":"rank-and-file:goose_dispute"}},
   {"id":"goose_dispute_signpost","type":"board_signpost","x":21,"y":60,"props":{"board":"rank-and-file:goose_dispute"}},
   {"id":"bridge_toll","type":"board_anchor","x":82,"y":52,"props":{"board":"rank-and-file:bridge_toll"}},
-  {"id":"bridge_toll_signpost","type":"board_signpost","x":81,"y":60,"props":{"board":"rank-and-file:bridge_toll"}}
+  {"id":"bridge_toll_signpost","type":"board_signpost","x":81,"y":60,"props":{"board":"rank-and-file:bridge_toll"}},
+  {"id":"long_game","type":"longgame_anchor","x":50,"y":34,"props":{"game":"rank-and-file:long_game"}},
+  {"id":"lectern_upper_cross_1","type":"longgame_lectern","x":54,"y":45,"props":{"village":"upper_cross"}},
+  {"id":"lectern_upper_cross_2","type":"longgame_lectern","x":55,"y":45,"props":{"village":"upper_cross"}},
+  {"id":"lectern_nether_cross_1","type":"longgame_lectern","x":54,"y":32,"props":{"village":"nether_cross"}},
+  {"id":"lectern_nether_cross_2","type":"longgame_lectern","x":55,"y":32,"props":{"village":"nether_cross"}}
 ]

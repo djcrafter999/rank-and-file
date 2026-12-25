@@ -1,6 +1,7 @@
 import { board } from '#board';
 import { chess } from '#chess';
 import { crowd } from '#crowd';
+import { longgame } from '#longgame';
 import { chat } from '@flagstone-engine/chat';
 import { flags } from '@flagstone-engine/flags';
 import { defineGame } from '@flagstone-engine/schema';
@@ -24,5 +25,6 @@ export default defineGame({
     [chess, {}],
     [board, {}],
     [crowd, {}],
+    [longgame, {}],
   ],
 });

@@ -65,3 +65,9 @@ export function localToSquare(size: number, { x, y }: Point): Square | null {
 
 /** Whether a square is dark. a1 is. */
 export const isDark = ({ file, rank }: Square): boolean => (file + rank) % 2 === 0;
+
+/** Whether a map tile is in the enclosure of a board that stands at `anchor`: the board, its benches, its stands and the grass between. */
+export function isInEnclosure({ enclosure: { from, to } }: BoardLayout, anchor: Point, tile: Point): boolean {
+  const [x, y] = [tile.x - anchor.x, tile.y - anchor.y];
+  return x >= from.x && x <= to.x && y >= from.y && y <= to.y;
+}
