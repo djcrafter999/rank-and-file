@@ -20,6 +20,7 @@ import {
   longgameModule,
   LongOfferIntent,
   REFUSALS,
+  Tallykeeper,
   TallyStone,
   VILLAGE_FLAG,
   villageOf,
@@ -99,7 +100,8 @@ export const longgame = defineClient(longgameModule, (ctx) => {
     return input.click(tile);
   });
   ctx.onEntityClick((id) => {
-    if (ctx.entity(id)?.get(Lectern) === undefined) return false;
+    const clicked = ctx.entity(id);
+    if (clicked?.get(Lectern) === undefined && clicked?.get(Tallykeeper) === undefined) return false;
     panelWindow.toggle();
     return true;
   });

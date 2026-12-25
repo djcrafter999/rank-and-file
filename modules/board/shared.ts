@@ -1,7 +1,7 @@
 import { type EntityId, z } from '@flagstone-engine/schema';
 import { defineComponent, defineEvent, defineIntent, defineModule } from '@flagstone-engine/sim';
 import { type BoardRecord, RecordSchema, type Result, ResultSchema } from './records.ts';
-import { UMPIRE_EVENTS, UmpireLinesSchema } from './umpire.ts';
+import { LINE_EVENTS, type UmpireLines, UmpireLinesSchema } from './umpire.ts';
 import { type Kind, KINDS, PROMOTIONS, type Side, VARIANTS } from '../chess/rules.ts';
 
 /** Tile tags this module gives a meaning (`tags` in a tileset). */
@@ -230,14 +230,14 @@ export const WELCOMED = 'rank-and-file:welcomed';
 /** Sent to a character once, when they first come to the green: show the welcome panel. */
 export const Welcome = defineEvent({ name: 'board:welcome', schema: z.strictObject({}), broadcast: false });
 
-/** An Umpire says something. Sent to everyone in the board's enclosure, who also get it as a line of chat. */
+/** An Umpire, or the Long Game's Tallykeeper, says something. Sent to everyone in the enclosure, who also get it as a line of chat. */
 export const UmpireSays = defineEvent({
   name: 'board:umpireSays',
   schema: z.strictObject({
     board: z.string(),
     umpire: z.number().int(),
     speaker: z.string(),
-    about: z.enum(UMPIRE_EVENTS),
+    about: z.enum(LINE_EVENTS),
     text: z.string(),
   }),
   broadcast: false,
@@ -475,6 +475,8 @@ export interface BoardApi {
   notNow(entity: number): string | null;
   /** Adds time to the clock of the turn that is running, for a point of order (R32). The Umpire says so. */
   extendTurn(board: string, ms: number): void;
+  /** What a figure says, by its `figure` in `umpire_lines`, for a module with a figure of its own that speaks. */
+  linesOf(figure: string): UmpireLines | undefined;
   /** Everyone seated at a board, on the board and on the benches, in the order they were seated. */
   seated(board: string): readonly SeatInfo[];
 }

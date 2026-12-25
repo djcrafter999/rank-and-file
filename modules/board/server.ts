@@ -139,8 +139,10 @@ export const board = defineServer(boardModule, (ctx): BoardApi => {
     for (const b of boards.values()) b.wentAway(entity);
   });
 
+  const linesOf = (figure: string) => [...ctx.content('umpire_lines').values()].find((set) => set.figure === figure);
   return {
     config: ctx.config,
+    linesOf,
     boards: () => [...boards.keys()],
     phase: (id) => boards.get(id)?.phase,
     position: (id) => {

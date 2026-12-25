@@ -1,6 +1,6 @@
 import { z } from '@flagstone-engine/schema';
 
-/** Everything an Umpire has something to say about (docs/content.md, Umpire line sets). */
+/** Everything the Umpire of a match board has something to say about (docs/content.md, Umpire line sets). */
 export const UMPIRE_EVENTS = [
   'gathering_call',
   'countdown_start',
@@ -26,8 +26,12 @@ export const UMPIRE_EVENTS = [
 ] as const;
 export type UmpireEvent = (typeof UMPIRE_EVENTS)[number];
 
-/** What a line may leave open, by event: the board fills these in. */
-export const BLANKS: Readonly<Record<UmpireEvent, readonly string[]>> = {
+/** Everything a line set may have lines for: a match board's events, and what only the Long Game's Tallykeeper tells. */
+export const LINE_EVENTS = [...UMPIRE_EVENTS, 'move_played', 'no_offer'] as const;
+export type LineEvent = (typeof LINE_EVENTS)[number];
+
+/** What a line may leave open, by event: the board, or the Long Game, fills these in. */
+export const BLANKS: Readonly<Record<LineEvent, readonly string[]>> = {
   gathering_call: ['board', 'minimum'],
   countdown_start: ['board', 'seconds'],
   countdown_cancelled: ['board', 'side'],
@@ -49,6 +53,8 @@ export const BLANKS: Readonly<Record<UmpireEvent, readonly string[]>> = {
   dusk_rule: ['board', 'result'],
   forfeit: ['board', 'winner', 'loser'],
   abandoned_side: ['board', 'winner', 'loser'],
+  move_played: ['side', 'other', 'village', 'piece', 'from', 'to'],
+  no_offer: ['side', 'village'],
 };
 
 const Line = z.string().min(1).max(160);
@@ -57,16 +63,19 @@ const Lines = z.array(Line).min(1);
 /** `content/umpire_lines/<name>.json`: an Umpire, and what they say. */
 export const UmpireLinesSchema = z
   .strictObject({
-    figure: z.string().min(1).describe('The Umpire whose lines these are, as a board names them in `umpire`.'),
+    figure: z.string().min(1).describe('The Umpire whose lines these are, as a board names them in `umpire`, or the Long Game in `tallykeeper`.'),
     speaker: z.string().min(1).describe('Shown name.'),
     animation: z.string().min(1).describe('Their picture in the sprite `rank-and-file:umpire`.'),
     lines: z
-      .partialRecord(z.enum(UMPIRE_EVENTS), Lines)
+      .partialRecord(z.enum(LINE_EVENTS), Lines)
       .describe('The lines for each event; one is picked at random. `{side}` and the like are filled in.'),
     draws: z
       .strictObject({ repetition: Line, fifty_moves: Line, material: Line })
       .describe('Why an automatic draw is one: the `{why}` of `automatic_draw`.'),
-    dusk: z.strictObject({ won: Line, level: Line }).describe('How the count at dusk came out: the `{result}` of `dusk_rule`.'),
+    dusk: z
+      .strictObject({ won: Line, level: Line })
+      .optional()
+      .describe('How the count at dusk came out: the `{result}` of `dusk_rule`. Only a set with lines for that needs it.'),
   })
   .superRefine((set, ctx) => {
     const check = (path: (string | number)[], line: string, known: readonly string[]): void => {
@@ -74,9 +83,14 @@ export const UmpireLinesSchema = z
         if (!known.includes(blank))
           ctx.addIssue({ code: 'custom', path, message: `{${blank}} is not filled in here. Use ${known.map((k) => `{${k}}`).join(', ') || 'none'}.` });
     };
-    for (const event of UMPIRE_EVENTS)
+    for (const event of LINE_EVENTS)
       for (const [i, line] of (set.lines[event] ?? []).entries()) check(['lines', event, i], line, BLANKS[event]);
     for (const [why, line] of Object.entries(set.draws)) check(['draws', why], line, []);
+    if (set.dusk === undefined) {
+      if (set.lines.dusk_rule !== undefined)
+        ctx.addIssue({ code: 'custom', path: ['dusk'], message: 'A set with lines for dusk_rule needs dusk, for their {result}.' });
+      return;
+    }
     check(['dusk', 'won'], set.dusk.won, ['winner', 'loser']);
     check(['dusk', 'level'], set.dusk.level, []);
   });

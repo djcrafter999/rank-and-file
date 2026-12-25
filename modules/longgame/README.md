@@ -76,12 +76,13 @@ Long Game's own, and `REFUSALS` in the `board` module for the rest.
 - `longgame:ballot`, on a player with a village and sent only to them: their
   back, and the offers they have left. Nobody is told who else backs what.
 - `longgame:lectern`, on a lectern: its village.
+- `longgame:tallykeeper`, on the Tallykeeper's figure.
 
 ## In the browser
 
 The overlay, the clicks and the number keys are the `board` module's, and work in
 the enclosure as on a match board. The turn panel shows there too; it gives way
-to the Long Game's panel, which a click on a lectern opens and which has the
+to the Long Game's panel, which a click on a lectern or on Wenna opens and which has the
 position, the clock and the offers with a button to back each. Someone with no
 village who clicks the board gets that panel and its question.
 
@@ -96,6 +97,16 @@ squares, and moves them by hand: no transfer lands on a blocked tile.
 `game.ts` is one game with no world in it: where it began and every move since,
 from which the position follows.
 
+## Wenna Shale
+
+The Tallykeeper is a plain figure where a match board has its Umpire, named by
+the game's `tallykeeper`. Her lines are the set of `umpire_lines` with that
+`figure`, and she speaks as an Umpire does (`speak` in the `board` module):
+chat, and the event `board:umpireSays` for the words over her head. A move played
+is told to everyone on the map. A move she had to pick, a capture, castling, a
+promotion, a check and the end of a game are told to the enclosure only. A click
+on her opens the Long Game's panel.
+
 ## Placed entity types
 
 - `longgame_anchor` `{ game }`: the Long Game, at its enclosure's local (0,0).
@@ -108,7 +119,7 @@ from which the position follows.
 ## Content
 
 `long_games`: the board's name, the line of history on its panel, and the
-length of a turn. It is not one of the `boards`, which are gathered at, seated
+length of a turn, and its `tallykeeper`. It is not one of the `boards`, which are gathered at, seated
 and played by whoever stands on them.
 
 ## Admin commands

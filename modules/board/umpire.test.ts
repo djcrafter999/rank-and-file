@@ -247,7 +247,7 @@ test('every Umpire has two lines for all 21 events, and no line is shared word f
     const { lines, draws, dusk } = linesOf(name);
     expect(Object.keys(lines).sort(), name).toEqual([...UMPIRE_EVENTS].sort());
     for (const event of UMPIRE_EVENTS) expect(lines[event], `${name} ${event}`).toHaveLength(2);
-    return [...Object.values(lines).flat(), ...Object.values(draws), ...Object.values(dusk)];
+    return [...Object.values(lines).flat(), ...Object.values(draws), ...Object.values(dusk ?? {})];
   });
   expect(all).toHaveLength(4 * (42 + 3 + 2));
   expect(new Set(all.map((line) => line.toLowerCase())).size).toBe(all.length);
