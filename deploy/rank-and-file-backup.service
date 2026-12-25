@@ -1,0 +1,11 @@
+# Daily database backup (docs/deploy.md): with rank-and-file-backup.timer.
+# Copies the database while the server runs, keeps 14 days.
+[Unit]
+Description=Back up the rank-and-file database
+
+[Service]
+Type=oneshot
+User=flagstone
+WorkingDirectory=/srv/rank-and-file
+ExecStart=/usr/bin/node node_modules/@flagstone-engine/cli/dist/bin.js db backup --json
+ExecStartPost=/usr/bin/find data/backups -name '*.db' -mtime +14 -delete
