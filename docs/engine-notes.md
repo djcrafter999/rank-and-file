@@ -25,8 +25,7 @@ Nothing was run.
 
 None: the packet was checked against v1.3.0, and the game starts on v1.3.0,
 the newest release on 2026-12-25. The kickoff read the installed 1.3.0
-source again for what the plan leans on. Nothing below was run; M1's
-proving issue does that.
+source again for what the plan leans on. The next section has what was run.
 
 - **Several transfers in one tick run in the order they were asked for,**
   after that tick's intents and systems (`World.step` in `sim`). Each one
@@ -42,6 +41,28 @@ proving issue does that.
 - **A map saves run-time tile changes only with `persistence.tiles` on,**
   which is off by default. Leave it off, so gates are open after a restart
   (R37).
+
+## Proved on the engine
+
+Run on 1.3.0 on 2026-12-25 by `modules/board/engine.test.ts`. Keep that
+file: it catches an engine change under the game. No fallback was needed.
+
+- **A plain spawned entity** with a position, a sprite, a name and the core
+  blocker holds its tile (`occupied`). With the core `Unsaved` mark it is
+  gone after a restart even on a map that saves its entities.
+- **One tick is enough to play a capture.** Destroying the taken statue, or
+  asking for the taken player's transfer first, and then asking for the
+  mover's transfer puts the mover exactly on the square. Asked for in the
+  other order, the mover is pushed to the nearest free tile. So: empty the
+  square first, always.
+- **A transferred player's client is sent the map again** (`enter`), even
+  within one map, and `onPlayerArrive` runs. State the client needs must
+  survive that: keep it in components, not in one-off events.
+- **Setting a gate to rope** refuses a step (`blocked`) and a click-to-move
+  (`no_path`); `clearTile` opens it again.
+- **A guard** can refuse `core:step` and `core:moveTo` for one entity by
+  name while its chat still works. A walk already under way is not an
+  intent, so seating a player must also stop them (a transfer does).
 
 ## Modules
 
@@ -157,7 +178,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
   caught.
 - **Engine's answer:** both calls work and only the guide is missing
   (2026-12-24, on v1.2.2; open issue 17). Several transfers in one tick
-  are unconfirmed: not asked yet.
+  work in the order they are asked for (see "Proved on the engine").
 - **Message draft:** only if M1's proving test finds a problem: what the
   test did, and that Rank & File moves every piece with a transfer and
   opens gates with tile changes, so a guide section on ordering several
