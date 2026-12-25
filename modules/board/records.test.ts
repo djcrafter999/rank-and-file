@@ -3,7 +3,7 @@ import { scenario, type TestWorld } from '@flagstone-engine/testkit';
 import { expect, test } from 'vitest';
 import { boardLayout } from './layout.ts';
 import { NO_RECORD, type PastResult, recordKey, withResult } from './records.ts';
-import { boardGame, GOOSE, greenOf, matchStatues, playMove, run, seated, WELL } from './testing.ts';
+import { boardGame, FLOOR, GOOSE, greenOf, matchStatues, playMove, run, seated, WELL } from './testing.ts';
 
 const flip = (bot: Bot, which: 'flag' | 'shake') => bot.intent('board:switch', { which, on: true });
 const records = (world: TestWorld) => {
@@ -23,7 +23,7 @@ scenario('R37: three matches give the right totals and results, newest first, an
   const { ann, bea, sid } = await seated(world, { ann: 'd1', bea: 'c1', sid: 'd6' }, undefined, GOOSE);
   // Bea leaves, and still counts as one of the two players Chalk had.
   expect(await bea.intent('board:leave', {})).toEqual({ ok: true });
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await playMove(world, ann, 'e1f3', GOOSE);
   await flip(sid, 'flag');
   run(world, 'teleport bea 40 60');
@@ -64,7 +64,7 @@ scenario('R37: three matches give the right totals and results, newest first, an
 scenario('R37: board:reset writes no result', async (t) => {
   const world = await boardGame(t);
   const { ann } = await seated(world, { ann: 'e2', sid: 'e7' });
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await playMove(world, ann, 'e2e4');
   run(world, 'board:reset well_dispute');
   expect(world.server.modules.use('board').record(WELL)).toEqual(NO_RECORD);

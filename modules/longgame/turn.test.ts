@@ -7,7 +7,7 @@ import * as chess from '../chess/rules.ts';
 import { LongGame, type Voter } from './game.ts';
 import { longGameContent } from './panel.ts';
 import { LongGameSchema, LongMovePlayed } from './shared.ts';
-import { back, gather, offer, restartOn, seenBy, villagers, wrongStatues } from './testing.ts';
+import { back, gather, LONG_TURN, offer, restartOn, seenBy, villagers, wrongStatues } from './testing.ts';
 import longGame from '../../content/long_games/long_game.json' with { type: 'json' };
 
 const game = (world: TestWorld) => world.server.modules.use('longgame');
@@ -34,18 +34,18 @@ scenario("R38: on Chalk's turn Upper Cross may offer and back, and nobody else",
   expect(await offer(ned, 'e7e5')).toEqual({ ok: true });
 });
 
-scenario('R38: with everyone behind one offer the move still waits for the half hour to end', async (t) => {
+scenario('R38: with everyone behind one offer the move still waits for the whole turn to end', async (t) => {
   const world = await boardGame(t);
-  expect(game(world).ticksLeft()).toBe(36_000);
+  expect(game(world).ticksLeft()).toBe(LONG_TURN);
   const { una, ulf } = await villagers(world, { una: 'upper_cross', ulf: 'upper_cross' });
   await offer(una, 'e2e4');
   await back(ulf, 1);
-  await world.advance({ ticks: 35_999 - world.tick });
+  await world.advance({ ticks: LONG_TURN - 1 - world.tick });
   expect(game(world).ticksLeft()).toBe(1);
   expect(game(world).position()).toBe(chess.START);
   await world.advance({ ticks: 1 });
   expect(game(world).position()).toBe('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1');
-  expect(game(world).ticksLeft()).toBe(36_000);
+  expect(game(world).ticksLeft()).toBe(LONG_TURN);
   expect(game(world).offers()).toEqual([]);
   expect(wrongStatues(world)).toEqual([]);
   await world.advance({ ticks: 1 });

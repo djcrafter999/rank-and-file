@@ -7,6 +7,8 @@ import {
   back,
   boardGame,
   BRIDGE,
+  configOf,
+  FLOOR,
   GOOSE,
   greenOf,
   HEDGE,
@@ -16,6 +18,7 @@ import {
   offer,
   place,
   playMove,
+  RULES,
   run,
   said,
   seated,
@@ -23,8 +26,10 @@ import {
   UMPIRES,
   WELL,
 } from './testing.ts';
+import { CrowdConfigSchema } from '../crowd/shared.ts';
 import { rows, Speeches, UMPIRE_EVENTS, type UmpireEvent, UmpireLinesSchema } from './umpire.ts';
 
+const CROWD = CrowdConfigSchema.parse(configOf('crowd'));
 const phase = (world: TestWorld) => world.server.modules.use('board').phase(WELL);
 const heard = (bot: Bot) => bot.events().filter((e) => e.name === UmpireSays.name).map((e) => UmpireSays.schema.parse(e.data));
 
@@ -66,26 +71,26 @@ scenario('Hob has a line for all 21 events, and says one of his two each time', 
   await until(world, 'gathering');
   await world.advance({ ticks: 1 });
   got.set('countdown_start', said(ann, 'countdown_start'));
-  expected.set('countdown_start', hob('countdown_start', { seconds: 20 }));
+  expected.set('countdown_start', hob('countdown_start', { seconds: RULES.countdownMs / 1000 }));
   got.set('countdown_cancelled', said(ann, 'countdown_cancelled'));
   expected.set('countdown_cancelled', hob('countdown_cancelled', { side: 'Soot' }));
   await place(world, { tom: 'd7' });
   await until(world, 'turn');
   await ann.intent('crowd:pointOfOrder', {});
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await offer(ann, 'e2e4');
   await back(bea, 1);
   await until(world, 'playing');
   await until(world, 'turn');
   // Nobody of Soot offers a thing.
-  await world.advance({ seconds: 30 });
+  await world.advance({ ms: RULES.well.clockMs });
   await world.advance({ ticks: 1 });
   const words: Partial<Record<UmpireEvent, Record<string, string | number>>> = {
     match_start: { side: 'Chalk' },
-    point_of_order: { side: 'Chalk', seconds: 10 },
+    point_of_order: { side: 'Chalk', seconds: CROWD.pointOfOrderMs / 1000 },
     early_play: { side: 'Chalk' },
     last_ten_seconds: { side: 'Soot' },
-    dither: { side: 'Soot', marks: 1, limit: 3 },
+    dither: { side: 'Soot', marks: 1, limit: RULES.dithersToForfeit },
   };
   for (const [event, w] of Object.entries(words) as [UmpireEvent, Record<string, string | number>][]) {
     got.set(event, said(ann, event));
@@ -94,11 +99,11 @@ scenario('Hob has a line for all 21 events, and says one of his two each time', 
   await sid.intent('board:switch', { which: 'flag', on: true });
 
   await play('4k3/8/8/3p4/4P3/8/P7/4K3 w', { ann: 'e4', sid: 'e8' }, { capture: { side: 'Soot', piece: 'pawn' } }, async (w, b) => {
-    await w.advance({ seconds: 3 });
+    await w.advance(FLOOR);
     await playMove(w, b.ann as Bot, 'e4d5');
   });
   await play('8/1P4k1/8/8/8/8/8/4K2R w K', { ann: 'b7', sid: 'g7' }, { castling: { side: 'Chalk' }, promotion: { side: 'Chalk', piece: 'queen' }, check: { side: 'Soot' } }, async (w, b) => {
-    await w.advance({ seconds: 3 });
+    await w.advance(FLOOR);
     await playMove(w, b.ann as Bot, 'b7b8');
     await playMove(w, b.sid as Bot, 'g7g6');
     await playMove(w, b.ann as Bot, 'e1g1');
@@ -111,19 +116,19 @@ scenario('Hob has a line for all 21 events, and says one of his two each time', 
     for (const bot of [b.ann, b.sid]) await (bot as Bot).intent('board:switch', { which: 'shake', on: true });
   });
   await play('6k1/8/6K1/8/8/8/8/R7 w', { ann: 'a1', sid: 'g8' }, { checkmate: WON }, async (w, b) => {
-    await w.advance({ seconds: 3 });
+    await w.advance(FLOOR);
     await playMove(w, b.ann as Bot, 'a1a8');
   });
   await play('7k/8/6K1/8/8/8/5Q2/8 w', { ann: 'f2', sid: 'h8' }, { stalemate: {} }, async (w, b) => {
-    await w.advance({ seconds: 3 });
+    await w.advance(FLOOR);
     await playMove(w, b.ann as Bot, 'f2f7');
   });
   await play('4k3/8/8/3p4/4K3/8/8/8 w', { ann: 'e4', sid: 'e8' }, { automatic_draw: { why: 'Neither side has the pieces left to give mate.' } }, async (w, b) => {
-    await w.advance({ seconds: 3 });
+    await w.advance(FLOOR);
     await playMove(w, b.ann as Bot, 'e4d5');
   });
   await play('4k3/8/8/8/8/8/P7/4K3 b', { ann: 'e1', sid: 'e8' }, { dusk_rule: { result: 'Chalk wins on points.' } }, async (w, b) => {
-    await w.advance({ seconds: 3 });
+    await w.advance(FLOOR);
     await playMove(w, b.sid as Bot, 'e8e7');
   }, { duskMoves: 1 });
   await play('4k3/8/8/8/8/8/P7/4K3 b', { ann: 'e1', sid: 'e8' }, { forfeit: WON }, async (w, b) => {
@@ -135,7 +140,7 @@ scenario('Hob has a line for all 21 events, and says one of his two each time', 
   });
   await play(undefined, { ann: 'e2', sid: 'e7' }, { abandoned_side: WON }, async (w, b) => {
     await (b.sid as Bot).intent('board:leave', {});
-    await w.advance({ seconds: 3 });
+    await w.advance(FLOOR);
     await playMove(w, b.ann as Bot, 'e2e4');
   });
 
@@ -228,7 +233,7 @@ scenario('each board has its own Umpire, who calls its start, its check and its 
 
     const bots = await seated(world, { [`${name}_c`]: match.chalk, [`${name}_s`]: match.soot }, match.position, board);
     const [chalk, soot] = Object.values(bots) as [Bot, Bot];
-    await world.advance({ seconds: 3 });
+    await world.advance(FLOOR);
     for (const [i, move] of match.moves.entries()) await playMove(world, i === 1 ? soot : chalk, move, board);
     await world.advance({ ticks: 1 });
     expect(said(soot, 'match_start', 'check', 'checkmate')).toEqual([

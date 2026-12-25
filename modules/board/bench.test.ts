@@ -1,6 +1,6 @@
 import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
-import { at, back, boardGame, offer, onBench, playMove, run, seated, tileOf, WELL } from './testing.ts';
+import { at, back, boardGame, FLOOR, offer, onBench, PLAYED, playMove, run, seated, tileOf, WELL } from './testing.ts';
 
 /** Chalk's pawn on e4 takes Cal on d5, and Soot is to move. */
 const CAPTURE = 'r3k3/pp6/8/3p4/4P3/8/PP6/R3K3 w';
@@ -9,7 +9,7 @@ scenario("R24: a taken player is on the bench one tick later, may walk, and stil
   const world = await boardGame(t);
   const board = world.server.modules.use('board');
   const { ann, cal, sid } = await seated(world, { ann: 'e4', cal: 'd5', sid: 'e8' }, CAPTURE);
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   const before = board.position(WELL);
   await offer(ann, 'e4d5');
   while (board.position(WELL) === before) await world.advance({ ticks: 1 });
@@ -30,14 +30,14 @@ scenario('R24, R9: a back from the bench weighs 1, even on the square where they
   const world = await boardGame(t);
   const board = world.server.modules.use('board');
   const { ann, cal, sid } = await seated(world, { ann: 'e4', cal: 'd5', sid: 'e8' }, CAPTURE.replace('8/3p4', '2p5/3p4'));
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await playMove(world, ann, 'e4d5');
   // Sid takes back, so a piece of their side stands where Cal did.
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await offer(sid, 'c6d5');
   await back(cal, 1);
-  await world.advance({ ticks: 31 });
-  await world.advance({ seconds: 3 });
+  await world.advance(PLAYED);
+  await world.advance(FLOOR);
   await playMove(world, ann, 'a2a3');
   expect(await offer(cal, 'd5d4')).toEqual({ ok: true });
   expect(board.offers(WELL)).toMatchObject([{ by: 'cal', backs: 1, weight: 1 }]);
@@ -47,7 +47,7 @@ scenario('R24, R10: the bench counts as heads for early play', async (t) => {
   const world = await boardGame(t);
   const board = world.server.modules.use('board');
   const { ann, cal, sid } = await seated(world, { ann: 'e4', cal: 'd5', sid: 'e8' }, CAPTURE);
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await playMove(world, ann, 'e4d5');
   // Sid is half of the side's two heads, which is not more than half.
   await world.advance({ seconds: 4 });
@@ -63,7 +63,7 @@ scenario('M2: a taken player offers a move from the bench, and it is played', as
   const world = await boardGame(t);
   const board = world.server.modules.use('board');
   const { ann, cal } = await seated(world, { ann: 'e4', cal: 'd5' }, CAPTURE);
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await playMove(world, ann, 'e4d5');
   await playMove(world, cal, 'a7a6');
   expect(board.position(WELL)?.split(' ')[0]).toBe('r3k3/1p6/p7/3P4/8/8/PP6/R3K3');
@@ -72,7 +72,7 @@ scenario('M2: a taken player offers a move from the bench, and it is played', as
 scenario('R24, R5: a benched player found inside the rope is put back on the bench', async (t) => {
   const world = await boardGame(t);
   const { ann, cal } = await seated(world, { ann: 'e4', cal: 'd5', sid: 'e8' }, CAPTURE);
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await playMove(world, ann, 'e4d5');
   const { x, y } = tileOf('h4');
   run(world, `teleport cal ${x} ${y}`);

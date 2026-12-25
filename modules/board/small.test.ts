@@ -5,7 +5,7 @@ import { BoardInput } from './input.ts';
 import { boardLayout } from './layout.ts';
 import { type BoardView, boardView } from './view.ts';
 import { BoardState } from './shared.ts';
-import { at, boardGame, BRIDGE, GOOSE, greenOf, mismatches, offer, onBench, playMove, seated, tileOf } from './testing.ts';
+import { at, boardGame, BRIDGE, FLOOR, GOOSE, greenOf, mismatches, offer, onBench, playMove, seated, tileOf } from './testing.ts';
 
 /** The tiles a board's rope and gates are on, and which of them can be walked over now. */
 function openRing(world: Parameters<typeof greenOf>[0], anchor: { x: number; y: number }): string[] {
@@ -53,7 +53,7 @@ scenario('R36: on the Bridge Toll a taken player goes to the small bench, and st
   const world = await boardGame(t);
   const board = world.server.modules.use('board');
   const { ann, bea, sid } = await seated(world, { ann: 'd1', bea: 'c3', sid: 'd4' }, '3k2/6/3p2/2P3/6/R2K2 b', BRIDGE);
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await playMove(world, sid, 'd4c3', BRIDGE);
   expect(onBench('chalk', at(world, bea.self().id), BRIDGE)).toBe(true);
   expect(await bea.intent('board:stepIn', { square: 'a1' })).toEqual({ ok: true });

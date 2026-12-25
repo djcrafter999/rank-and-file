@@ -9,7 +9,7 @@ import { hudContent } from './hud.ts';
 import { BoardInput } from './input.ts';
 import { BADGE_UP, BADGES, MARKERS, STATUE_BADGE_ASIDE, STATUE_BADGE_DOWN } from './overlay.ts';
 import { Ballot, BoardRoster, BoardState, Seat } from './shared.ts';
-import { at, back, boardGame, offer, playMove, run, seated, tileOf, WELL } from './testing.ts';
+import { at, back, boardGame, FLOOR, offer, playMove, run, seated, tileOf, WELL } from './testing.ts';
 import { benchOf, boardView, inEnclosure } from './view.ts';
 
 /** The numbers on the arrows: frames 1 to 9 of the markers. */
@@ -187,7 +187,7 @@ scenario('R25: a click picks a statue from the bench, in either turn, and B step
   const { ann, cal } = await seated(world, { ann: 'e4', cal: 'd5', sid: 'e8' }, 'r3k3/pp6/8/3p4/4P3/8/PP6/R3K3 w');
   const eve = await world.bot('eve');
   run(world, 'teleport eve 22 27');
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await playMove(world, ann, 'e4d5');
   await world.advance({ ticks: 2 });
   // Ann is a piece and has nothing to pick on Soot's turn.

@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 import { type Kind, KINDS } from '../chess/rules.ts';
 import { rosterContent } from './roster.ts';
 import { BoardRoster, BoardState, Switches } from './shared.ts';
-import { boardGame, ENDINGS, hob, middle, offer, playMove, run, said, seated, WELL } from './testing.ts';
+import { boardGame, ENDINGS, FLOOR, hob, middle, offer, PLAYED, playMove, run, said, seated, WELL } from './testing.ts';
 import { boardView } from './view.ts';
 
 const flip = (bot: Bot, which: 'flag' | 'shake', on = true) => bot.intent('board:switch', { which, on });
@@ -75,11 +75,11 @@ scenario('R23, R27: a flag leaves with its player', async (t) => {
 scenario('R23, R20: a move that has just given mate stands, whatever is flipped while it is carried', async (t) => {
   const world = await boardGame(t);
   const { ann } = await seated(world, { ann: 'g6', sid: 'h8' }, '7k/8/5QK1/8/8/8/8/8 w');
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await offer(ann, 'f6g7');
   expect(phase(world)).toBe('playing');
   expect(await flip(ann, 'flag')).toEqual(OKAY);
-  await world.advance({ ticks: 31 });
+  await world.advance(PLAYED);
   expect(await endOf(world, ann)).toMatchObject({ winner: 'chalk', how: 'checkmate' });
 });
 
@@ -88,7 +88,7 @@ scenario('the Players panel lists both sides, and only the player sees their own
   const { ann, cal, sid } = await seated(world, { ann: 'e4', cal: 'd5', sid: 'e8' }, 'r3k3/pp6/8/3p4/4P3/8/PP6/R3K3 w');
   const eve = await world.bot('eve');
   run(world, 'teleport eve 17 20');
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await playMove(world, ann, 'e4d5');
   await flip(sid, 'flag');
   await world.advance({ ticks: 2 });

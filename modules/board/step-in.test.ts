@@ -1,7 +1,7 @@
 import type { Bot } from '@flagstone-engine/bots';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
-import { at, back, boardGame, mismatches, offer, playMove, run, seated, tileOf, WELL } from './testing.ts';
+import { at, back, boardGame, FLOOR, mismatches, offer, playMove, run, seated, tileOf, WELL } from './testing.ts';
 
 /** Chalk's pawn on e4 takes Cal on d5, and Soot is to move. */
 const CAPTURE = 'r3k2r/pp6/8/3p4/4P3/8/PP6/R3K2R w';
@@ -13,7 +13,7 @@ scenario('R25: a benched player takes over a statue, and an offer of that piece 
   const world = await boardGame(t);
   const board = world.server.modules.use('board');
   const { ann, cal, sid } = await seated(world, { ann: 'e4', cal: 'd5', sid: 'e8' }, CAPTURE);
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await playMove(world, ann, 'e4d5');
   await offer(sid, 'a8c8');
   await back(cal, 1);
@@ -38,7 +38,7 @@ scenario('R25: what a benched player may not step in for', async (t) => {
   const world = await boardGame(t);
   const board = world.server.modules.use('board');
   const { ann, cal, sid } = await seated(world, { ann: 'e4', cal: 'd5', sid: 'e8' }, CAPTURE);
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await offer(ann, 'e4d5');
   expect(board.phase(WELL)).toBe('playing');
   expect(await stepIn(cal, 'a8')).toEqual(no('move_being_played'));
@@ -74,7 +74,7 @@ scenario('R26: a late arrival joins from an empty bench, and not from the stands
   const { ann, cal } = await seated(world, { ann: 'e4', cal: 'd5', sid: 'e8' }, CAPTURE);
   const eve = await world.bot('eve');
   run(world, 'teleport eve 17 20');
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   expect(await stepIn(eve, 'a8')).toEqual(no('not_on_bench'));
   await playMove(world, ann, 'e4d5');
   run(world, 'teleport eve 24 14');

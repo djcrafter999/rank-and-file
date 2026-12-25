@@ -2,7 +2,7 @@ import type { Bot } from '@flagstone-engine/bots';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import { applyMove, legalMoves, squareName, START, startPosition, writePosition } from '../modules/chess/rules.ts';
-import { at, back, boardGame, middle, mismatches, offer, onBench, tileOf, WELL } from '../modules/board/testing.ts';
+import { at, back, boardGame, middle, mismatches, offer, onBench, RULES, tileOf, WELL } from '../modules/board/testing.ts';
 
 /** The four-move mate: who offers each move, and who backs it. */
 const GAME = [
@@ -36,7 +36,7 @@ scenario('M1: four players walk on and play from Gathering to checkmate by offer
   }
   await world.advance({ ticks: 5 });
   expect(board.phase(WELL)).toBe('countdown');
-  await whilePhase('countdown', 21);
+  await whilePhase('countdown', RULES.countdownMs / 1000 + 1);
   expect(board.phase(WELL)).toBe('turn');
   expect(board.position(WELL)).toBe(START);
   expect(mismatches(world)).toEqual([]);
@@ -55,8 +55,8 @@ scenario('M1: four players walk on and play from Gathering to checkmate by offer
     const [from, to] = [move.slice(0, 2), move.slice(2, 4)];
     expect(await offer(bots[by], move), move).toEqual({ ok: true });
     expect(await back(bots[backed], 1), move).toEqual({ ok: true });
-    await whilePhase('turn', 4);
-    await whilePhase('playing', 2);
+    await whilePhase('turn', RULES.earlyPlayMs / 1000 + 1);
+    await whilePhase('playing', RULES.playMs / 1000 + 1);
 
     const played = legalMoves(expected).find((m) => squareName(m.from) === from && squareName(m.to) === to);
     if (played === undefined) throw new Error(`${move} is not legal.`);
@@ -82,6 +82,6 @@ scenario('M1: four players walk on and play from Gathering to checkmate by offer
   // Bea stands where the queen gave mate, and Dan, who was taken there, is on Soot's bench.
   expect(at(world, bea.self().id)).toEqual(tileOf('f7'));
   expect(onBench('soot', at(world, dan.self().id))).toBe(true);
-  await world.advance({ seconds: 16 });
+  await world.advance({ ms: RULES.resetMs + 1000 });
   expect(board.phase(WELL)).toBe('gathering');
 });

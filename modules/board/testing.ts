@@ -7,8 +7,9 @@ import { Blocker, type MapInstance, Position, Sprite } from '@flagstone-engine/s
 import type { ScenarioContext, StartGameOptions, TestWorld } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import { isOnBoard, readPosition, squareName } from '../chess/rules.ts';
+import config from '../../flagstone.config.ts';
 import { boardLayout, isInsideRope } from './layout.ts';
-import { type BoardDef, Seat, UmpireSays } from './shared.ts';
+import { BoardConfigSchema, type BoardDef, BoardSchema, Seat, UmpireSays } from './shared.ts';
 import { fillIn, type LineEvent, type UmpireEvent, type UmpireLines, UmpireLinesSchema } from './umpire.ts';
 
 /** Helpers for the module's scenario tests. */
@@ -23,6 +24,28 @@ export type SpeakerName = keyof typeof SPEAKERS;
 /** An Umpire's line set, from content. */
 export const linesOf = (umpire: SpeakerName): UmpireLines =>
   UmpireLinesSchema.parse(JSON.parse(readFileSync(new URL(`../../content/umpire_lines/lines_${umpire}.json`, import.meta.url), 'utf8')));
+
+/** What `flagstone.config.ts` sets for a module; the module's own schema fills in the rest. */
+export const configOf = (id: string): unknown =>
+  (config.modules as readonly (readonly [{ readonly def: { readonly id: string } }, unknown])[]).find(([module]) => module.def.id === id)?.[1];
+const boardDef = (name: string): BoardDef => BoardSchema.parse(JSON.parse(readFileSync(new URL(`../../content/boards/${name}.json`, import.meta.url), 'utf8')));
+
+/** The numbers the game plays by, read from its content and config. A test of a rule takes them from here and holds none of its own. */
+export const RULES = {
+  ...BoardConfigSchema.parse(configOf('board')),
+  well: boardDef('well_dispute'),
+  hedge: boardDef('hedge_dispute'),
+  goose: boardDef('goose_dispute'),
+  bridge: boardDef('bridge_toll'),
+} as const;
+/** Milliseconds as ticks. */
+export const ticksOf = (ms: number): number => (ms * (config.tickRate ?? 20)) / 1000;
+/** Until an offer with a majority may be played (R10). */
+export const FLOOR = { ms: RULES.earlyPlayMs } as const;
+/** From a move being chosen to the other side's turn, and a tick more (R14). */
+export const PLAYED = { ticks: ticksOf(RULES.playMs) + 1 } as const;
+/** Until a forced move has been played and is over (R13, R14). */
+export const FORCED = { ms: RULES.forcedMoveMs + RULES.playMs + 500 } as const;
 
 const game = fileURLToPath(new URL('../..', import.meta.url));
 export const GREEN = 'rank-and-file:midsummer_cross' as MapId;

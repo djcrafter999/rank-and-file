@@ -3,7 +3,7 @@ import type { Bot } from '@flagstone-engine/bots';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect, test } from 'vitest';
 import { PROJECT } from '../modules/board/drawing.ts';
-import { boardGame, middle, playMove, run, seated, spot, WELL } from '../modules/board/testing.ts';
+import { boardGame, FLOOR, FORCED, middle, playMove, RULES, run, seated, spot, WELL } from '../modules/board/testing.ts';
 
 /**
  * What each effect and sound of docs/content.md plays on: an event, and the
@@ -61,7 +61,7 @@ scenario('every event that an effect or a sound plays on is sent with a place', 
   const eve = await world.bot('eve');
   run(world, 'teleport eve 32 20');
   const { ann, sid } = await seated(world, { ann: 'e5', sid: 'd7' }, '7k/3p4/8/4P3/8/8/8/K5R1 b');
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
 
   // En passant: the pawn that is taken does not stand where the other lands.
   await playMove(world, sid, 'd7d5');
@@ -70,10 +70,10 @@ scenario('every event that an effect or a sound plays on is sent with a place', 
   expect(dataOf(eve, 'board:movePlayed').at(-1)).toMatchObject({ at: spot('d6'), takenAt: spot('d5'), checkAt: null });
   // Ann calls the king, which has one move.
   expect(await ann.intent('crowd:call', { square: 'h8' })).toEqual({ ok: true });
-  await world.advance({ seconds: 5 });
+  await world.advance(FORCED);
   await playMove(world, ann, 'd6d7');
   // Soot says nothing for a whole turn.
-  await world.advance({ seconds: 32 });
+  await world.advance({ ms: RULES.well.clockMs + 2000 });
   expect(dataOf(eve, 'board:dither')).toEqual([{ board: WELL, side: 'soot', marks: 1, at: middle() }]);
   await playMove(world, ann, 'd7d8');
   expect(dataOf(eve, 'board:promotion')).toMatchObject([{ at: spot('d8') }]);
@@ -85,7 +85,7 @@ scenario('every event that an effect or a sound plays on is sent with a place', 
   run(world, `teleport sid ${spot('a7').x} ${spot('a7').y}`);
   await world.advance({ ticks: 2 });
   run(world, 'board:start well_dispute');
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await playMove(world, ann, 'h1h7');
   expect(dataOf(eve, 'board:movePlayed').at(-1)).toMatchObject({ at: spot('h7'), takenAt: null, checkAt: spot('a7') });
   await playMove(world, sid, 'a7a8');

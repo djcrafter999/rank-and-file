@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 import { BoardInput } from '../board/input.ts';
 import { STATUE_BADGE_DOWN } from '../board/overlay.ts';
 import { BoardRoster, BoardState, Seat } from '../board/shared.ts';
-import { boardGame, offer, playMove, seated, tileOf, WELL } from '../board/testing.ts';
+import { boardGame, FLOOR, offer, playMove, seated, tileOf, WELL } from '../board/testing.ts';
 import { boardView } from '../board/view.ts';
 import { type Kind, KINDS } from '../chess/rules.ts';
 import { callNote } from './notes.ts';
@@ -30,7 +30,7 @@ scenario('R33: whoever called the piece that moves is told so, and nobody else',
   const { ann, sid, tom, uma } = await seated(world, { ann: 'e2', sid: 'e7', tom: 'd7', uma: 'c7' });
   const eve = await world.bot('eve');
   world.command('teleport eve 17 20');
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   expect(note(sid)).toBe('Which piece will they move? Click it to call it.');
   expect(await call(sid, 'g1')).toEqual(OKAY);
   expect(await call(tom, 'd2')).toEqual(OKAY);
@@ -57,7 +57,7 @@ scenario('R33: a call is refused on your own turn, for the unseated, during a mo
   expect(await call(ann, 'e7')).toEqual(refused('your_own_turn'));
   expect(await call(eve, 'e2')).toEqual(refused('not_seated'));
   for (const square of ['e4', 'd7']) expect(await call(sid, square)).toEqual(refused('not_their_piece'));
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await offer(ann, 'e2e4');
   expect(world.server.modules.use('board').phase(WELL)).toBe('playing');
   expect(await call(sid, 'd2')).toEqual(refused('move_being_played'));
@@ -66,7 +66,7 @@ scenario('R33: a call is refused on your own turn, for the unseated, during a mo
 scenario('R33: in castling the king is the piece that moved', async (t) => {
   const world = await boardGame(t);
   const { ann, sid, tom } = await seated(world, { ann: 'e1', sid: 'e8', tom: 'a7' }, '4k3/p7/8/8/8/8/8/4K2R w K');
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await call(sid, 'e1');
   await call(tom, 'h1');
   await playMove(world, ann, 'e1g1');

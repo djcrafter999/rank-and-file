@@ -15,6 +15,8 @@ async function playAll(world: TestWorld, chalk: Bot, soot: Bot, moves: readonly 
 }
 
 const endOf = (bot: Bot) => bot.events().find((e) => e.name === 'board:matchEnded')?.data;
+/** A dusk that is later than any of these games, so that it is not what ends them. */
+const LATE = { well: { duskMoves: 100 } };
 const SHUFFLE = ['g1f3', 'g8f6', 'f3g1', 'f6g8'];
 
 scenario('R21: the third time a position stands on the board is a draw, and the second is not', async (t) => {
@@ -30,7 +32,7 @@ scenario('R21: the third time a position stands on the board is a draw, and the 
 });
 
 scenario('R21: 50 moves each with no capture and no pawn move is a draw', async (t) => {
-  const world = await boardGame(t);
+  const world = await boardGame(t, LATE);
   // 49 moves each are behind them.
   const { ann, cal } = await seated(world, { ann: 'a1', cal: 'h8' }, 'r6k/7p/8/8/8/8/P7/K6R w - - 98 55');
   expect(await playAll(world, ann, cal, ['h1g1', 'a8b8'])).toEqual(['turn', 'finished']);
@@ -39,7 +41,7 @@ scenario('R21: 50 moves each with no capture and no pawn move is a draw', async 
 });
 
 scenario('R21: a pawn move starts the count of 50 again', async (t) => {
-  const world = await boardGame(t);
+  const world = await boardGame(t, LATE);
   const { ann, cal } = await seated(world, { ann: 'a1', cal: 'h8' }, 'r6k/7p/8/8/8/8/P7/K6R w - - 98 55');
   expect(await playAll(world, ann, cal, ['a2a3', 'a8b8'])).toEqual(['turn', 'turn']);
 });

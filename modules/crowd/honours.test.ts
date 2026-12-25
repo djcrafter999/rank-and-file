@@ -2,7 +2,7 @@ import type { Bot } from '@flagstone-engine/bots';
 import { scenario, type TestWorld } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import { WELCOMED } from '../board/shared.ts';
-import { back, boardGame, offer, playMove, run, seated, WELL } from '../board/testing.ts';
+import { back, boardGame, FLOOR, offer, playMove, run, seated, WELL } from '../board/testing.ts';
 import { offer as longOffer, villagers } from '../longgame/testing.ts';
 import type { Honour } from './shared.ts';
 
@@ -52,7 +52,7 @@ scenario('R35: offers_made goes up for a new offer, not for a repeat of a live o
 scenario('R35: offers_played goes up for who offered the move, not for the piece that moved', async (t) => {
   const world = await boardGame(t);
   const { ann, bea, cat, sid } = await seated(world, { ann: 'e2', bea: 'd2', cat: 'c2', sid: 'e7' });
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await offer(ann, 'd2d4');
   // Ann moves their own back away, so only the offer is theirs.
   await offer(ann, 'g1f3');
@@ -67,7 +67,7 @@ scenario('R35: offers_played goes up for who offered the move, not for the piece
 scenario('R35: backed_right goes up for a back on the move played, and not for another back', async (t) => {
   const world = await boardGame(t);
   const { ann, bea, cat, sid } = await seated(world, { ann: 'e2', bea: 'd2', cat: 'c2', sid: 'e7' });
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await offer(ann, 'g1f3');
   await offer(cat, 'b1c3');
   const got = await added(world, [ann, bea, cat, sid], async () => {
@@ -81,7 +81,7 @@ scenario('R35: captures and times_taken go up for the taker and the taken', asyn
   const world = await boardGame(t);
   // Bea offers; Ann is the pawn that takes, and Sid the pawn that is taken.
   const { ann, bea, sid, tom } = await seated(world, { ann: 'e4', bea: 'e1', sid: 'd5', tom: 'e8' }, '4k3/8/8/3p4/4P3/8/P7/4K3 w');
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await offer(bea, 'e4d5');
   const got = await added(world, [ann, bea, sid, tom], async () => {
     await back(ann, 1);
@@ -93,14 +93,14 @@ scenario('R35: captures and times_taken go up for the taker and the taken', asyn
 scenario("R35: a statue's capture is nobody's", async (t) => {
   const world = await boardGame(t);
   const { bea } = await seated(world, { bea: 'e1', tom: 'e8' }, '4k3/8/8/3p4/4P3/8/P7/4K3 w');
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   expect(await added(world, [bea], () => offer(bea, 'e4d5'))).toEqual([{ offers_made: 1, ...PLAYED }]);
 });
 
 scenario('R35: promotions goes up for the pawn, not for who offered it', async (t) => {
   const world = await boardGame(t);
   const { ann, bea, sid } = await seated(world, { ann: 'b7', bea: 'e1', sid: 'h7' }, '8/1P5k/8/8/8/8/8/4K3 w');
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await offer(bea, 'b7b8', 'rook');
   const got = await added(world, [ann, bea, sid], async () => {
     await back(ann, 1);
@@ -112,7 +112,7 @@ scenario('R35: promotions goes up for the pawn, not for who offered it', async (
 scenario('R35: checks_given goes up for the piece whose move gives check', async (t) => {
   const world = await boardGame(t);
   const { ann, bea, sid } = await seated(world, { ann: 'a1', bea: 'g1', sid: 'e8' }, '4k3/8/8/8/8/8/8/R5K1 w');
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await offer(bea, 'a1a8');
   const got = await added(world, [ann, bea, sid], async () => {
     await back(ann, 1);
@@ -124,7 +124,7 @@ scenario('R35: checks_given goes up for the piece whose move gives check', async
 scenario('R35: mates_delivered goes up for the piece that mates, and a mate is a check; the win is counted when the match ends', async (t) => {
   const world = await boardGame(t);
   const { ann, bea, sid } = await seated(world, { ann: 'a1', bea: 'g6', sid: 'g8' }, '6k1/8/6K1/8/8/8/8/R7 w');
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await offer(bea, 'a1a8');
   const mate = await added(world, [ann, bea, sid], async () => {
     await back(ann, 1);
@@ -161,7 +161,7 @@ scenario('R35: games_drawn goes up for both sides of a draw', async (t) => {
 scenario('R35: called_it goes up for a right call and not for a wrong one', async (t) => {
   const world = await boardGame(t);
   const { ann, sid, tom } = await seated(world, { ann: 'e2', sid: 'e7', tom: 'd7' });
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await sid.intent('crowd:call', { square: 'e2' });
   await tom.intent('crowd:call', { square: 'd2' });
   const got = await added(world, [ann, sid, tom], () => offer(ann, 'e2e4'));
@@ -195,7 +195,7 @@ scenario("R12, R35: the Umpire's move for a dithering side is nobody's offer", a
 scenario('R35: a reset changes no honour, and honours are still there after logging out and in', async (t) => {
   const world = await boardGame(t);
   const { ann, sid } = await seated(world, { ann: 'e2', sid: 'e7' });
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await playMove(world, ann, 'e2e4');
   expect(await added(world, [ann, sid], async () => run(world, 'board:reset well_dispute'))).toEqual([{}, {}]);
   const mine = { offers_made: 1, ...PLAYED };

@@ -1,15 +1,19 @@
 import type { Bot } from '@flagstone-engine/bots';
 import { type ComponentValue, Sprite } from '@flagstone-engine/sim';
 import type { TestWorld } from '@flagstone-engine/testkit';
-import { greenOf, LONG_GAME as ANCHOR, run } from '../board/testing.ts';
+import { greenOf, LONG_GAME as ANCHOR, run, ticksOf } from '../board/testing.ts';
 import { type Kind, readPosition, squareName, START } from '../chess/rules.ts';
 import type { SavedGame } from './game.ts';
 import { longHud } from './hud.ts';
 import { GAME_KEY } from './run.ts';
-import type { LongBallot, LongGameState, Village } from './shared.ts';
+import { type LongBallot, type LongGameState, LongGameSchema, type Village } from './shared.ts';
+import longGame from '../../content/long_games/long_game.json' with { type: 'json' };
 import { longView } from './view.ts';
 
 /** Helpers for the module's scenario tests. */
+
+/** The length of a turn in ticks, from content (R38). */
+export const LONG_TURN = ticksOf(LongGameSchema.parse(longGame).clockMs);
 
 /** The tile at an offset from the Long Game's anchor. */
 export const tileAt = (x: number, y: number) => ({ x: ANCHOR.x + x, y: ANCHOR.y + y });

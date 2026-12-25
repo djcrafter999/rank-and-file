@@ -2,7 +2,7 @@ import type { Bot } from '@flagstone-engine/bots';
 import { scenario, type TestWorld } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import { UmpireSays } from '../modules/board/shared.ts';
-import { back as backWell, boardGame, mismatches, playMove, offer as offerWell, run, seated, WELL } from '../modules/board/testing.ts';
+import { back as backWell, boardGame, FLOOR, mismatches, offer as offerWell, playMove, run, seated, WELL } from '../modules/board/testing.ts';
 import { START } from '../modules/chess/rules.ts';
 import { back, choose, gather, offer, wrongStatues } from '../modules/longgame/testing.ts';
 
@@ -55,7 +55,7 @@ scenario('M5: two villages play a Long Game to mate through restarts, beside a m
     if (i === 0) expect(await offer(people[name], move)).toEqual({ ok: true });
     expect(long(world).offers).toMatchObject([{ from: move.slice(0, 2), to: move.slice(2), by: name, backs: 1 }]);
 
-    await world.advance({ seconds: 3 });
+    await world.advance(FLOOR);
     const still = long(world);
     await playMove(world, people.ann, 'e2e4');
     expect(long(world)).toEqual(still);
@@ -82,7 +82,7 @@ scenario('M5: two villages play a Long Game to mate through restarts, beside a m
 
   // The last evening. Ann is of Nether Cross, and is seated on the Well.
   const { una, ned, ann, bea, sid, tom } = await arrive();
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await playMove(world, ann, 'e2e4');
   await playMove(world, sid, 'd7d5');
   expect(await offerWell(bea, 'e4d5')).toEqual({ ok: true });

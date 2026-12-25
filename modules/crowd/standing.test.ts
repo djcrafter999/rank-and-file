@@ -4,7 +4,7 @@ import { scenario, type TestWorld } from '@flagstone-engine/testkit';
 import { expect, test } from 'vitest';
 import { rosterContent } from '../board/roster.ts';
 import { BoardRoster, BoardState } from '../board/shared.ts';
-import { at, boardGame, offer, onBench, playMove, run, seated, WELL } from '../board/testing.ts';
+import { at, boardGame, FLOOR, offer, onBench, playMove, run, seated, WELL } from '../board/testing.ts';
 import { boardView } from '../board/view.ts';
 import { type Kind, KINDS } from '../chess/rules.ts';
 import { honoursContent, tagsOf } from './honours-panel.ts';
@@ -60,7 +60,7 @@ scenario('R34: the ribbon comes at 2 offers played, stays on a tie and moves whe
 scenario('R34: a benched player can wear the ribbon, drawn on them where they stand', async (t) => {
   const world = await boardGame(t);
   const { ann, sid } = await seated(world, { ann: 'e4', sid: 'e8' }, '4k3/8/8/5p2/4P3/8/P6P/4K3 w');
-  await world.advance({ seconds: 3 });
+  await world.advance(FLOOR);
   await playMove(world, ann, 'a2a3');
   await playMove(world, sid, 'e8e7');
   await playMove(world, ann, 'a3a4');
