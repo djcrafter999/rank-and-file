@@ -78,12 +78,17 @@ export class BoardRun {
   readonly pieces = new Map<chess.SquareIndex, EntityId>();
   /** The tick the current phase ends at, if it ends by itself. */
   endsAt: number | null = null;
+  /** The legal moves of this turn, and the tick it began. */
+  private legal: readonly chess.Move[] = [];
+  private turnStart = 0;
   /** This turn's offers, in the order made. */
   private offers: Offer[] = [];
   /** Each player's one back: the number of an offer. */
   private readonly backs = new Map<EntityId, number>();
   /** What was last sent, so only changes are. */
   private readonly sent = new Map<EntityId, string>();
+  /** Who was carried lately, when and where to. */
+  private readonly carried = new Map<EntityId, { readonly tick: number; readonly to: string }>();
   private stateEntity: EntityId | null = null;
   private readonly ctx: Ctx;
 
@@ -153,7 +158,11 @@ export class BoardRun {
         this.phase = 'gathering';
         this.endsAt = null;
       } else if (over) this.start();
-    } else if (this.running && tick % SWEEP_EVERY === 0) this.sweep();
+    } else if (this.phase === 'turn') {
+      const move = this.decided();
+      if (move !== null) this.play(move);
+    }
+    if (this.running && tick % SWEEP_EVERY === 0) this.sweep();
   }
 
   /** Whether each side has its minimum of unseated players on its starting squares. */
@@ -224,6 +233,7 @@ export class BoardRun {
     for (const [square, entity] of this.pieces) {
       const at = this.instance.entities.get(entity, Position);
       const tile = this.tileOf(square);
+      if (this.beingCarried(entity)) continue;
       if (at !== undefined && (at.x !== tile.x || at.y !== tile.y)) this.carry(entity, tile);
     }
   }
@@ -231,30 +241,31 @@ export class BoardRun {
   /** Carries every player inside the rope who is not a piece of this board to the stands (R3, R5). */
   clearStrays(): void {
     const { entities } = this.instance;
-    const taken = new Set<string>();
     for (const id of entities.with(PlayerControlled, Position)) {
       const at = entities.get(id, Position);
-      if (at === undefined || at.floor !== 0 || !this.insideRope(at) || this.seats.has(id)) continue;
-      this.carryToStands(id, taken);
+      if (at === undefined || at.floor !== 0 || !this.insideRope(at)) continue;
+      if (!this.seats.has(id) && !this.beingCarried(id)) this.carryToStands(id);
     }
   }
 
-  /** Carries a player to a free stands tile. `taken` holds the tiles promised to others this tick. */
-  private carryToStands(entity: EntityId, taken: Set<string>): void {
+  /** Carries a player to a free stands tile that nobody else is on their way to. */
+  private carryToStands(entity: EntityId): void {
+    const promised = new Set([...this.carried.entries()].filter(([id]) => this.beingCarried(id)).map(([, c]) => c.to));
     const free = this.layout.stands
       .map((p) => this.toMap(p))
-      .find((p) => !taken.has(`${p.x},${p.y}`) && this.instance.isFree(p.x, p.y, 0));
+      .find((p) => !promised.has(`${p.x},${p.y}`) && this.instance.isFree(p.x, p.y, 0));
     // With every stands tile taken, the engine finds the nearest free tile beside them.
-    const to = free ?? this.toMap(this.layout.stands[0] ?? { x: 0, y: 0 });
-    taken.add(`${to.x},${to.y}`);
-    this.carry(entity, to);
+    this.carry(entity, free ?? this.toMap(this.layout.stands[0] ?? { x: 0, y: 0 }));
   }
 
   private startTurn(): void {
+    const { world, config } = this.ctx;
     this.phase = 'turn';
     this.offers = [];
     this.backs.clear();
-    this.endsAt = this.ctx.world.tick + this.ctx.world.ticksFor(this.def.clockMs);
+    this.legal = chess.legalMoves(this.position);
+    this.turnStart = world.tick;
+    this.endsAt = world.tick + world.ticksFor(this.forced ? config.forcedMoveMs : this.def.clockMs);
   }
 
   /** Ends any match with no result: everyone is free and the board is Gathering. */
@@ -266,6 +277,61 @@ export class BoardRun {
     this.offers = [];
   }
 
+  // The clock (R6, R10, R11, R13)
+
+  /** The side to move has exactly one legal move, so there is nothing to vote on (R13). */
+  private get forced(): boolean {
+    return this.legal.length === 1;
+  }
+
+  /** The move to play this tick, or null while the turn goes on. */
+  private decided(): chess.Move | null {
+    const { tick } = this.ctx.world;
+    if (tick >= (this.endsAt ?? 0)) return this.bestOffer()?.move ?? this.anyMove();
+    if (this.forced || tick - this.turnStart < this.ctx.world.ticksFor(this.ctx.config.earlyPlayMs)) return null;
+    // Early play counts heads, not weight (R10).
+    const heads = this.seatedOn(this.position.toMove).length;
+    return this.offers.find((o) => this.backers(o).length * 2 > heads)?.move ?? null;
+  }
+
+  /** The heaviest offer; a tie goes to the one the moving piece's own player backs, then to the earliest (R11). */
+  private bestOffer(): Offer | undefined {
+    const ownBack = (o: Offer): boolean => this.backers(o).some((s) => s.square === o.move.from);
+    return [...this.offers].sort(
+      (a, b) =>
+        this.weight(b) - this.weight(a) || Number(ownBack(b)) - Number(ownBack(a)) || a.number - b.number,
+    )[0];
+  }
+
+  /** A turn with no offer: the only move, or a legal one picked by the world's seeded generator. M2 adds the dither mark (R12). */
+  private anyMove(): chess.Move | null {
+    return this.legal[this.forced ? 0 : this.ctx.world.rng.int(0, this.legal.length - 1)] ?? null;
+  }
+
+  /** Plays a move: the taken piece leaves first, then the mover is carried to its square. */
+  private play(move: chess.Move): void {
+    const mover = this.pieces.get(move.from);
+    const taken = this.pieces.get(move.to);
+    if (taken !== undefined) this.remove(taken);
+    this.position = chess.applyMove(this.position, move).position;
+    this.pieces.delete(move.from);
+    if (mover !== undefined) {
+      this.pieces.set(move.to, mover);
+      const seat = this.seats.get(mover);
+      if (seat !== undefined) seat.square = move.to;
+      this.carry(mover, this.tileOf(move.to));
+    }
+    this.startTurn();
+  }
+
+  /** Takes a piece off the board: a statue is gone, a player goes to the stands and is free (the bench comes in M2). */
+  private remove(entity: EntityId): void {
+    if (this.seats.has(entity)) {
+      this.unseat(entity);
+      this.carryToStands(entity);
+    } else this.instance.entities.destroy(entity);
+  }
+
   // Offers and backs (R7, R8, R9)
 
   /** Why a player may not offer or back now, or null if they may. */
@@ -274,7 +340,8 @@ export class BoardRun {
     if (seat === undefined) return 'not_seated';
     if (this.phase === 'playing') return 'move_being_played';
     if (this.phase !== 'turn') return 'no_match';
-    return seat.side === this.position.toMove ? null : 'not_your_turn';
+    if (seat.side !== this.position.toMove) return 'not_your_turn';
+    return this.forced ? 'forced_move' : null;
   }
 
   /** Offers a move and backs it. Returns the reason if it is refused. */
@@ -447,9 +514,22 @@ export class BoardRun {
     if (piece) this.spawnStatue(seat.square, piece);
   }
 
-  /** Carries an entity to a tile at the end of the tick. */
+  /**
+   * Carries an entity to a tile when the engine next moves people: at the
+   * end of this tick, or of the next one if asked between ticks.
+   */
   carry(entity: EntityId, to: Point): void {
+    this.carried.set(entity, { tick: this.ctx.world.tick, to: `${to.x},${to.y}` });
     this.instance.requestTransfer(entity, { map: this.mapId, x: to.x, y: to.y, floor: 0 });
+  }
+
+  /** On their way already. Asking twice would push them off the tile they land on. */
+  private beingCarried(entity: EntityId): boolean {
+    const last = this.carried.get(entity);
+    if (last === undefined) return false;
+    if (this.ctx.world.tick - last.tick <= 1) return true;
+    this.carried.delete(entity);
+    return false;
   }
 
   /** A piece with no player: a plain entity that blocks its tile and is never saved. */

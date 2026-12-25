@@ -139,6 +139,7 @@ export const REFUSALS: Readonly<Record<string, string>> = {
   not_seated: 'You are not in this match.',
   not_your_turn: "It is the other side's turn.",
   move_being_played: 'A move is being played.',
+  forced_move: 'There is only one legal move, so it is played without a vote.',
   no_match: 'No match is running.',
   offers_spent: 'You have made both your offers this turn.',
   offers_full: 'This turn already holds nine offers.',
