@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rank &amp; File: Hats and bells</title>
+<style>
+:root { --ink: #2a2620; --soft: #6a6152; --paper: #f7f1e1; --card: #fffaf0; --line: #dccfb0; --chalk: #5b8fbb; --soot: #b5532d; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 Georgia, 'Times New Roman', serif; }
+main { max-width: 1000px; margin: 0 auto; padding: 56px 20px 80px; }
+h1 { font-size: 44px; line-height: 1.1; margin: 0 0 12px; }
+h2 { font-size: 27px; margin: 60px 0 8px; }
+p { max-width: 680px; margin: 8px 0; }
+.lead { font-size: 20px; }
+.soft { color: var(--soft); }
+.rope { height: 8px; margin: 28px 0; background: repeating-linear-gradient(90deg, #c8372d 0 14px, #fff 14px 28px); border-radius: 4px; }
+figure { margin: 20px 0 0; }
+img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 6px; image-rendering: pixelated; }
+figcaption { color: var(--soft); font-size: 15px; margin-top: 6px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 20px; }
+table { border-collapse: collapse; width: 100%; margin-top: 14px; background: var(--card); }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border: 1px solid var(--line); }
+th { font-size: 15px; }
+li { margin: 5px 0; max-width: 680px; }
+a { color: #2f6690; }
+audio { width: 100%; height: 34px; }
+.sounds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 14px; margin-top: 14px; }
+.sounds div { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; font-size: 15px; }
+.sounds b { display: block; }
+</style>
+</head>
+<body>
+<main>
+<h1>Hats and bells</h1>
+<p class="lead">The green looks and sounds like a village fair. Every tile, hat, Umpire, spark, bell and tune was made in this project, and no placeholder is left.</p>
+<p class="soft">Milestone 6 of 7, 25 December 2026, on Flagstone 1.3.0.</p>
+<div class="rope"></div>
+
+<h2>A busy turn</h2>
+<p>Sixteen a side, eight hecklers in the stands and four live offers. Each player wears their piece as a hat over their head. The gold arrow is the one you back, and the squares the offers go to glow in the side&rsquo;s colour.</p>
+<figure><img src="busy.png" alt="A full board with four offers, heckles and the turn panel"><figcaption>The Well Dispute with 32 players</figcaption></figure>
+
+<h2>The boards</h2>
+<div class="two">
+<figure><img src="hedge.png" alt="The Hedge Dispute with two offers"><figcaption><b>The Hedge Dispute,</b> with Dame Ottoline.</figcaption></figure>
+<figure><img src="goose.png" alt="The Goose Dispute with a knight picked"><figcaption><b>The Goose Dispute,</b> with Pip. Green dots show where the picked knight can go.</figcaption></figure>
+<figure><img src="bridge.png" alt="The Bridge Toll with the promotion choice"><figcaption><b>The Bridge Toll,</b> with Old Marrow. The pawn chooses what to become.</figcaption></figure>
+<figure><img src="stone-board.png" alt="The Long Game stone board"><figcaption><b>The Long Game,</b> with Wenna Shale and the Tally Stone.</figcaption></figure>
+</div>
+<figure><img src="green-map.png" alt="The whole green from above"><figcaption>The whole green</figcaption></figure>
+
+<h2>Pieces you can tell apart</h2>
+<p>Each piece has an outline of its own, the same on both sides. A test holds any two at least 20 pixels apart. In grey, the shapes still read, and the light squares are about twice as bright as the dark ones.</p>
+<div class="two">
+<figure><img src="pieces-grey.png" alt="All the pieces in grey"><figcaption>Without colour</figcaption></figure>
+<figure><img src="figures.png" alt="The Umpires, the furniture and the markers"><figcaption>The Umpires, the furniture and the markers</figcaption></figure>
+</div>
+<figure><img src="marks.png" alt="An offer, the last move, a call mark and two ribbons"><figcaption>An offer, the last move in gold corners, a call mark, and two caller&rsquo;s ribbons. The black plates stand for name tags.</figcaption></figure>
+
+<h2>Sparks and confetti</h2>
+<div class="two">
+<figure><img src="promotion.gif" alt="A pawn takes, becomes a queen and gives check"><figcaption>A capture, a promotion and a check in one move</figcaption></figure>
+<figure><img src="mate.gif" alt="Mate with confetti"><figcaption>Checkmate</figcaption></figure>
+</div>
+
+<h2>Sounds to listen to</h2>
+<p>All fourteen were made in code and checked by numbers: level, no clipping, and loops that join. <b>Nobody has listened to them yet.</b> If one sounds wrong, name it and it will be changed.</p>
+<div class="sounds">
+<div><b>The tune</b>The green, all the time. 90 seconds, then round again<audio controls preload="none" src="../../../content/sounds/green_afternoon.ogg"></audio></div>
+<div><b>The birds</b>Under the tune. 30 seconds<audio controls preload="none" src="../../../content/sounds/birdsong.ogg"></audio></div>
+</div>
+<div class="sounds">
+<div><b>Knock</b>A move<audio controls preload="none" src="../../../content/sounds/knock.ogg"></audio></div>
+<div><b>Heavy knock and scuff</b>A capture, with the knock<audio controls preload="none" src="../../../content/sounds/capture_thud.ogg"></audio></div>
+<div><b>Tick</b>Last ten seconds, for the side to move<audio controls preload="none" src="../../../content/sounds/tick.ogg"></audio></div>
+<div><b>Hand bell</b>Check<audio controls preload="none" src="../../../content/sounds/bell_check.ogg"></audio></div>
+<div><b>Gavel</b>Match start and result<audio controls preload="none" src="../../../content/sounds/gavel.ogg"></audio></div>
+<div><b>Rope</b>The gates close and open<audio controls preload="none" src="../../../content/sounds/rope_creak.ogg"></audio></div>
+<div><b>Cheer</b>Checkmate, or a win on points<audio controls preload="none" src="../../../content/sounds/cheer.ogg"></audio></div>
+<div><b>Groan</b>A turn with no offer<audio controls preload="none" src="../../../content/sounds/groan.ogg"></audio></div>
+<div><b>Chime</b>A right call, for the caller<audio controls preload="none" src="../../../content/sounds/chime_called.ogg"></audio></div>
+<div><b>Toy fanfare</b>A promotion<audio controls preload="none" src="../../../content/sounds/horn_promotion.ogg"></audio></div>
+<div><b>Cough</b>A point of order<audio controls preload="none" src="../../../content/sounds/cough.ogg"></audio></div>
+<div><b>Far bell</b>A Long Game move, over the whole green<audio controls preload="none" src="../../../content/sounds/long_bell.ogg"></audio></div>
+</div>
+
+<h2>Every panel</h2>
+<p>Ink on parchment in a wooden frame. The clock is a sandglass whose sand runs with the time, and it turns red for the last ten seconds of a turn. The faintest text measures 5.4 to 1 against its paper; the goal was 4.5.</p>
+<figure><img src="panels.png" alt="All seven panels and both turn panels"><figcaption>Welcome, honours, players, rules, the signpost, the Tally Stone and the Long Game, with the two turn panels</figcaption></figure>
+
+<h2>Two fixes</h2>
+<div class="two">
+<figure><img src="chat-folded.png" alt="The chat open and folded"><figcaption><b>Key C folds the chat away.</b> In a small window it lay over up to 28 squares.</figcaption></figure>
+<figure><img src="umpire-lines.gif" alt="Hob says five lines"><figcaption><b>An Umpire&rsquo;s lines keep apart,</b> even five of them in three seconds.</figcaption></figure>
+</div>
+
+<h2>Test results</h2>
+<p>All 268 tests pass, 19 of them new since milestone 5, with no content errors.</p>
+<table>
+<tr><th>Area</th><th>What the tests show</th></tr>
+<tr><td>Pictures</td><td>The Well Dispute at the start, the same with one offer live, and a turn with an offer, a last move, a call and a ribbon each match a saved picture, pixel for pixel. No hat covers a name.</td></tr>
+<tr><td>Effects</td><td>A capture, a check, a promotion and a mate each burst on their own square. No glow is left when a turn ends. Nine offers draw under 200 particles of the 2,000 allowed.</td></tr>
+<tr><td>Sounds</td><td>Each plays on its event. The tick goes to the side to move, the chime to the caller, and a spectator hears neither.</td></tr>
+<tr><td>Panels</td><td>Every text colour is at least 4.5 to 1 on its paper, and the sand runs down with the clock.</td></tr>
+<tr><td>Umpires</td><td>Two or three lines said 0 to 4 seconds apart never overlap.</td></tr>
+<tr><td>Credits</td><td>Every picture and sound in the game is listed with how it was made.</td></tr>
+</table>
+
+<h2>Choices made on the way</h2>
+<ul>
+<li>A statue shows its hat on its robe, not over its head, so it covers nobody in the rank behind.</li>
+<li>A move that plays itself has no tick, because there is nothing to hurry.</li>
+<li>The chat keeps a dark slate behind its lines, because the engine picks their colours for a dark background.</li>
+</ul>
+
+<h2>Not there yet</h2>
+<ul>
+<li>The login page, name tags and floating words keep the engine&rsquo;s look. The windows are styled by a stand-in until the engine has themes (issue 138).</li>
+<li>In a small window the turn panel can still cover the far-right corner of the board.</li>
+<li>No people have played it yet, only scripted players.</li>
+</ul>
+
+<h2>What is next</h2>
+<p>Milestone 7, &ldquo;Fair day&rdquo;: tuning, a green with 100 players, moderation, and the release.</p>
+<div class="rope"></div>
+</main>
+</body>
+</html>

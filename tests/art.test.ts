@@ -45,6 +45,10 @@ scenario('the Well Dispute at the start looks as it should, and no badge is on a
       expect(left < x + w && right > x && top < y + h && bottom - 0.1 > y, `${name} is under a badge`).toBe(false);
     }
   matchesGolden(picture, 'well-dispute-start');
+
+  await offer(ann, 'e2e4');
+  await world.advance({ ticks: 2 });
+  matchesGolden(draw(PROJECT, greenOf(world), WELL_AREA, itemsOf(clientOf(ann))).picture, 'well-dispute-offer');
 });
 
 scenario('an offer, the last move, a call and a ribbon look as they should', async (t) => {

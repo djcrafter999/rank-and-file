@@ -216,12 +216,12 @@ particle effects; the fourteen sounds; the parchment theme;
 
 **Done when.**
 
-- [ ] `npx flagstone validate` reports no missing art or sound file.
-- [ ] A golden-image test of the Well Dispute at the start position,
+- [x] `npx flagstone validate` reports no missing art or sound file.
+- [x] A golden-image test of the Well Dispute at the start position,
   with one offer live, matches.
-- [ ] Each sound and particle in content.md is cued by its event in a
+- [x] Each sound and particle in content.md is cued by its event in a
   scenario test that checks the event was sent.
-- [ ] The visual report shows each board, the overlay and every panel,
+- [x] The visual report shows each board, the overlay and every panel,
   and badge outlines are told apart in a greyscale copy.
 
 **Playtest.** One full match with sound on. Check the last-ten-seconds
