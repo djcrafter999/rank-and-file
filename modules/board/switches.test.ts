@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 import { type Kind, KINDS } from '../chess/rules.ts';
 import { rosterContent } from './roster.ts';
 import { BoardRoster, BoardState, Switches } from './shared.ts';
-import { boardGame, ENDINGS, hob, offer, playMove, run, said, seated, WELL } from './testing.ts';
+import { boardGame, ENDINGS, hob, middle, offer, playMove, run, said, seated, WELL } from './testing.ts';
 import { boardView } from './view.ts';
 
 const flip = (bot: Bot, which: 'flag' | 'shake', on = true) => bot.intent('board:switch', { which, on });
@@ -30,7 +30,7 @@ scenario('R23: with four a side, the third white flag resigns and two do not', a
   expect(phase(world)).toBe('turn');
   expect(await flip(tom, 'flag')).toEqual(OKAY);
   expect(phase(world)).toBe('finished');
-  expect(await endOf(world, ann)).toEqual({ board: WELL, winner: 'chalk', how: 'resignation', players: expect.any(Array) });
+  expect(await endOf(world, ann)).toEqual({ board: WELL, winner: 'chalk', how: 'resignation', players: expect.any(Array), at: middle() });
   expect(said(sid, ...ENDINGS)).toEqual([hob('white_flag', { winner: 'Chalk', loser: 'Soot' })]);
   expect(await flip(tom, 'flag')).toEqual({ ok: false, code: 'not_seated' });
 });
@@ -42,7 +42,7 @@ scenario('R23: the match is drawn once more than half of each side shake hands, 
   expect(phase(world)).toBe('turn');
   await flip(uma, 'shake');
   expect(phase(world)).toBe('finished');
-  expect(await endOf(world, ann)).toEqual({ board: WELL, winner: null, how: 'handshake', players: expect.any(Array) });
+  expect(await endOf(world, ann)).toEqual({ board: WELL, winner: null, how: 'handshake', players: expect.any(Array), at: middle() });
   expect(said(sid, ...ENDINGS)).toEqual([hob('handshake')]);
 });
 

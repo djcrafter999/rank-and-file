@@ -79,6 +79,14 @@ export function tileOf(square: string, board = WELL): { x: number; y: number } {
   return { x: x + 1 + 'abcdefgh'.indexOf(square.charAt(0)), y: y + size + 1 - Number(square.charAt(1)) };
 }
 
+/** The tile of a square, as events give it. */
+export const spot = (square: string, board = WELL) => ({ ...tileOf(square, board), floor: 0 });
+/** The middle of a board, as events give it. */
+export const middle = (board = WELL) => {
+  const { x, y, size } = placeOf(board);
+  return { x: x + size / 2, y: y + size / 2, floor: 0 };
+};
+
 /** Whether a tile is on a side's bench of a board. */
 export const onBench = (side: 'chalk' | 'soot', tile: { x: number; y: number } | undefined, board = WELL): boolean => {
   const { x, y, size } = placeOf(board);

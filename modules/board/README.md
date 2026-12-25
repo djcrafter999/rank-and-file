@@ -81,22 +81,25 @@ All are refused with a code; `REFUSALS` in `shared.ts` has the words.
 
 ## Events
 
-Players are given as entity IDs. All are broadcast except `board:moveBacked`,
+Players are given as entity IDs. `at` is a tile, `{ x, y, floor }`: of the square
+the event is about, or the middle of the board. Effects and sounds cue on it. All are broadcast except `board:moveBacked`,
 `board:umpireSays` and `board:welcome`.
 
-- `board:matchStarted` `{ board, players }`: everyone is seated; `players` has
+- `board:matchStarted` `{ board, players, at }`: everyone is seated; `players` has
   each one's `entity` and `side`.
-- `board:offerMade` `{ board, side, player, number, from, to, promotion? }`: a
+- `board:offerMade` `{ board, side, player, number, from, to, promotion?, at }`: a
   new offer. A live one offered again is a back.
 - `board:backMoved` `{ board, side, offer }`: a back was put on a live offer. It
   does not say whose: that is for their own side only (R8).
 - `board:movePlayed` `{ board, side, piece, from, to, taken, check, mate, by,
-  mover, loser, promotion? }`: a move was chosen; its pieces are on their way.
+  mover, loser, promotion?, at, takenAt, checkAt }`: a move was chosen; its pieces are on their way.
   `by` offered it (null when the Umpire moves), `mover` and `loser` are the
   players who are the piece that moved and the piece taken (null for statues).
+  `takenAt` is where the taken piece stood (not `to` in en passant) and `checkAt`
+  where the king in check stands; each is null when there is none.
 - `board:moveBacked` `{ board, side, players }`: who backed that move. Raised
   right after it, for other server modules, and sent to no client.
-- `board:promotion` `{ board, side, square, piece, player }`: a pawn became
+- `board:promotion` `{ board, side, square, piece, player, at }`: a pawn became
   another piece.
 - `board:steppedIn` `{ board, side, square, player }`: a player took a
   statue's place.
@@ -106,8 +109,8 @@ Players are given as entity IDs. All are broadcast except `board:moveBacked`,
 - `board:welcome` `{}`: the player is on the green for the first time, so show the
   welcome panel. Sent only to them, once; the flag `rank-and-file:welcomed`
   remembers it.
-- `board:dither` `{ board, side, marks }`: a turn ended with no offer.
-- `board:matchEnded` `{ board, winner, how, players }`: how is `checkmate`, or a draw
+- `board:dither` `{ board, side, marks, at }`: a turn ended with no offer.
+- `board:matchEnded` `{ board, winner, how, players, at }`: how is `checkmate`, or a draw
   with no winner: `stalemate`, `repetition`, `fifty_moves` or
   `material`. At dusk how is `dusk`, with a winner on points or a draw.
   `dithers` is a forfeit for three dither marks, `abandoned` for a side with

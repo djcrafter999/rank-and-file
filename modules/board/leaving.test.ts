@@ -1,7 +1,7 @@
 import type { Bot } from '@flagstone-engine/bots';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
-import { at, back, boardGame, ENDINGS, hob, mismatches, offer, onBench, playMove, run, said, seated, tileOf, WELL } from './testing.ts';
+import { at, back, boardGame, ENDINGS, hob, middle, mismatches, offer, onBench, playMove, run, said, seated, tileOf, WELL } from './testing.ts';
 
 const leave = (bot: Bot) => bot.intent('board:leave', {});
 const endOf = (bot: Bot) => bot.events().find((e) => e.name === 'board:matchEnded')?.data;
@@ -103,7 +103,7 @@ scenario('R28: a side whose players have all left forfeits at the start of its n
   expect(board.phase(WELL)).toBe('turn'); // it is still Chalk's turn
   await playMove(world, ann, 'e2e4');
   await world.advance({ ticks: 1 });
-  expect(endOf(ann)).toEqual({ board: WELL, winner: 'chalk', how: 'abandoned', players: expect.any(Array) });
+  expect(endOf(ann)).toEqual({ board: WELL, winner: 'chalk', how: 'abandoned', players: expect.any(Array), at: middle() });
   expect(said(ann, ...ENDINGS)).toEqual([hob('abandoned_side', { winner: 'Chalk', loser: 'Soot' })]);
 });
 

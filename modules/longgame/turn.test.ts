@@ -49,7 +49,7 @@ scenario('R38: with everyone behind one offer the move still waits for the half 
   expect(game(world).offers()).toEqual([]);
   expect(wrongStatues(world)).toEqual([]);
   await world.advance({ ticks: 1 });
-  expect(played(una)).toEqual([{ side: 'chalk', piece: 'pawn', from: 'e2', to: 'e4', taken: null, check: false, mate: false, by: 'una' }]);
+  expect(played(una)).toEqual([{ side: 'chalk', piece: 'pawn', from: 'e2', to: 'e4', taken: null, check: false, mate: false, by: 'una', at: { x: 55, y: 39, floor: 0 } }]);
 }, 60_000);
 
 scenario('R38: a back stays when its player walks off, moves with them, and counts 1', async (t) => {

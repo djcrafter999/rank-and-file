@@ -141,8 +141,9 @@ the default 10 s, 5 characters an account.
   (with from, to, piece, taken, check, mate and its players), promotion,
   stepped in, dither and match ended from `board`; point of order from
   `crowd`; Long Game move played from `longgame`. A call made right is sent
-  only to its caller. `board` also raises one event that no client is sent:
-  who backed the move played.
+  only to its caller. Each one that an effect or a sound plays on has its place
+  in it, a tile or an entity (`tests/cues.test.ts` lists them). `board` also
+  raises one event that no client is sent: who backed the move played.
 - **Owner-only state.** Who backed which offer is sent only to the
   backer's side; a player's own call is sent only to that player.
 - **Random numbers.** The Umpire's dither move, line variants and the

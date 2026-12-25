@@ -60,8 +60,8 @@ Long Game's own, and `REFUSALS` in the `board` module for the rest.
 ## Events
 
 - `longgame:movePlayed` `{ side, piece, from, to, taken, check, mate, by,
-  promotion? }`, broadcast. `by` is the name of whoever offered the move, or null
-  when nobody did.
+  promotion?, at }`, broadcast. `by` is the name of whoever offered the move, or null
+  when nobody did, and `at` the tile of `to`.
 - `longgame:ended` `{ winner, how }`, broadcast: a game ended. How is `checkmate`,
   or a draw with no winner: `stalemate`, `repetition`, `fifty_moves` or `material`.
 - `longgame:honoured` `{ player, votes, wins }`, for the server's own modules:

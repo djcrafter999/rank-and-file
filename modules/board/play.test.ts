@@ -1,7 +1,7 @@
 import type { EntityId } from '@flagstone-engine/schema';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
-import { at, boardGame, greenOf, mismatches, offer, onBench, seated, tileOf, WELL } from './testing.ts';
+import { at, boardGame, greenOf, mismatches, offer, onBench, seated, spot, tileOf, WELL } from './testing.ts';
 
 scenario('R14, R24: a taken player goes to the bench and the taker lands exactly on the square', async (t) => {
   const world = await boardGame(t);
@@ -29,6 +29,9 @@ scenario('R14, R24: a taken player goes to the bench and the taker lands exactly
     by: ann.self().id,
     mover: ann.self().id,
     loser: cal.self().id,
+    at: spot('d5'),
+    takenAt: spot('d5'),
+    checkAt: null,
   });
   // The other side's clock starts 30 ticks after the move was chosen.
   while (board.phase(WELL) === 'playing') await world.advance({ ticks: 1 });

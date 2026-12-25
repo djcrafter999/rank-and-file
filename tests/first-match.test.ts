@@ -2,7 +2,7 @@ import type { Bot } from '@flagstone-engine/bots';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import { applyMove, legalMoves, squareName, START, startPosition, writePosition } from '../modules/chess/rules.ts';
-import { at, back, boardGame, mismatches, offer, onBench, tileOf, WELL } from '../modules/board/testing.ts';
+import { at, back, boardGame, middle, mismatches, offer, onBench, tileOf, WELL } from '../modules/board/testing.ts';
 
 /** The four-move mate: who offers each move, and who backs it. */
 const GAME = [
@@ -77,6 +77,7 @@ scenario('M1: four players walk on and play from Gathering to checkmate by offer
     winner: 'chalk',
     how: 'checkmate',
     players: expect.any(Array),
+    at: middle(),
   });
   // Bea stands where the queen gave mate, and Dan, who was taken there, is on Soot's bench.
   expect(at(world, bea.self().id)).toEqual(tileOf('f7'));
