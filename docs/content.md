@@ -10,7 +10,7 @@ is the milestone that adds the row.
 
 | Id | Name | Size (tiles) | Floors | Contents | Milestone |
 |----|------|--------------|--------|----------|-----------|
-| `rank-and-file:midsummer_cross` | Midsummer Cross | 112 x 80 | 1 | The crossroads and start point (56,72), the noticeboard (58,68), five board enclosures (below), the Scold's Oak (56,58), the pond (96,36 to 104,44), the crossroads itself where the lanes meet at (56,67), a lane from it to the north-west that ends south of the Well Dispute, the lane to Upper Cross leaving north at column 56 and the lane to Nether Cross leaving south at column 56, hedges along the edges | M1 builds the Well Dispute corner and the crossroads; M4 the rest; M5 the Long Game |
+| `rank-and-file:midsummer_cross` | Midsummer Cross | 112 x 80 | 1 | The crossroads and start point (56,72), the noticeboard (58,68), five board enclosures (below), the Scold's Oak (56,58), the pond (96,36 to 104,44), the crossroads itself where the lanes meet at (56,67), a lane from it to the south of each match board, the lane to Upper Cross, which goes round the Scold's Oak and then east of the Long Game and leaves north at column 56, the lane to Nether Cross leaving south at column 56, hedges two deep along the edges | M1 builds the Well Dispute corner and the crossroads; M4 the rest; M5 the Long Game |
 
 Board anchors on the map (the anchor is the enclosure's local (0,0);
 see design.md, Maps, for the local layout):
@@ -27,7 +27,7 @@ see design.md, Maps, for the local layout):
 
 | Id | Kind | What is in it | Milestone |
 |----|------|---------------|-----------|
-| `rank-and-file:green_tiles` | tileset | grass (3 kinds), lane, light square, dark square, rope (blocks walking, not sight), gate open (walkable), bench plank (one with a Chalk trim, one with a Soot trim, so each carries its own bench tag), stands plank, hedge (blocks walking and sight), pond water (blocks walking), oak trunk (blocks both), oak canopy (overhead), starting-square mark, bunting post. Placeholder cells in M1, drawn art in M6 | M1, M6 |
+| `rank-and-file:green_tiles` | tileset | grass (3 kinds), grass that blocks walking (inside the Long Game's rope), lane, light square, dark square, rope (blocks walking, not sight), gate open (walkable), bench plank (one with a Chalk trim, one with a Soot trim, so each carries its own bench tag), stands plank, hedge (blocks walking and sight), pond water (blocks walking), oak trunk (blocks both), oak canopy (overhead), starting-square mark, bunting post. Placeholder cells in M1, drawn art in M6 | M1, M6 |
 | `rank-and-file:badges` | sprite | 12 frames: pawn, knight, bishop, rook, queen, king in Chalk and in Soot. Drawn over each piece by the overlay. Letters P N B R Q K stand in until M6 | M1, M6 |
 | `rank-and-file:statue_chalk` | sprite | 6 frames, one per piece kind: the body of a Chalk statue | M1, M6 |
 | `rank-and-file:statue_soot` | sprite | 6 frames: the body of a Soot statue | M1, M6 |

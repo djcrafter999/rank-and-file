@@ -38,7 +38,7 @@ earlier.
 
 | Asset | Kind | Frames or tiles | Used by | Milestone | Placeholder ok until |
 |-------|------|-----------------|---------|-----------|----------------------|
-| `rank-and-file:green_tiles` | tileset | 17 tiles: 3 grass, lane, light square, dark square, rope, gate open, 2 bench planks (Chalk and Soot), stands plank, hedge, pond water, oak trunk, oak canopy, starting-square mark, bunting post | The map | M6 | M6 |
+| `rank-and-file:green_tiles` | tileset | 18 tiles: 3 grass, grass nobody walks on (the Long Game), lane, light square, dark square, rope, gate open, 2 bench planks (Chalk and Soot), stands plank, hedge, pond water, oak trunk, oak canopy, starting-square mark, bunting post | The map | M6 | M6 |
 | `rank-and-file:badges` | sprite | 12 frames (6 pieces x 2 sides), 16 x 16 each | Overlay, HUD, roster | M6 | M6 (letters) |
 | `rank-and-file:statue_chalk` | sprite | 6 frames | Statues | M6 | M6 |
 | `rank-and-file:statue_soot` | sprite | 6 frames | Statues | M6 | M6 |

@@ -8,8 +8,7 @@ import { boardLayout, isDark, localToSquare, type Point } from '../modules/board
  * edit this script, delete that folder and run:
  *   npx flagstone map script map-scripts/midsummer_cross.ts
  *
- * So far: the crossroads, the lane to the north-west and the Well Dispute.
- * The other four enclosures are grass until milestones M4 and M5.
+ * The Long Game has its rope and nothing inside it until milestone M5.
  */
 
 const T = {
@@ -23,7 +22,13 @@ const T = {
   gate: 'green_tiles/7',
   benchChalk: 'green_tiles/8',
   stands: 'green_tiles/9',
+  hedge: 'green_tiles/10',
+  water: 'green_tiles/11',
+  trunk: 'green_tiles/12',
+  canopy: 'green_tiles/13',
   benchSoot: 'green_tiles/16',
+  /** Grass that nobody walks on, inside a rope with no gates. */
+  closed: 'green_tiles/17',
 } as const;
 
 /** Draws a board's enclosure and places its anchor. */
@@ -41,21 +46,47 @@ function board(map: MapEditor, name: string, size: number, anchor: Point): void 
 }
 
 export default (b: MapBuilder): string => {
+  const [width, height] = [112, 80];
   const green = b.newMap('midsummer_cross', {
-    width: 112,
-    height: 80,
+    width,
+    height,
     tilesets: ['rank-and-file:green_tiles'],
-    layers: [{ id: 'ground', pass: 'ground' }],
+    layers: [
+      { id: 'ground', pass: 'ground' },
+      { id: 'leaves', pass: 'overhead' },
+    ],
   });
   green.fill(T.grass);
   green.scatter(T.grassTuft, { count: 1500, seed: 1 }).scatter(T.grassDeep, { count: 1500, seed: 2 });
+  // Hedges two deep along the edges. The village lanes cut through them.
+  green.rect(0, 0, width, 2, T.hedge).rect(0, height - 2, width, 2, T.hedge);
+  green.rect(0, 0, 2, height, T.hedge).rect(width - 2, 0, 2, height, T.hedge);
 
-  // The crossroads, three tiles wide: south to Nether Cross, with short arms north and east for later lanes.
-  green.rect(55, 60, 3, 20, T.lane).rect(38, 66, 36, 3, T.lane);
-  // The lane to the north-west, round the Long Game's ground to the south of the Well Dispute.
-  green.rect(38, 30, 3, 39, T.lane).rect(24, 30, 17, 2, T.lane);
+  // Lanes are three tiles wide. The crossroads is at (56,67), with the lane to Nether Cross south of it.
+  green.rect(55, 62, 3, 18, T.lane);
+  // West to the Goose Dispute, and north from there to the Well Dispute.
+  green.rect(24, 66, 34, 3, T.lane).rect(24, 64, 3, 2, T.lane);
+  green.rect(38, 30, 3, 36, T.lane).rect(24, 30, 14, 2, T.lane);
+  // East to the Bridge Toll.
+  green.rect(58, 66, 29, 3, T.lane).rect(84, 64, 3, 2, T.lane);
+  // The lane to Upper Cross goes round the Scold's Oak, then round the Long Game, and leaves at column 56.
+  green.rect(52, 54, 9, 9, T.lane).rect(54, 56, 5, 5, T.grass);
+  green.rect(55, 49, 3, 5, T.lane).rect(58, 49, 11, 3, T.lane);
+  green.rect(66, 26, 3, 23, T.lane).rect(55, 26, 11, 3, T.lane).rect(55, 0, 3, 26, T.lane);
+  // From it, east to the Hedge Dispute.
+  green.rect(69, 30, 16, 2, T.lane);
+
+  // The Scold's Oak.
+  green.set(56, 58, T.trunk).rect(55, 57, 3, 3, T.canopy, { layer: 'leaves' });
+  // The pond, with its corners rounded.
+  green.rect(97, 36, 7, 9, T.water).rect(96, 37, 9, 7, T.water);
+
   green.place({ id: 'start', type: 'spawn_point', x: 56, y: 72 });
-
   board(green, 'well_dispute', 8, { x: 20, y: 16 });
-  return 'Built Midsummer Cross: the crossroads, the north-west lane and the Well Dispute.';
+  board(green, 'hedge_dispute', 8, { x: 78, y: 16 });
+  board(green, 'goose_dispute', 6, { x: 22, y: 52 });
+  board(green, 'bridge_toll', 6, { x: 82, y: 52 });
+  // The Long Game's rope never opens (R38), so it has no gates.
+  green.rect(50, 34, 10, 10, T.closed).rect(50, 34, 10, 10, T.rope, { outline: true });
+  return 'Built Midsummer Cross.';
 };

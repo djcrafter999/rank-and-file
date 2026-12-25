@@ -25,7 +25,7 @@ export const HEDGE = 'rank-and-file:hedge_dispute';
 export interface BoardGame extends StartGameOptions {
   /** Changes to the Well Dispute's definition. */
   readonly well?: Partial<BoardDef>;
-  /** Puts a second board, like the Well Dispute, on the grass at (78,16). */
+  /** Makes the Hedge Dispute a board like the Well Dispute. */
   readonly second?: boolean;
 }
 
@@ -33,17 +33,13 @@ export interface BoardGame extends StartGameOptions {
 export async function boardGame(t: ScenarioContext, options: BoardGame = {}): Promise<TestWorld> {
   const { well = {}, second = false, ...rest } = options;
   const { project } = await openProject(game);
-  const green = project?.maps.get(GREEN);
   const boards = project?.content.get('boards') as Map<string, { value: unknown }> | undefined;
   const entry = boards?.get(WELL);
-  if (project === null || green === undefined || boards === undefined || entry === undefined)
+  if (project === null || boards === undefined || entry === undefined)
     throw new Error('The game does not load.');
   const changed = { ...entry, value: { ...(entry.value as BoardDef), ...well } };
   boards.set(WELL, changed);
-  if (second) {
-    boards.set(HEDGE, changed);
-    green.entities.push({ id: 'second', type: 'board_anchor', x: 78, y: 16, floor: 0, props: { board: HEDGE } });
-  }
+  if (second) boards.set(HEDGE, changed);
   return t.startGame(project, rest);
 }
 

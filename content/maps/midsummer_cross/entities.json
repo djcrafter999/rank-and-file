@@ -1,4 +1,7 @@
 [
   {"id":"start","type":"spawn_point","x":56,"y":72},
-  {"id":"well_dispute","type":"board_anchor","x":20,"y":16,"props":{"board":"rank-and-file:well_dispute"}}
+  {"id":"well_dispute","type":"board_anchor","x":20,"y":16,"props":{"board":"rank-and-file:well_dispute"}},
+  {"id":"hedge_dispute","type":"board_anchor","x":78,"y":16,"props":{"board":"rank-and-file:hedge_dispute"}},
+  {"id":"goose_dispute","type":"board_anchor","x":22,"y":52,"props":{"board":"rank-and-file:goose_dispute"}},
+  {"id":"bridge_toll","type":"board_anchor","x":82,"y":52,"props":{"board":"rank-and-file:bridge_toll"}}
 ]
