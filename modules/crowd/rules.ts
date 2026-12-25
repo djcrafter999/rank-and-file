@@ -21,6 +21,10 @@ export function rulesPage(config: CrowdConfig, heckles: readonly Heckle[]): Rule
         rules: ['R31'],
         text: `Anyone here may heckle, once every ${seconds(config.heckleGapMs)}: ${heckles.map((h) => `${h.key} ${h.text}`).join('  ')}`,
       },
+      {
+        rules: ['R34'],
+        text: `The ribbon goes to whoever on each side has had the most offers played this match, from ${config.ribbonFrom} up.`,
+      },
     ],
   };
 }

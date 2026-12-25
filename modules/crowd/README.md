@@ -47,3 +47,13 @@ Fourteen counters saved with the character by the flags module, named
 events of `board` and of this module. "Your own piece" is the player seated as
 the piece that moved, whoever offered the move. A mate counts as a check too.
 A move the Umpire plays is nobody's offer, and `board:reset` counts nothing.
+
+## Ribbon and titles (R34)
+
+`crowd:standing`, on the board's state entity, tells everyone near who wears
+each side's ribbon and which seated players have a title. The ribbon goes to
+the seated player of a side with the most offers played in this match, from 2
+up; a tie stays with whoever got there first. It is drawn beside the wearer's
+badge, or on them on the bench. Titles come from `rank-and-file:offers_played`
+at 10, 50 and 250 (`TITLES` in `shared.ts`). Both show in the Players panel,
+and key H opens the player's own honours.

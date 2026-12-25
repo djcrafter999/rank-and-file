@@ -22,6 +22,7 @@ export const heckleText = ({ text, smallBoardText }: Heckle, size: number): stri
 
 export const CrowdConfigSchema = z.strictObject({
   heckleGapMs: z.number().int().positive().default(3000).describe('From one heckle of a player to their next (R31).'),
+  ribbonFrom: z.number().int().positive().default(2).describe('Offers played in a match before the ribbon may be worn (R34).'),
   pointOfOrderMs: z.number().int().positive().default(10_000).describe('What a point of order adds to the clock (R32).'),
 });
 export type CrowdConfig = z.output<typeof CrowdConfigSchema>;
@@ -43,6 +44,9 @@ export const PointOfOrder = defineEvent({
 });
 
 const SquareSchema = z.string().regex(/^[a-h][1-8]$/);
+
+/** A seated player, or null for nobody. */
+const WearerSchema = z.strictObject({ entity: z.number().int(), name: z.string() }).nullable();
 
 /** Call one of the other side's pieces on their turn: the one you think will move (R33). */
 export const CallIntent = defineIntent({ name: 'crowd:call', schema: z.strictObject({ square: SquareSchema }) });
@@ -96,6 +100,32 @@ export type Honour = keyof typeof HONOURS;
 /** The flag an honour is saved in. */
 export const honourFlag = (honour: Honour): string => `rank-and-file:${honour}`;
 
+/** Titles (docs/content.md), by offers played, highest first. They give no power. */
+export const TITLES = [
+  { id: 'rank-and-file:title_voice', name: 'Voice of the Green', needs: 250 },
+  { id: 'rank-and-file:title_caller', name: 'Caller', needs: 50 },
+  { id: 'rank-and-file:title_loud', name: 'Loud', needs: 10 },
+] as const;
+
+/** The title that so many offers played has earned, or null. */
+export const titleOf = (offersPlayed: number): string | null =>
+  TITLES.find((t) => offersPlayed >= t.needs)?.name ?? null;
+
+/** What everyone near a board is told of its players' standing. It sits on the board's state entity. */
+export const Standing = defineComponent({
+  id: 'crowd:standing',
+  schema: z.strictObject({
+    board: z.string(),
+    /** Who wears each side's ribbon (R34). */
+    ribbons: z.strictObject({ chalk: WearerSchema, soot: WearerSchema }),
+    /** Titles by player name, of the seated players who have one. */
+    titles: z.record(z.string(), z.string()),
+  }),
+  version: 1,
+  persist: false,
+  sync: 'observers',
+});
+
 /** Why something the crowd does is refused, in words. */
 export const REFUSALS: Readonly<Record<string, string>> = {
   not_seated: 'You are not in a match.',
@@ -120,7 +150,7 @@ export const crowdModule = defineModule({
   dependsOn: ['chess', 'board', 'chat', 'flags'],
   configSchema: CrowdConfigSchema,
   contentTypes: { heckles: HeckleSchema },
-  components: { Mine },
+  components: { Mine, Standing },
   intents: { HeckleIntent, PointOfOrderIntent, CallIntent },
   events: { PointOfOrder, CalledIt },
 });

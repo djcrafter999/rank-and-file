@@ -102,14 +102,14 @@ scenario('the Players panel lists both sides, and only the player sees their own
     return rosterContent({ view, names, forfeitAt: 3, switches: bot.self().get(Switches) });
   };
   expect(content(ann).sides).toEqual([
-    { side: 'chalk', heading: 'Chalk', dithers: 'Dither marks: 0 of 3', players: [{ name: 'ann', piece: 'pawn on d5' }], statues: '4 statues' },
+    { side: 'chalk', heading: 'Chalk', dithers: 'Dither marks: 0 of 3', players: [{ name: 'ann', piece: 'pawn on d5', tags: [] }], statues: '4 statues' },
     {
       side: 'soot',
       heading: 'Soot',
       dithers: 'Dither marks: 0 of 3',
       players: [
-        { name: 'cal', piece: 'on the bench' },
-        { name: 'sid', piece: 'king on e8' },
+        { name: 'cal', piece: 'on the bench', tags: [] },
+        { name: 'sid', piece: 'king on e8', tags: [] },
       ],
       statues: '3 statues',
     },

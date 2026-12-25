@@ -112,7 +112,8 @@ export class BoardRun {
   private readonly sent = new Map<string, string>();
   /** Who was carried lately, when and where to. */
   private readonly carried = new Map<EntityId, { readonly tick: number; readonly to: string }>();
-  private stateEntity: EntityId | null = null;
+  /** The unseen entity that holds what everyone near knows. */
+  stateEntity: EntityId | null = null;
   private readonly ctx: Ctx;
 
   constructor(ctx: Ctx, id: string, def: BoardDef, mapId: MapId, anchor: Point) {

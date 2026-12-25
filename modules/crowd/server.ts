@@ -2,11 +2,12 @@ import type {} from '@flagstone-engine/chat/shared';
 import type {} from '@flagstone-engine/flags/shared';
 import { defineServer } from '@flagstone-engine/server';
 import type { EntityId } from '@flagstone-engine/schema';
-import { OK, reject } from '@flagstone-engine/sim';
+import { type ComponentValue, OK, reject } from '@flagstone-engine/sim';
 import { MatchStarted, MovePlayed } from '../board/shared.ts';
+import type { Side } from '../chess/rules.ts';
 import { countHonours } from './honours.ts';
 import { CrowdMatch } from './match.ts';
-import { CalledIt, CallIntent, crowdModule, HeckleIntent, heckleText, Mine, PointOfOrder, PointOfOrderIntent, SIDE_CHANNEL } from './shared.ts';
+import { CalledIt, CallIntent, crowdModule, HeckleIntent, heckleText, honourFlag, Mine, PointOfOrder, PointOfOrderIntent, SIDE_CHANNEL, Standing, titleOf } from './shared.ts';
 
 export const crowd = defineServer(crowdModule, (ctx) => {
   const board = ctx.use('board');
@@ -77,7 +78,7 @@ export const crowd = defineServer(crowdModule, (ctx) => {
   });
 
   // Every turn that does not end the match ends with a move.
-  ctx.on(MovePlayed, (instance, { board: id, piece, from, to }) => {
+  ctx.on(MovePlayed, (instance, { board: id, piece, from, to, by }) => {
     const match = matches.get(id);
     if (match === undefined) return;
     for (const [player, square] of match.calls) {
@@ -87,19 +88,44 @@ export const crowd = defineServer(crowdModule, (ctx) => {
       instance.events.emit(CalledIt, called);
       ctx.notify(CalledIt, called, [player]);
     }
+    match.movePlayed(by === null ? undefined : board.seat(by)?.character);
     match.endTurn();
   });
 
-  countHonours(ctx, ctx.use('flags'));
+  const flags = ctx.use('flags');
+  countHonours(ctx, flags);
 
-  // Tells each seated player what is theirs, when it changes.
+  /** Titles and ribbons on a board, for everyone near (R34). */
+  const standingOf = (id: string, match: CrowdMatch): ComponentValue<typeof Standing> => {
+    const seats = board.seated(id);
+    const wearer = (side: Side) => {
+      const seat = match.wearer(seats.filter((s) => s.side === side), ctx.config.ribbonFrom);
+      return seat && { entity: seat.entity, name: seat.name };
+    };
+    const titles = seats.flatMap(({ entity, name }) => {
+      const title = titleOf(flags.get(entity, honourFlag('offers_played')));
+      return title === null ? [] : [[name, title] as const];
+    });
+    return { board: id, ribbons: { chalk: wearer('chalk'), soot: wearer('soot') }, titles: Object.fromEntries(titles) };
+  };
+
+  // Tells each seated player what is theirs, and everyone near who stands where, when it changes.
   const told = new Map<EntityId, string>();
+  const shown = new Map<string, string>();
   ctx.system({
     id: 'crowd:tell',
     after: ['board:run'],
     run(instance) {
       const seated = new Set<EntityId>();
-      for (const [id, match] of matches)
+      for (const [id, match] of matches) {
+        const about = board.stateEntity(id);
+        if (about === undefined || !instance.entities.exists(about)) continue;
+        const standing = standingOf(id, match);
+        const words = JSON.stringify(standing);
+        if (shown.get(id) !== words) {
+          shown.set(id, words);
+          instance.entities.set(about, Standing, standing);
+        }
         for (const seat of board.seated(id)) {
           if (!instance.entities.exists(seat.entity)) continue;
           seated.add(seat.entity);
@@ -109,6 +135,7 @@ export const crowd = defineServer(crowdModule, (ctx) => {
           told.set(seat.entity, text);
           instance.entities.set(seat.entity, Mine, mine);
         }
+      }
       for (const entity of told.keys()) if (!seated.has(entity)) told.delete(entity);
     },
   });

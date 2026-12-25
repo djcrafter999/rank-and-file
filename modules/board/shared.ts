@@ -403,6 +403,8 @@ export interface BoardApi {
   seatedAt(entity: number): string | undefined;
   /** An entity's place in the match they are seated at. */
   seat(entity: number): SeatInfo | undefined;
+  /** The unseen entity that holds a board's state. Another module may put its own component for everyone near on it. */
+  stateEntity(board: string): EntityId | undefined;
   /** The board whose enclosure an entity stands in, and its squares a side. */
   enclosure(entity: number): { readonly board: string; readonly size: number } | undefined;
   /** The piece on a square, a player or a statue. */

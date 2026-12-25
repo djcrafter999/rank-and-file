@@ -10,7 +10,7 @@ export interface RosterContent {
     readonly side: chess.Side;
     readonly heading: string;
     readonly dithers: string;
-    readonly players: readonly { readonly name: string; readonly piece: string }[];
+    readonly players: readonly { readonly name: string; readonly piece: string; readonly tags: readonly string[] }[];
     /** Pieces no player has. */
     readonly statues: string;
   }[];
@@ -23,8 +23,10 @@ export function rosterContent(input: {
   readonly names: Readonly<Record<chess.Kind, string>>;
   readonly forfeitAt: number;
   readonly switches: ComponentValue<typeof Switches> | undefined;
+  /** What other modules say of a player, such as a title. */
+  readonly tags?: (name: string) => readonly string[];
 }): RosterContent {
-  const { view, names, forfeitAt, switches } = input;
+  const { view, names, forfeitAt, switches, tags = () => [] } = input;
   const { state, position, players } = view;
   const running = isRunning(state.phase);
   return {
@@ -38,7 +40,7 @@ export function rosterContent(input: {
         dithers: `Dither marks: ${state.dithers[side]} of ${forfeitAt}`,
         players: seated.map(({ name, square }) => {
           const piece = square === null ? null : position.squares[chess.parseSquare(square) ?? 0];
-          return { name, piece: square === null ? 'on the bench' : `${piece ? names[piece.kind] : '?'} on ${square}` };
+          return { name, piece: square === null ? 'on the bench' : `${piece ? names[piece.kind] : '?'} on ${square}`, tags: tags(name) };
         }),
         statues: !running ? 'No match is running.' : `${statues} ${statues === 1 ? 'statue' : 'statues'}`,
       };
@@ -61,13 +63,15 @@ export function button(text: string, press: () => void): HTMLButtonElement {
 }
 
 const STYLE = `
-.rf-roster { width: 330px; max-height: 60vh; overflow-y: auto; font: 13px/1.4 system-ui, sans-serif; color: #f4ecd8; }
+.rf-roster { width: 390px; max-height: 60vh; overflow-y: auto; font: 13px/1.4 system-ui, sans-serif; color: #f4ecd8; }
 .rf-roster-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .rf-roster-heading { font-weight: 700; }
 .rf-roster-heading.chalk { color: #b9dcf7; }
 .rf-roster-heading.soot { color: #f0a07d; }
 .rf-roster-player { display: flex; justify-content: space-between; gap: 8px; }
 .rf-roster-name { overflow-wrap: anywhere; }
+.rf-roster-player > .rf-roster-soft { white-space: nowrap; }
+.rf-roster-tag { color: #f2c14e; font-size: 12px; }
 .rf-roster-soft { color: #cbbf9f; }
 .rf-roster-mine { margin-top: 10px; padding-top: 10px; border-top: 1px solid #556; }
 .rf-roster-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
@@ -155,7 +159,7 @@ export class RosterPanel {
               '',
               el(`rf-roster-heading ${side}`, heading),
               el('rf-roster-soft', dithers),
-              ...players.map((p) => el('rf-roster-player', '', el('rf-roster-name', p.name), el('rf-roster-soft', p.piece))),
+              ...players.map((p) => el('rf-roster-player', '', el('rf-roster-name', p.name, ...p.tags.map((t) => el('rf-roster-tag', t))), el('rf-roster-soft', p.piece))),
               el('rf-roster-soft', statues),
             ),
           )),
