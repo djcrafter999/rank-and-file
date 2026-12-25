@@ -7,7 +7,7 @@ import { match, says } from './helpers.ts';
  */
 export const order = capture(async (c) => {
   await match(c, 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq', 'f3', { bea: 'f1', sid: 'c6' });
-  await says(c, 'press P to raise yours');
+  await says(c, 'Press P for 10 more seconds');
   c.record();
   await c.wait(1200);
   await c.player.press('p');

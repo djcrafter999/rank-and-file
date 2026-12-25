@@ -62,7 +62,7 @@ export const crowd = defineClient(crowdModule, (ctx) => {
   };
   ctx.bind('KeyP', 'Point of order', () => answer(ctx.send(PointOfOrderIntent, {})));
   ctx.on(PointOfOrder, ({ player }) => ctx.floatText(player, 'Point of order!', '#f2c14e', 2500));
-  board.note(() => orderNote(mine()));
+  board.note(() => orderNote(mine(), board.seat(), ctx.config.pointOfOrderMs));
 
   /** The standing at each board in view, while its match runs. */
   const standings = () => {

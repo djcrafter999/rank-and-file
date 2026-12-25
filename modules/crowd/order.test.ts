@@ -1,15 +1,22 @@
 import type { Bot } from '@flagstone-engine/bots';
 import { scenario, type TestWorld } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
-import { BoardState } from '../board/shared.ts';
+import { BoardState, Seat } from '../board/shared.ts';
 import { boardGame, configOf, FLOOR, offer, playMove, RULES, run, seated, ticksOf } from '../board/testing.ts';
+import { boardView } from '../board/view.ts';
 import { orderNote } from './notes.ts';
 import { CrowdConfigSchema, Mine } from './shared.ts';
 
 const raise = (bot: Bot) => bot.intent('crowd:pointOfOrder', {});
 const OKAY = { ok: true };
 const refused = (code: string) => ({ ok: false, code });
-const note = (bot: Bot) => orderNote(bot.self().get(Mine));
+const note = (bot: Bot) => {
+  const state = bot.entities().map((e) => e.get(BoardState)).find((s) => s !== undefined);
+  const view = state === undefined ? null : boardView(state);
+  const side = bot.self().get(Seat)?.side;
+  return orderNote(bot.self().get(Mine), view === null || side == null ? null : { view, side }, 10_000);
+};
+const FREE = 'Need time? Press P for 10 more seconds, once a match.';
 /** The tick the running clock ends at, as players are told. */
 const endsAt = (bot: Bot) => (bot.entities().map((e) => e.get(BoardState)).find((s) => s !== undefined)?.endsAt ?? 0) / 50;
 const phase = (world: TestWorld) => world.server.modules.use('board').phase('rank-and-file:well_dispute');
@@ -22,12 +29,14 @@ scenario('R32: a point of order two seconds before the end adds its time to the 
   const longer = whole + ticksOf(CrowdConfigSchema.parse(configOf('crowd')).pointOfOrderMs);
   await world.advance({ ticks: whole - 40 });
   expect(endsAt(ann) - start).toBe(whole);
-  expect(note(ann)).toBe('Point of order: press P to raise yours');
+  expect(note(ann)).toBe(FREE);
+  // It can't be raised on the other side's turn, so nothing is said of it there.
+  expect(note(sid)).toBe('');
   expect(await raise(ann)).toEqual(OKAY);
   expect(endsAt(ann) - start).toBe(longer);
   await world.advance({ ticks: 1 });
   expect(note(ann)).toBe('Point of order: spent');
-  expect(note(bea)).toBe('Point of order: press P to raise yours');
+  expect(note(bea)).toBe(FREE);
   expect(sid.events().filter((e) => e.name === 'crowd:orderRaised').map((e) => e.data)).toEqual([
     { board: 'rank-and-file:well_dispute', side: 'chalk', player: ann.self().id },
   ]);

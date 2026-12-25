@@ -5,9 +5,13 @@ import type { Mine } from './shared.ts';
 
 type MineValue = ComponentValue<typeof Mine>;
 
-/** The turn panel's line about this player's point of order (R32). Empty when they are in no match. */
-export const orderNote = (mine: MineValue | undefined): string =>
-  mine === undefined ? '' : mine.pointOfOrder ? 'Point of order: press P to raise yours' : 'Point of order: spent';
+/** The turn panel's line about this player's point of order (R32). Empty except on their own side's turn, the only time it can be raised. */
+export function orderNote(mine: MineValue | undefined, seat: Pick<Place, 'view' | 'side'> | null, addsMs: number): string {
+  if (mine === undefined || seat === null) return '';
+  const { state, position } = seat.view;
+  if (state.phase !== 'turn' || position.toMove !== seat.side) return '';
+  return mine.pointOfOrder ? `Need time? Press P for ${addsMs / 1000} more seconds, once a match.` : 'Point of order: spent';
+}
 
 /** The turn panel's line about this player's call (R33). Empty except on the other side's turn. */
 export function callNote(
