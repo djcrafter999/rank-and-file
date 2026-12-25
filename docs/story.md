@@ -155,7 +155,7 @@ other Umpires say the same things in their own voice.
 | Countdown cancelled | "Soot has wandered off. We wait." |
 | Match start | "Rope's up. Chalk to move." |
 | Check | "Check. Somebody tell the king." |
-| Capture | "Taken. To the bench with you, and keep your opinions handy." |
+| Capture | "Soot's knight: taken. To the bench, and keep your opinions handy." |
 | Promotion | "A pawn has come up in the world. Don't let it go to your head." |
 | Castling | "The king has moved house." |
 | Dither | "No offers? Then I'll move one for you. That's a mark, Chalk." |
