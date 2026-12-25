@@ -22,6 +22,8 @@ export interface LongGameContent {
   /** The squares of the last move. */
   readonly last: readonly string[];
   readonly offers: HudContent['offers'];
+  /** The game has ended and the next has not begun. */
+  readonly over: boolean;
   /** Whether this player may back an offer now. */
   readonly mayBack: boolean;
 }
@@ -44,7 +46,8 @@ export function longGameContent(input: {
     rows: board.split('/').map((row) => row.replace(/\d/g, (n) => ' '.repeat(Number(n)))),
     last: lastMove === null ? [] : [lastMove.from, lastMove.to],
     offers: hud.offers,
-    mayBack: village !== null && VILLAGES[village].side === view.position.toMove,
+    over: view.state.result !== null,
+    mayBack: view.state.result === null && village !== null && VILLAGES[village].side === view.position.toMove,
   };
 }
 
@@ -151,7 +154,7 @@ export class LongGamePanel {
       ...(content.you === '' ? [] : [el('rf-long-you rf-long-soft', content.you)]),
       el('rf-long-top', '', el('rf-long-status', content.status), this.clock),
       el('rf-long-board', '', ...squares),
-      ...(offers.length === 0 ? [el('rf-long-soft', 'Nobody has offered a move yet.')] : offers),
+      ...(offers.length === 0 && !content.over ? [el('rf-long-soft', 'Nobody has offered a move yet.')] : offers),
       ...(told === '' ? [] : [el('rf-long-told', told)]),
     );
   }

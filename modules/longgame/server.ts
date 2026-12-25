@@ -4,9 +4,13 @@ import { defineServer } from '@flagstone-engine/server';
 import { type IntentResult, OK, reject } from '@flagstone-engine/sim';
 import { placeFigure } from '../board/figures.ts';
 import { parseSquare, writePosition } from '../chess/rules.ts';
+import { type Chronicle, NO_GAMES } from './chronicle.ts';
 import type { Voter } from './game.ts';
 import { LongGameRun } from './run.ts';
-import { ChooseIntent, Lectern, LongBackIntent, LongOfferIntent, type LongGameApi, longgameModule, VILLAGE_FLAG, VILLAGE_IDS, VILLAGES, villageOf } from './shared.ts';
+import { ChooseIntent, Lectern, LongBackIntent, LongOfferIntent, type LongGameApi, longgameModule, TallyStone, VILLAGE_FLAG, VILLAGE_IDS, VILLAGES, villageOf } from './shared.ts';
+
+/** Games the Tally Stone tells those near of; the chronicle keeps them all. */
+const GAMES_SHOWN = 20;
 
 export const longgame = defineServer(longgameModule, (ctx): LongGameApi => {
   const flags = ctx.use('flags');
@@ -79,7 +83,7 @@ export const longgame = defineServer(longgameModule, (ctx): LongGameApi => {
   });
 
   // The Tally Stone, and the lecterns: two tiles for each village, the first of each with its name.
-  const stones = ctx.placed('longgame_tally_stone').map(({ mapId, entity }) => ({ mapId, at: entity, figure: null as EntityId | null }));
+  const stones = ctx.placed('longgame_tally_stone').map(({ mapId, entity }) => ({ mapId, at: entity, figure: null as EntityId | null, told: null as Chronicle | null }));
   const lecterns = ctx.placed('longgame_lectern').map(({ mapId, entity, props }, i, all) => ({
     mapId,
     at: entity,
@@ -89,6 +93,7 @@ export const longgame = defineServer(longgameModule, (ctx): LongGameApi => {
   }));
   ctx.system({
     id: 'longgame:figures',
+    after: ['longgame:run'],
     run(instance) {
       for (const lectern of lecterns) {
         if (ctx.world.instance(lectern.mapId) !== instance) continue;
@@ -98,8 +103,14 @@ export const longgame = defineServer(longgameModule, (ctx): LongGameApi => {
       }
       for (const stone of stones) {
         if (ctx.world.instance(stone.mapId) !== instance) continue;
-        if (stone.figure !== null && instance.entities.exists(stone.figure)) continue;
-        stone.figure = placeFigure(instance, { at: stone.at, sprite: 'rank-and-file:furniture', animation: 'tally_stone', name: 'The Tally Stone' });
+        if (stone.figure === null || !instance.entities.exists(stone.figure)) {
+          stone.figure = placeFigure(instance, { at: stone.at, sprite: 'rank-and-file:furniture', animation: 'tally_stone', name: 'The Tally Stone' });
+          stone.told = null;
+        }
+        const chronicle = run?.chronicle ?? NO_GAMES;
+        if (stone.told === chronicle) continue;
+        stone.told = chronicle;
+        instance.entities.set(stone.figure, TallyStone, { ...chronicle, games: chronicle.games.slice(0, GAMES_SHOWN) });
       }
     },
   });
@@ -107,6 +118,8 @@ export const longgame = defineServer(longgameModule, (ctx): LongGameApi => {
   return {
     village,
     position: () => (run === undefined ? '' : writePosition(run.game.position)),
+    result: () => run?.game.result ?? null,
+    chronicle: () => run?.chronicle ?? NO_GAMES,
     ticksLeft: () => run?.game.ticksLeft ?? 0,
     offers: () => run?.offerViews() ?? [],
     pieceOn: (name) => {

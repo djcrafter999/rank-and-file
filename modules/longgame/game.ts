@@ -1,4 +1,5 @@
 import { z } from '@flagstone-engine/schema';
+import type { Result } from '../board/records.ts';
 import * as chess from '../chess/rules.ts';
 
 /** A Long Game as the module's store keeps it (R38). The position is the start with the moves played on it. */
@@ -13,6 +14,8 @@ export const SavedGameSchema = z.strictObject({
   offers: z.array(z.strictObject({ move: z.string(), by: z.string(), byName: z.string() })),
   /** The number of the offer each character backs. */
   backs: z.record(z.string(), z.number().int()),
+  /** Every character who has backed for each side in this game. */
+  backers: z.strictObject({ chalk: z.array(z.string()), soot: z.array(z.string()) }),
 });
 export type SavedGame = z.output<typeof SavedGameSchema>;
 
@@ -48,6 +51,12 @@ export class LongGame {
   readonly offers: LongOffer[] = [];
   /** Each character's one back: the number of an offer. */
   readonly backs = new Map<string, number>();
+  /** Every character who has backed for each side in this game. */
+  readonly backers = { chalk: new Set<string>(), soot: new Set<string>() };
+  /** How it ended (R20, R21). `ticksLeft` then counts down to the next game. */
+  result: Result | null = null;
+  /** How often each position of this game has stood on the board (R21). */
+  private readonly stood = new Map<string, number>();
   private readonly rules: TurnRules;
 
   constructor(rules: TurnRules, start: string = chess.START) {
@@ -57,18 +66,47 @@ export class LongGame {
     this.start = start;
     this.position = position;
     this.ticksLeft = rules.turnTicks;
+    this.judge();
+  }
+
+  /** Counts the position now on the board, and ends the game if that ends it. Mate comes before any draw. */
+  private judge(): void {
+    const { position } = this;
+    const key = chess.repetitionKey(position);
+    const times = (this.stood.get(key) ?? 0) + 1;
+    this.stood.set(key, times);
+    const { end } = chess.statusOf(position);
+    if (end !== null) this.result = { winner: end === 'checkmate' ? chess.otherSide(position.toMove) : null, how: end };
+    else {
+      const draw = chess.automaticDraw(position, times);
+      this.result = draw === null ? null : { winner: null, how: draw };
+    }
+  }
+
+  /** Why a voter has no say now, or null if they have. */
+  private notNow(voter: Voter): string | null {
+    if (this.result !== null) return 'between_games';
+    return voter.side === this.position.toMove ? null : 'not_your_turn';
+  }
+
+  private setBack({ character, side }: Voter, number: number): void {
+    this.backs.set(character, number);
+    this.backers[side].add(character);
   }
 
   /** Reads a saved game. It throws if that is not one: a move that is not legal, say. */
   static read(rules: TurnRules, saved: unknown): LongGame {
-    const { start, moves, ticksLeft, offers, backs } = SavedGameSchema.parse(saved);
+    const { start, moves, ticksLeft, offers, backs, backers } = SavedGameSchema.parse(saved);
     const game = new LongGame(rules, start);
     const legal = (text: string): chess.Move => {
       const move = chess.readMove(text);
       if (move === null || chess.refusal(game.position, move) !== null) throw new Error(`The move ${text} can't be played.`);
       return move;
     };
-    for (const text of moves) game.play(legal(text));
+    for (const text of moves) {
+      if (game.result !== null) throw new Error(`The move ${text} comes after the end of the game.`);
+      game.play(legal(text));
+    }
     // A turn made shorter since then is not waited out at its old length.
     game.ticksLeft = Math.min(ticksLeft, rules.turnTicks);
     for (const { move, by, byName } of offers) game.offers.push({ move: legal(move), by, byName });
@@ -76,6 +114,7 @@ export class LongGame {
       if (game.offers[number - 1] === undefined) throw new Error(`There is no offer ${number}.`);
       game.backs.set(character, number);
     }
+    for (const side of ['chalk', 'soot'] as const) for (const character of backers[side]) game.backers[side].add(character);
     return game;
   }
 
@@ -86,16 +125,18 @@ export class LongGame {
       ticksLeft: this.ticksLeft,
       offers: this.offers.map(({ move, by, byName }) => ({ move: chess.writeMove(move), by, byName })),
       backs: Object.fromEntries(this.backs),
+      backers: { chalk: [...this.backers.chalk], soot: [...this.backers.soot] },
     };
   }
 
   /** Offers a move and backs it (R7). Returns the reason if it is refused. */
   offer(voter: Voter, asked: chess.Move): string | null {
-    if (voter.side !== this.position.toMove) return 'not_your_turn';
+    const refused = this.notNow(voter);
+    if (refused !== null) return refused;
     const move = chess.fullMove(this.position, asked);
     const live = this.offers.findIndex((o) => chess.sameMove(o.move, move));
     if (live >= 0) {
-      this.backs.set(voter.character, live + 1);
+      this.setBack(voter, live + 1);
       return null;
     }
     const illegal = chess.refusal(this.position, move);
@@ -103,15 +144,16 @@ export class LongGame {
     if (this.offersLeft(voter.character) === 0) return 'offers_spent';
     if (this.offers.length >= this.rules.offersPerTurn) return 'offers_full';
     this.offers.push({ move, by: voter.character, byName: voter.name });
-    this.backs.set(voter.character, this.offers.length);
+    this.setBack(voter, this.offers.length);
     return null;
   }
 
   /** Moves a character's back to an offer (R8). Returns the reason if it is refused. */
   back(voter: Voter, number: number): string | null {
-    if (voter.side !== this.position.toMove) return 'not_your_turn';
+    const refused = this.notNow(voter);
+    if (refused !== null) return refused;
     if (this.offers[number - 1] === undefined) return 'no_such_offer';
-    this.backs.set(voter.character, number);
+    this.setBack(voter, number);
     return null;
   }
 
@@ -130,7 +172,7 @@ export class LongGame {
     return this.offers[counts.indexOf(Math.max(...counts))];
   }
 
-  /** Plays a move, and starts the other side's turn. */
+  /** Plays a move. Then the other side's turn starts, or the wait for the next game. */
   play(move: chess.Move): chess.Applied {
     const full = chess.fullMove(this.position, move);
     const applied = chess.applyMove(this.position, full);
@@ -139,6 +181,7 @@ export class LongGame {
     this.offers.length = 0;
     this.backs.clear();
     this.ticksLeft = this.rules.turnTicks;
+    this.judge();
     return applied;
   }
 }
