@@ -206,8 +206,8 @@ engine-bug-report skill, never as an issue or comment on its repository.
   (`modules/crowd/side-input.ts`), which sends its text with the chat
   module's `submit('/side ...')`. This is the way of typing the game uses.
   Issue #103 here tracks removing it.
-- **Engine's answer:** missing on v1.3.0; reported to flagstone-engine on
-  2026-12-25. Its open issue 37, a way to choose the open tab, is related.
+- **Engine's answer:** missing on v1.3.0. The report is written but had not
+  reached flagstone-engine on 2026-12-25. The engine's open issue 37, a way to choose the open tab, is related.
 
 ### No per-entity tint and no second line on a name tag
 
