@@ -1,7 +1,7 @@
 import type { Bot } from '@flagstone-engine/bots';
 import { scenario, type TestWorld } from '@flagstone-engine/testkit';
 import { describe, expect, test } from 'vitest';
-import { clockText } from '../board/hud.ts';
+import { clockText } from '../board/sandglass.ts';
 import { boardGame, run } from '../board/testing.ts';
 import * as chess from '../chess/rules.ts';
 import { LongGame, type Voter } from './game.ts';

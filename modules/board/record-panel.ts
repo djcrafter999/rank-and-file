@@ -39,14 +39,14 @@ export function recordContent(def: BoardDef, record: BoardRecord): RecordContent
 }
 
 const STYLE = `
-.rf-record { width: 340px; max-width: 80vw; max-height: 50vh; overflow-y: auto; font: 14px/1.5 system-ui, sans-serif; color: #f4ecd8; }
+.rf-record { width: 340px; max-width: 80vw; max-height: 50vh; overflow-y: auto; font: 14px/1.5 system-ui, sans-serif; color: var(--rf-ink); }
 .rf-record-title { font-size: 17px; font-weight: 700; }
 .rf-record-history { font-style: italic; margin: 2px 0 6px; }
-.rf-record-soft { color: #cbbf9f; }
+.rf-record-soft { color: var(--rf-soft); }
 .rf-record-totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; text-align: center; }
-.rf-record-total { background: rgba(255, 255, 255, 0.07); border-radius: 4px; padding: 4px; }
+.rf-record-total { background: var(--rf-tint); border-radius: 4px; padding: 4px; }
 .rf-record-count { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.rf-record-row { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid rgba(255, 255, 255, 0.1); padding: 2px 0; }
+.rf-record-row { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--rf-line); padding: 2px 0; }
 .rf-record-row > .rf-record-soft { white-space: nowrap; }
 `;
 

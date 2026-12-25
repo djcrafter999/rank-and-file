@@ -1,5 +1,5 @@
 import type { ComponentValue } from '@flagstone-engine/sim';
-import type { HudContent } from '../board/hud.ts';
+import { type HudContent, sandLeft } from '../board/hud.ts';
 import type { BoardView } from '../board/view.ts';
 import * as chess from '../chess/rules.ts';
 import { resultWords, SIDE_NAMES } from '../board/shared.ts';
@@ -8,6 +8,8 @@ import { type LongBallot, type Village, VILLAGE_IDS, VILLAGES } from './shared.t
 export interface HudInput {
   readonly title: string;
   readonly view: BoardView;
+  /** How long a turn is. */
+  readonly clockMs?: number;
   readonly names: Readonly<Record<chess.Kind, string>>;
   readonly village: Village | null;
   readonly ballot: ComponentValue<typeof LongBallot> | undefined;
@@ -18,7 +20,7 @@ export interface HudInput {
 }
 
 /** What the turn panel says of the Long Game, in the shape of a match board's. */
-export function longHud({ title, view, names, village, ballot, choosing = false, now }: HudInput): HudContent {
+export function longHud({ title, view, clockMs, names, village, ballot, choosing = false, now }: HudInput): HudContent {
   const { state, position } = view;
   const { toMove } = position;
   const mover = VILLAGE_IDS.find((id) => VILLAGES[id].side === toMove) ?? 'upper_cross';
@@ -32,11 +34,13 @@ export function longHud({ title, view, names, village, ballot, choosing = false,
       ? 'Your offers are spent. Keys 1 to 9 move your back.'
       : 'Click a piece, then a green square, to offer. Keys 1 to 9 back an offer. Your back stays when you leave.';
   };
+  const seconds = state.endsAt === null ? null : Math.max(0, Math.ceil((state.endsAt - now) / 1000));
   return {
     title,
     status: result === null ? `${SIDE_NAMES[toMove]} to move.${view.checked === null ? '' : ' Check!'}` : `${resultWords(result)}.`,
     side: result === null ? toMove : null,
-    seconds: state.endsAt === null ? null : Math.max(0, Math.ceil((state.endsAt - now) / 1000)),
+    seconds,
+    sand: sandLeft(seconds, clockMs),
     offers: state.offers.map((o) => {
       const piece = position.squares[chess.parseSquare(o.from) ?? 0];
       return {

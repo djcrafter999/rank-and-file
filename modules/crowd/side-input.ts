@@ -1,8 +1,8 @@
 const STYLE = `
 .rf-side { display: flex; align-items: center; gap: 6px; margin-top: 8px; font: 13px/1.35 system-ui, sans-serif; }
 .rf-side[hidden] { display: none; }
-.rf-side input { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid #7a705a; border-radius: 4px;
-  background: #1c1a16; color: #f4ecd8; font: inherit; }
+.rf-side input { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid var(--rf-soft); border-radius: 4px;
+  background: #fbf6e6; color: var(--rf-ink); font: inherit; }
 `;
 
 /**

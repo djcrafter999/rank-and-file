@@ -2,7 +2,7 @@ import type {} from '@flagstone-engine/flags/client';
 import { defineClient } from '@flagstone-engine/client';
 import type { IntentResult } from '@flagstone-engine/sim';
 import type {} from '../board/client.ts';
-import { renderHud } from '../board/hud.ts';
+import { isLow, renderHud } from '../board/hud.ts';
 import { BoardInput, type Place } from '../board/input.ts';
 import { overlay } from '../board/overlay.ts';
 import { RecordPanel } from '../board/record-panel.ts';
@@ -167,6 +167,7 @@ export const longgame = defineClient(longgameModule, (ctx) => {
     const now = ctx.clock();
     const content = longHud({
       title: def.name,
+      clockMs: def.clockMs,
       view: seen,
       names,
       village: village(),
@@ -175,7 +176,7 @@ export const longgame = defineClient(longgameModule, (ctx) => {
       now,
     });
     const text = now < told.until ? told.text : '';
-    if (panelWindow.isOpen) panel.show(longGameContent({ def, village: village(), hud: content, view: seen }), content.seconds, text);
+    if (panelWindow.isOpen) panel.show(longGameContent({ def, village: village(), hud: content, view: seen }), { ...content, low: isLow(content) }, text);
     const next = JSON.stringify([content, text]);
     if (hud === undefined || !near || next === shown) return;
     shown = next;

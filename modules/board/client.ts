@@ -8,6 +8,7 @@ import { overlay } from './overlay.ts';
 import { button, rosterContent, RosterPanel } from './roster.ts';
 import { recordContent, RecordPanel } from './record-panel.ts';
 import { type RulesPage, RulesPanel, rulesPages } from './rules-panel.ts';
+import { applyTheme } from './theme.ts';
 import { rows, Speeches } from './umpire.ts';
 import {
   BackIntent,
@@ -66,6 +67,7 @@ const REFUSED_MS = 4000;
 const SPEECH_MS = 4000;
 
 export const board = defineClient(boardModule, (ctx): BoardClientApi => {
+  applyTheme();
   const defs = ctx.content('boards');
   const { badges, names } = ctx.use('chess');
   // The map's own track is the music, so the birds are a loop of their own.
@@ -330,6 +332,7 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
       ballot: me()?.get(Ballot),
       choosing: input.choices.length > 0,
       forfeitAt: ctx.config.dithersToForfeit,
+      waits: ctx.config,
       notes: notes.map((line) => line()).filter((line) => line !== ''),
       now,
     });

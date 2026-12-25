@@ -26,10 +26,10 @@ export function tagsOf({ titles, ribbons }: ComponentValue<typeof Standing>, nam
 }
 
 const STYLE = `
-.rf-honours { width: 300px; font: 14px/1.5 system-ui, sans-serif; color: #f4ecd8; }
-.rf-honours-title { font-size: 17px; font-weight: 700; color: #f2c14e; }
-.rf-honours-next { color: #cbbf9f; margin-bottom: 8px; }
-.rf-honours-row { display: flex; justify-content: space-between; border-top: 1px solid rgba(255, 255, 255, 0.1); padding: 2px 0; }
+.rf-honours { width: 300px; font: 14px/1.5 system-ui, sans-serif; color: var(--rf-ink); }
+.rf-honours-title { font-size: 17px; font-weight: 700; color: var(--rf-gold); }
+.rf-honours-next { color: var(--rf-soft); margin-bottom: 8px; }
+.rf-honours-row { display: flex; justify-content: space-between; border-top: 1px solid var(--rf-line); padding: 2px 0; }
 .rf-honours-count { font-weight: 700; font-variant-numeric: tabular-nums; }
 `;
 
