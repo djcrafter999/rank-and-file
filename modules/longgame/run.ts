@@ -1,15 +1,17 @@
 import { type EntityId, z } from '@flagstone-engine/schema';
 import type { PlacedOf, ServerContext } from '@flagstone-engine/server';
 import { type ComponentValue, type MapInstance, Name, PlayerControlled, Position, Unsaved } from '@flagstone-engine/sim';
-import { placeStatue, recutStatue } from '../board/figures.ts';
+import { placeFigure, placeStatue, recutStatue } from '../board/figures.ts';
 import { boardLayout, isInEnclosure, isInsideRope, type Point, squareToLocal } from '../board/layout.ts';
 import type { Result } from '../board/records.ts';
-import { resultWords } from '../board/shared.ts';
+import { resultWords, SIDE_NAMES } from '../board/shared.ts';
+import type { LineEvent, UmpireLines } from '../board/umpire.ts';
+import { speak } from '../board/voice.ts';
 import * as chess from '../chess/rules.ts';
 import { type Chronicle, ChronicleSchema, NO_GAMES, withGame } from './chronicle.ts';
 import { LongGame, type TurnRules, type Voter } from './game.ts';
 import type {} from '@flagstone-engine/flags/shared';
-import { LongBallot, type LongGameDef, LongGameEnded, LongGameHonoured, type longgameModule, LongGameState, LongMovePlayed, type LongOfferView, VILLAGE_FLAG, villageOf, VILLAGES } from './shared.ts';
+import { LongBallot, type LongGameDef, LongGameEnded, LongGameHonoured, type longgameModule, LongGameState, LongMovePlayed, type LongOfferView, Tallykeeper, VILLAGE_FLAG, VILLAGE_IDS, villageOf, VILLAGES } from './shared.ts';
 
 type Ctx = ServerContext<typeof longgameModule>;
 
@@ -38,22 +40,30 @@ export class LongGameRun {
   chronicle: Chronicle;
   private stateEntity: EntityId | null = null;
   private sent = '';
+  /** The Tallykeeper's figure and their lines. */
+  private tallykeeper: EntityId | null = null;
+  private readonly says: UmpireLines | undefined;
   /** What characters earned while they were away. */
   private owed: Readonly<Record<string, Earned>>;
   /** The chronicle and the honours owed as they were last written. */
   private saved: { readonly chronicle: Chronicle; readonly owed: Readonly<Record<string, Earned>> };
   private readonly ctx: Ctx;
-  private readonly place: PlacedOf<unknown>;
+  private readonly place: PlacedOf<{ readonly game: string }>;
   private readonly rules: TurnRules;
+  /** Shown name of the game. */
+  private readonly name: string;
   /** The tick the running turn ends at. */
   private endsAt: number;
   /** What each player near was last told of their own votes. */
   private readonly ballots = new Map<EntityId, string>();
 
-  constructor(ctx: Ctx, place: PlacedOf<unknown>, def: LongGameDef) {
+  constructor(ctx: Ctx, place: PlacedOf<{ readonly game: string }>, def: LongGameDef) {
     this.ctx = ctx;
     this.place = place;
+    this.name = def.name;
     const { offersPerPlayer, offersPerTurn } = ctx.use('board').config;
+    this.says = ctx.use('board').linesOf(def.tallykeeper);
+    if (this.says === undefined) ctx.log(`${place.props.game} names the tallykeeper '${def.tallykeeper}', who has no lines in content/umpire_lines.`);
     this.rules = { turnTicks: ctx.world.ticksFor(def.clockMs), offersPerPlayer, offersPerTurn };
     this.chronicle = this.read(CHRONICLE_KEY, ChronicleSchema, NO_GAMES);
     this.owed = this.read(OWED_KEY, OwedSchema, {});
@@ -117,6 +127,7 @@ export class LongGameRun {
   /** Runs every tick, after the tick's intents. */
   tick(): void {
     if (this.stateEntity === null) this.setStatues();
+    this.placeTallykeeper();
     this.game.ticksLeft = this.endsAt - this.ctx.world.tick;
     if (this.game.ticksLeft <= 0) this.endTurn();
     if (this.ctx.world.tick % SWEEP_EVERY === 0) this.sweep();
@@ -188,8 +199,51 @@ export class LongGameRun {
       by: offer?.byName ?? null,
       ...(promotion && { promotion }),
     });
+    const side = SIDE_NAMES[piece.side];
+    const village = VILLAGES[VILLAGE_IDS.find((id) => VILLAGES[id].side === piece.side) ?? 'upper_cross'].name;
+    if (offer === undefined) this.announce('no_offer', { side, village });
+    this.announce('move_played', {
+      side,
+      other: SIDE_NAMES[chess.otherSide(piece.side)],
+      village,
+      piece: piece.kind,
+      from: chess.squareName(move.from),
+      to: chess.squareName(move.to),
+    });
+    if (taken !== null) this.announce('capture', { side: SIDE_NAMES[taken.side], piece: taken.kind });
+    if (rook !== null) this.announce('castling', { side });
+    if (promotion !== null) this.announce('promotion', { side, piece: promotion });
     for (const character of voters) this.honour(character, { votes: 1, wins: 0 });
     if (game.result !== null) this.finish(game.result);
+    else if (chess.inCheck(position, position.toMove)) this.announce('check', { side: SIDE_NAMES[position.toMove] });
+  }
+
+  /** The Tallykeeper says one of their lines: a move played to the whole map, everything else to the enclosure. */
+  private announce(about: LineEvent, words: Readonly<Record<string, string | number>>): void {
+    const figure = this.placeTallykeeper();
+    if (this.says === undefined || figure === null) return;
+    const all = this.instance.entities.with(PlayerControlled, Position);
+    const to = about === 'move_played' ? all : all.filter((id) => this.hasNear(id));
+    speak(this.ctx, this.says, { board: this.place.props.game, figure, about, words, to });
+  }
+
+  private announceResult({ winner, how }: Result): void {
+    const board = this.name;
+    if (winner !== null) this.announce('checkmate', { board, winner: SIDE_NAMES[winner], loser: SIDE_NAMES[chess.otherSide(winner)] });
+    else if (how === 'repetition' || how === 'fifty_moves' || how === 'material')
+      this.announce('automatic_draw', { board, why: this.says?.draws[how] ?? '' });
+    else this.announce('stalemate', { board });
+  }
+
+  /** Puts the Tallykeeper beside the rope, where a match board has its Umpire, if they are not there. */
+  private placeTallykeeper(): EntityId | null {
+    const { entities } = this.instance;
+    if (this.says === undefined || (this.tallykeeper !== null && entities.exists(this.tallykeeper))) return this.tallykeeper;
+    const { speaker, animation } = this.says;
+    const id = placeFigure(this.instance, { at: this.toMap(LAYOUT.umpire), sprite: 'rank-and-file:umpire', animation, name: speaker });
+    entities.set(id, Tallykeeper, {});
+    this.tallykeeper = id;
+    return id;
   }
 
   /** Credits a character, or notes it down until they come back (R35). */
@@ -218,6 +272,7 @@ export class LongGameRun {
     const { moves, backers } = this.game;
     this.chronicle = withGame(this.chronicle, { ...result, moves: moves.length, backers: { chalk: backers.chalk.size, soot: backers.soot.size } });
     this.instance.events.emit(LongGameEnded, result);
+    this.announceResult(result);
     if (result.winner !== null) for (const character of backers[result.winner]) this.honour(character, { votes: 0, wins: 1 });
   }
 

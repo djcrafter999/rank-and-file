@@ -41,7 +41,8 @@ config; `npx flagstone docs module board` lists both.
 
 `umpire_lines`: an Umpire (the `figure` a board's `umpire` names), their shown
 name and picture, and their lines for each of 21 events (`UMPIRE_EVENTS` in
-`umpire.ts`). The world's seeded generator picks among an event's lines. A
+`umpire.ts`). The Long Game's Tallykeeper has a set too, with two events of her own,
+`move_played` and `no_offer`. The world's seeded generator picks among an event's lines. A
 line may hold blanks the board fills in, and `validate` refuses any other:
 
 | Blank | In |
@@ -54,6 +55,7 @@ line may hold blanks the board fills in, and `validate` refuses any other:
 | `{winner}`, `{loser}` | checkmate, white flag, forfeit, abandoned side, and `dusk.won` |
 | `{why}` | automatic draw: the set's own `draws` |
 | `{result}` | dusk rule: the set's own `dusk` |
+| `{village}`, `{other}`, `{from}`, `{to}` | the Long Game's move played, with `{side}` and `{piece}`; `{village}` and `{side}` also in no offer |
 | `{board}` | gathering, the countdown, match start and every ending |
 
 The Umpire is a plain figure at the enclosure's Umpire tile. The module puts it
@@ -99,7 +101,8 @@ Players are given as entity IDs. All are broadcast except `board:moveBacked`,
 - `board:steppedIn` `{ board, side, square, player }`: a player took a
   statue's place.
 - `board:umpireSays` `{ board, umpire, speaker, about, text }`: an Umpire said a
-  line. Sent only to the players in the enclosure.
+  line. Sent only to the players in the enclosure. The Long Game sends it too, with
+  its own ID as `board`, and tells a played move to the whole map.
 - `board:welcome` `{}`: the player is on the green for the first time, so show the
   welcome panel. Sent only to them, once; the flag `rank-and-file:welcomed`
   remembers it.
@@ -181,7 +184,7 @@ adds nothing. A saved record that does not read is logged and replaced at the ne
 
 ## Files
 
-`layout.ts` is the shape of an enclosure, `records.ts` what a board remembers, `figures.ts` the plain figures, `umpire.ts` the Umpire's lines, `run.ts` one board and its match,
+`layout.ts` is the shape of an enclosure, `records.ts` what a board remembers, `figures.ts` the plain figures, `umpire.ts` the Umpire's lines, `voice.ts` how one is said, `run.ts` one board and its match,
 `commands.ts` the commands. In the browser, `view.ts` reads the board's
 state, `overlay.ts` lists what to draw, `input.ts` turns clicks and keys into
 intents `hud.ts` is the turn panel and `roster.ts` the Players panel, `record-panel.ts` the signpost's, `welcome-panel.ts` the noticeboard's and

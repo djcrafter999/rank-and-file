@@ -1,0 +1,48 @@
+{
+  "figure": "rank-and-file:tallykeeper_wenna",
+  "speaker": "Wenna Shale",
+  "animation": "wenna",
+  "lines": {
+    "move_played": [
+      "The Long Game: {side}'s {piece}, {from} to {to}. {other} has half an hour to be outraged.",
+      "{village} moves a {piece}, {from} to {to}, at the Long Game. No hurry. There never was."
+    ],
+    "no_offer": [
+      "Nobody from {village} came, so I moved for them. It's in the book as theirs.",
+      "Half an hour, and no word from {village}. I picked one. My grandmother would have too."
+    ],
+    "check": [
+      "Check on {side}. It will still be check at teatime.",
+      "{side}'s king is in check. It has been in worse, most centuries."
+    ],
+    "capture": [
+      "{side} has lost a {piece}. It had stood there longer than some marriages.",
+      "One {piece} fewer for {side}. I have a column for those."
+    ],
+    "promotion": [
+      "A pawn of {side}'s has become a {piece}. My mother saw that happen once.",
+      "{side} has a new {piece}. It set out as a pawn, back when the hedges were lower."
+    ],
+    "castling": [
+      "{side}'s king has gone behind a rook. It had been meaning to since spring.",
+      "King and rook have changed places. That should settle {side} for a generation."
+    ],
+    "checkmate": [
+      "That's mate. The game is {winner}'s. I'll fetch the chisel.",
+      "Mate, and {winner} has it. {loser} may get over it. The last lot took eleven years."
+    ],
+    "stalemate": [
+      "Nothing can move and nobody has won. I've known whole decades like it.",
+      "Stalemate. A draw. I'll carve it small."
+    ],
+    "automatic_draw": [
+      "{why} A draw. We'll begin again. We always do.",
+      "{why} That makes it a draw, and it goes on the stone as one."
+    ]
+  },
+  "draws": {
+    "repetition": "The stones have stood just so three times now, like the same quarrel at every wedding.",
+    "fifty_moves": "Fifty moves each, nothing taken and no pawn moved. I have watched hedges grow faster.",
+    "material": "There isn't enough left standing for either village to finish it."
+  }
+}

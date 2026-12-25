@@ -9,6 +9,7 @@ export const LongGameSchema = z.strictObject({
   name: z.string().min(1).describe('Shown name.'),
   history: z.string().min(1).describe('What its panel says of it.'),
   clockMs: z.number().int().positive().describe('Length of a turn, in server running time (R38).'),
+  tallykeeper: z.string().min(1).describe('The figure beside the rope: the `figure` of a line set in `umpire_lines`.'),
 });
 export type LongGameDef = z.output<typeof LongGameSchema>;
 
@@ -50,6 +51,15 @@ export const TallyStoneSchema = z.strictObject({});
 export const TallyStone = defineComponent({
   id: 'longgame:tally',
   schema: ChronicleSchema,
+  version: 1,
+  persist: false,
+  sync: 'observers',
+});
+
+/** The Tallykeeper: a plain figure beside the rope that opens the Long Game's panel when clicked. */
+export const Tallykeeper = defineComponent({
+  id: 'longgame:tallykeeper',
+  schema: z.strictObject({}),
   version: 1,
   persist: false,
   sync: 'observers',
@@ -176,7 +186,7 @@ export const longgameModule = defineModule({
   dependsOn: ['chess', 'board', 'chat', 'flags'],
   contentTypes: { long_games: LongGameSchema },
   entityTypes: { longgame_anchor: LongGameAnchorSchema, longgame_lectern: LecternSchema, longgame_tally_stone: TallyStoneSchema },
-  components: { Lectern, LongGameState, LongBallot, TallyStone },
+  components: { Lectern, LongGameState, LongBallot, TallyStone, Tallykeeper },
   intents: { ChooseIntent, LongOfferIntent, LongBackIntent },
   events: { LongMovePlayed, LongGameEnded, LongGameHonoured },
 });

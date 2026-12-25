@@ -179,7 +179,8 @@ picks among them. Events: gathering call, countdown start, countdown
 cancelled, match start, check, capture, promotion, castling, dither,
 forced move, point of order, early play, last ten seconds, white flag,
 handshake, checkmate, stalemate, automatic draw, dusk rule, forfeit,
-abandoned side. Sample lines are in story.md. A set also names its figure (as a
+abandoned side. The Long Game adds two: move played, and a move nobody
+offered. Sample lines are in story.md. A set also names its figure (as a
 board's `umpire` does), speaker and picture, says why each automatic draw is
 one and how the count at dusk came out. Lines leave blanks such as `{side}`,
 which the board fills in; `modules/board/README.md` lists them. The gathering call goes to whoever comes first after a board opens.
@@ -190,7 +191,7 @@ which the board fills in; `modules/board/README.md` lists them. The gathering ca
 | `rank-and-file:lines_ottoline` | Dame Ottoline Farthing | grand, slow, quotes precedent | 21 events x 2 | M4 |
 | `rank-and-file:lines_pip` | Pip Tansy | fast, keen, loses count | 21 events x 2 | M4 |
 | `rank-and-file:lines_marrow` | Old Marrow | gruff, charges for everything | 21 events x 2 | M4 |
-| `rank-and-file:lines_wenna` | Wenna Shale | dry, patient, thinks in decades | 9 events x 2 (Long Game events only) | M5 |
+| `rank-and-file:lines_wenna` | Wenna Shale | dry, patient, thinks in decades | 9 events x 2 (Long Game events only), written | M5 |
 
 ### Panels and their text (modules `board`, `crowd`, `longgame`)
 

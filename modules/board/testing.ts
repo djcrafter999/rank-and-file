@@ -9,16 +9,19 @@ import { expect } from 'vitest';
 import { isOnBoard, readPosition, squareName } from '../chess/rules.ts';
 import { boardLayout, isInsideRope } from './layout.ts';
 import { type BoardDef, Seat, UmpireSays } from './shared.ts';
-import { fillIn, type UmpireEvent, type UmpireLines, UmpireLinesSchema } from './umpire.ts';
+import { fillIn, type LineEvent, type UmpireEvent, type UmpireLines, UmpireLinesSchema } from './umpire.ts';
 
 /** Helpers for the module's scenario tests. */
 
 /** The Umpires, by their name in `content/umpire_lines`, and the boards they stand at. */
 export const UMPIRES = { hob: 'The Well Dispute', ottoline: 'The Hedge Dispute', pip: 'The Goose Dispute', marrow: 'The Bridge Toll' } as const;
 export type UmpireName = keyof typeof UMPIRES;
+/** Everyone with lines: the Umpires, and the Long Game's Tallykeeper. */
+const SPEAKERS = { ...UMPIRES, wenna: 'The Long Game' } as const;
+export type SpeakerName = keyof typeof SPEAKERS;
 
 /** An Umpire's line set, from content. */
-export const linesOf = (umpire: UmpireName): UmpireLines =>
+export const linesOf = (umpire: SpeakerName): UmpireLines =>
   UmpireLinesSchema.parse(JSON.parse(readFileSync(new URL(`../../content/umpire_lines/lines_${umpire}.json`, import.meta.url), 'utf8')));
 
 const game = fileURLToPath(new URL('../..', import.meta.url));
@@ -134,7 +137,7 @@ export const offer = (bot: Bot, move: string, promotion?: string) =>
 export const back = (bot: Bot, number: number) => bot.intent('board:back', { offer: number });
 
 /** What the Umpire said to a player, in order: all of it, or only about some things. */
-export function said(bot: Bot, ...about: readonly UmpireEvent[]): string[] {
+export function said(bot: Bot, ...about: readonly LineEvent[]): string[] {
   const events = bot.events().filter((e) => e.name === UmpireSays.name);
   return events
     .map((e) => UmpireSays.schema.parse(e.data))
@@ -155,8 +158,8 @@ export const ENDINGS = [
 ] as const satisfies readonly UmpireEvent[];
 
 /** Matches either of an Umpire's lines about something, with its blanks filled in. */
-export function lineOf(umpire: UmpireName, about: UmpireEvent, words: Readonly<Record<string, string | number>> = {}): unknown {
-  const lines = (linesOf(umpire).lines[about] ?? []).map((line) => fillIn(line, { board: UMPIRES[umpire], ...words }));
+export function lineOf(umpire: SpeakerName, about: LineEvent, words: Readonly<Record<string, string | number>> = {}): unknown {
+  const lines = (linesOf(umpire).lines[about] ?? []).map((line) => fillIn(line, { board: SPEAKERS[umpire], ...words }));
   return expect.stringMatching(new RegExp(`^(${lines.map((l) => l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})$`));
 }
 /** The same for Hob, at the Well Dispute. */

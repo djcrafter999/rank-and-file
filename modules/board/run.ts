@@ -37,10 +37,10 @@ import {
   SteppedIn,
   Switches,
   Umpire,
-  UmpireSays,
 } from './shared.ts';
 import { type BoardRecord, NO_RECORD, recordKey, RecordSchema, withResult } from './records.ts';
 import { fillIn, type UmpireEvent, type UmpireLines } from './umpire.ts';
+import { speak } from './voice.ts';
 
 type Ctx = ServerContext<typeof boardModule>;
 
@@ -604,21 +604,16 @@ export class BoardRun {
    */
   private announce(about: UmpireEvent, words: Readonly<Record<string, string | number>>): boolean {
     const near = this.instance.entities.with(PlayerControlled, Position).filter((id) => this.inEnclosure(id));
-    const lines = this.says?.lines[about];
-    if (near.length === 0 || this.says === undefined || lines === undefined) return near.length > 0;
-    const line = lines[this.ctx.world.rng.int(0, lines.length - 1)] ?? '';
-    const text = fillIn(line, { board: this.def.name, ...words });
-    const { speaker } = this.says;
-    this.ctx.use('chat').system(`${speaker}: ${text}`, near);
-    const umpire = this.placeUmpire();
-    if (umpire !== null) this.ctx.notify(UmpireSays, { board: this.id, umpire, speaker, about, text }, near);
-    return true;
+    const figure = this.placeUmpire();
+    if (this.says !== undefined && figure !== null)
+      speak(this.ctx, this.says, { board: this.id, figure, about, words: { board: this.def.name, ...words }, to: near });
+    return near.length > 0;
   }
 
   private announceResult({ winner, how }: Result): void {
     const sides: Record<string, string> = winner === null ? {} : { winner: SIDE_NAMES[winner], loser: SIDE_NAMES[chess.otherSide(winner)] };
     const why = how === 'repetition' || how === 'fifty_moves' || how === 'material' ? this.says?.draws[how] : undefined;
-    const count = how === 'dusk' ? this.says?.dusk[winner === null ? 'level' : 'won'] : undefined;
+    const count = how === 'dusk' ? this.says?.dusk?.[winner === null ? 'level' : 'won'] : undefined;
     this.announce(ABOUT[how], { ...sides, ...(why && { why }), ...(count && { result: fillIn(count, sides) }) });
   }
 
