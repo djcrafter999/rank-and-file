@@ -406,7 +406,6 @@ The roster's lists scroll in a small window; its buttons stay in sight, and so d
 the turn panel's.
 Every window fits the page down to 360 pixels wide, and a window that is opened
 lies over the turn panel and the chat. Words on the page are 13 pixels or more.
-Touch play stays out of scope, so on a phone the game can be read but not played well.
 Before a match the panel names the piece the player stands on, how many each
 side needs and how many it has; during it, which piece they are. A click that offers nothing,
 or a piece that tries to walk, gets a line that says why.
