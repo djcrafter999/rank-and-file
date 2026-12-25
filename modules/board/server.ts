@@ -1,9 +1,10 @@
 import { defineServer } from '@flagstone-engine/server';
-import { MoveToIntent, StepIntent } from '@flagstone-engine/sim';
+import type { EntityId } from '@flagstone-engine/schema';
+import { type IntentResult, MoveToIntent, OK, reject, StepIntent } from '@flagstone-engine/sim';
 import { parseSquare, writePosition } from '../chess/rules.ts';
 import { registerCommands } from './commands.ts';
 import { BoardRun } from './run.ts';
-import { type BoardApi, boardModule } from './shared.ts';
+import { BackIntent, type BoardApi, boardModule, OfferIntent } from './shared.ts';
 
 const WALKING: ReadonlySet<string> = new Set([StepIntent.name, MoveToIntent.name]);
 
@@ -31,6 +32,20 @@ export const board = defineServer(boardModule, (ctx): BoardApi => {
     WALKING.has(intent) && [...boards.values()].some((b) => b.holds(entity)) ? 'seated' : undefined,
   );
 
+  /** The board a player is seated at. */
+  const boardOf = (entity: EntityId): BoardRun | undefined => [...boards.values()].find((b) => b.seats.has(entity));
+  const answer = (refused: string | null): IntentResult => (refused === null ? OK : reject(refused));
+  ctx.intent(OfferIntent, (_instance, entity, { from, to }) => {
+    const [a, b] = [parseSquare(from), parseSquare(to)];
+    if (a === null || b === null) return reject('cannot_go_there');
+    const at = boardOf(entity);
+    return at === undefined ? reject('not_seated') : answer(at.offer(entity, { from: a, to: b }));
+  });
+  ctx.intent(BackIntent, (_instance, entity, { offer }) => {
+    const at = boardOf(entity);
+    return at === undefined ? reject('not_seated') : answer(at.back(entity, offer));
+  });
+
   // Someone may log in on a square of a match they are not in (R5).
   ctx.onPlayerArrive((instance) => {
     for (const b of boards.values()) if (b.running && b.instance === instance) b.clearStrays();
@@ -49,10 +64,11 @@ export const board = defineServer(boardModule, (ctx): BoardApi => {
       const b = boards.get(id);
       return b === undefined ? undefined : writePosition(b.position);
     },
+    offers: (id) => boards.get(id)?.offerViews() ?? [],
     pieceOn: (id, name) => {
       const square = parseSquare(name);
       return square === null ? undefined : boards.get(id)?.pieces.get(square);
     },
-    seatedAt: (entity) => [...boards.values()].find((b) => b.seats.has(entity as never))?.id,
+    seatedAt: (entity) => boardOf(entity as EntityId)?.id,
   };
 });

@@ -25,6 +25,22 @@ it enforces are R1 to R15, R20, R23 to R29 and R40 in `docs/design.md`.
 settings every board shares (countdown, waits, offer caps) are the module's
 config; `npx flagstone docs module board` lists both.
 
+## Intents
+
+- `board:offer` `{ from, to }` (`e2`, `e4`): offers a move at the board you
+  are seated at, and backs it. A live move offered again is a back.
+- `board:back` `{ offer }`: moves your back to an offer by its number.
+
+Both are refused with a code; `REFUSALS` in `shared.ts` has the words.
+
+## Components
+
+- `board:state`, on an unseen entity in the middle of each board: what
+  everyone near knows (phase, position, clock, offers and their counts).
+- `board:seat`, on a player: their board and side.
+- `board:ballot`, on a seated player and sent only to them: their back,
+  the offers they have left, and who on their side backs what.
+
 ## Admin commands
 
 `<board>` is an ID or its name alone (`well_dispute`). All need the admin role.

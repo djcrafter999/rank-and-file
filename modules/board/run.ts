@@ -1,9 +1,29 @@
 import type { EntityId, MapId } from '@flagstone-engine/schema';
 import type { ServerContext } from '@flagstone-engine/server';
-import { Blocker, type MapInstance, Movement, Name, PlayerControlled, Position, Sprite, Unsaved } from '@flagstone-engine/sim';
+import {
+  Blocker,
+  type ComponentValue,
+  type MapInstance,
+  Movement,
+  Name,
+  PlayerControlled,
+  Position,
+  Sprite,
+  Unsaved,
+} from '@flagstone-engine/sim';
 import * as chess from '../chess/rules.ts';
 import { type BoardLayout, boardLayout, localToSquare, type Point, squareToLocal } from './layout.ts';
-import { BOARD_TAGS, type BoardDef, type boardModule, type Phase, Seat, VARIANT_SIZE } from './shared.ts';
+import {
+  Ballot,
+  BOARD_TAGS,
+  type BoardDef,
+  type boardModule,
+  BoardState,
+  type OfferView,
+  type Phase,
+  Seat,
+  VARIANT_SIZE,
+} from './shared.ts';
 
 type Ctx = ServerContext<typeof boardModule>;
 
@@ -14,6 +34,14 @@ export interface SeatedPlayer {
   readonly side: chess.Side;
   /** The square of the piece they are. */
   square: chess.SquareIndex;
+}
+
+/** A move offered this turn. */
+interface Offer {
+  readonly number: number;
+  readonly move: chess.Move;
+  readonly by: EntityId;
+  readonly byName: string;
 }
 
 const KIND_NAMES: Readonly<Record<chess.Kind, string>> = {
@@ -50,6 +78,13 @@ export class BoardRun {
   readonly pieces = new Map<chess.SquareIndex, EntityId>();
   /** The tick the current phase ends at, if it ends by itself. */
   endsAt: number | null = null;
+  /** This turn's offers, in the order made. */
+  private offers: Offer[] = [];
+  /** Each player's one back: the number of an offer. */
+  private readonly backs = new Map<EntityId, number>();
+  /** What was last sent, so only changes are. */
+  private readonly sent = new Map<EntityId, string>();
+  private stateEntity: EntityId | null = null;
   private readonly ctx: Ctx;
 
   constructor(ctx: Ctx, id: string, def: BoardDef, mapId: MapId, anchor: Point) {
@@ -101,8 +136,13 @@ export class BoardRun {
 
   // Gathering (R2)
 
-  /** Runs every tick. */
+  /** Runs every tick, after the tick's intents. */
   tick(): void {
+    this.advance();
+    this.publish();
+  }
+
+  private advance(): void {
     const { tick } = this.ctx.world;
     if (this.phase === 'gathering' && tick % GATHERING_EVERY === 0 && this.enoughPlayers()) {
       this.phase = 'countdown';
@@ -212,6 +252,8 @@ export class BoardRun {
 
   private startTurn(): void {
     this.phase = 'turn';
+    this.offers = [];
+    this.backs.clear();
     this.endsAt = this.ctx.world.tick + this.ctx.world.ticksFor(this.def.clockMs);
   }
 
@@ -221,6 +263,119 @@ export class BoardRun {
     this.position = chess.startPosition();
     this.phase = 'gathering';
     this.endsAt = null;
+    this.offers = [];
+  }
+
+  // Offers and backs (R7, R8, R9)
+
+  /** Why a player may not offer or back now, or null if they may. */
+  private notNow(player: EntityId): string | null {
+    const seat = this.seats.get(player);
+    if (seat === undefined) return 'not_seated';
+    if (this.phase === 'playing') return 'move_being_played';
+    if (this.phase !== 'turn') return 'no_match';
+    return seat.side === this.position.toMove ? null : 'not_your_turn';
+  }
+
+  /** Offers a move and backs it. Returns the reason if it is refused. */
+  offer(player: EntityId, move: chess.Move): string | null {
+    const refused = this.notNow(player);
+    if (refused !== null) return refused;
+    const live = this.offers.find((o) => o.move.from === move.from && o.move.to === move.to);
+    if (live !== undefined) {
+      this.backs.set(player, live.number);
+      return null;
+    }
+    const illegal = chess.refusal(this.position, move);
+    if (illegal !== null) return illegal;
+    if (this.offersLeft(player) === 0) return 'offers_spent';
+    if (this.offers.length >= this.ctx.config.offersPerTurn) return 'offers_full';
+    const number = this.offers.length + 1;
+    this.offers.push({ number, move, by: player, byName: this.seats.get(player)?.name ?? '?' });
+    this.backs.set(player, number);
+    return null;
+  }
+
+  /** Moves a player's back to an offer. Returns the reason if it is refused. */
+  back(player: EntityId, number: number): string | null {
+    const refused = this.notNow(player);
+    if (refused !== null) return refused;
+    if (!this.offers.some((o) => o.number === number)) return 'no_such_offer';
+    this.backs.set(player, number);
+    return null;
+  }
+
+  private offersLeft(player: EntityId): number {
+    return this.ctx.config.offersPerPlayer - this.offers.filter((o) => o.by === player).length;
+  }
+
+  /** Who backs an offer. */
+  private backers(offer: Offer): SeatedPlayer[] {
+    return [...this.seats.values()].filter((s) => this.backs.get(s.entity) === offer.number);
+  }
+
+  /** A back counts 1, or 2 when the offer moves the backer's own piece (R9). */
+  private weight(offer: Offer): number {
+    return this.backers(offer).reduce((n, s) => n + (s.square === offer.move.from ? 2 : 1), 0);
+  }
+
+  offerViews(): OfferView[] {
+    return this.offers.map((o) => ({
+      number: o.number,
+      from: chess.squareName(o.move.from),
+      to: chess.squareName(o.move.to),
+      by: o.byName,
+      backs: this.backers(o).length,
+      weight: this.weight(o),
+    }));
+  }
+
+  // What players are told
+
+  /** Sends the board's state to everyone near, and to each seated player who on their side backs what. */
+  private publish(): void {
+    const { entities } = this.instance;
+    if (this.stateEntity === null || !entities.exists(this.stateEntity)) {
+      this.stateEntity = entities.create();
+      const middle = this.layout.size / 2;
+      entities.set(this.stateEntity, Position, { ...this.toMap({ x: middle, y: middle }), floor: 0, facing: 'south' });
+      entities.set(this.stateEntity, Unsaved, {});
+    }
+    this.send(this.stateEntity, BoardState, {
+      board: this.id,
+      anchor: { x: this.anchor.x, y: this.anchor.y },
+      size: this.layout.size,
+      phase: this.phase,
+      position: chess.writePosition(this.position),
+      endsAt: this.endsAt,
+      seated: { chalk: this.seatedOn('chalk').length, soot: this.seatedOn('soot').length },
+      offers: this.offerViews(),
+    });
+    for (const side of ['chalk', 'soot'] as const) {
+      const players = this.seatedOn(side);
+      const backs = players.flatMap((s) => {
+        const offer = this.backs.get(s.entity);
+        return offer === undefined ? [] : [{ name: s.name, offer }];
+      });
+      for (const { entity } of players)
+        this.send(entity, Ballot, {
+          mine: this.backs.get(entity) ?? null,
+          offersLeft: this.offersLeft(entity),
+          backs,
+        });
+    }
+  }
+
+  /** Sets a component if its value changed since this board last set it. */
+  private send<C extends typeof BoardState | typeof Ballot>(entity: EntityId, def: C, value: ComponentValue<C>): void {
+    const text = JSON.stringify(value);
+    if (this.sent.get(entity) === text && this.instance.entities.has(entity, def)) return;
+    this.sent.set(entity, text);
+    this.instance.entities.set(entity, def, value);
+  }
+
+  seatedOn(side: chess.Side): SeatedPlayer[] {
+    return [...this.seats.values()].filter((s) => s.side === side);
   }
 
   /** Removes the statues and unseats everyone. */
@@ -261,8 +416,12 @@ export class BoardRun {
   /** Frees a player. Their piece, if they still are one, is the caller's to see to. */
   private unseat(entity: EntityId): void {
     this.seats.delete(entity);
+    this.backs.delete(entity);
+    this.sent.delete(entity);
     const { entities } = this.instance;
-    if (entities.exists(entity)) entities.set(entity, Seat, { board: null, side: null });
+    if (!entities.exists(entity)) return;
+    entities.set(entity, Seat, { board: null, side: null });
+    entities.set(entity, Ballot, { mine: null, offersLeft: 0, backs: [] });
   }
 
   /** Puts a player in a statue's place during a match (`board:seat`). A string says why not. */
@@ -315,6 +474,7 @@ export class BoardRun {
       `position: ${chess.writePosition(this.position)}`,
       `clock: ${left}`,
       `seats: ${seats.length === 0 ? 'none' : seats.join(', ')}`,
+      ...this.offerViews().map((o) => `offer ${o.number}: ${o.from}${o.to} by ${o.by}, ${o.backs} back(s), weight ${o.weight}`),
     ].join('\n');
   }
 }

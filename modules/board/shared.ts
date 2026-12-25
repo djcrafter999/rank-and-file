@@ -1,5 +1,5 @@
 import { z } from '@flagstone-engine/schema';
-import { defineComponent, defineModule } from '@flagstone-engine/sim';
+import { defineComponent, defineIntent, defineModule } from '@flagstone-engine/sim';
 
 /** Tile tags this module gives a meaning (`tags` in a tileset). */
 export const BOARD_TAGS = {
@@ -65,6 +65,90 @@ export const Seat = defineComponent({
   sync: 'observers',
 });
 
+const SquareSchema = z.string().regex(/^[a-h][1-8]$/);
+
+/** A live offer, as everyone near the board sees it. */
+export const OfferViewSchema = z.strictObject({
+  /** 1 to 9, in the order made; kept for the whole turn. */
+  number: z.number().int(),
+  from: SquareSchema,
+  to: SquareSchema,
+  /** Who offered it. */
+  by: z.string(),
+  /** Players backing it, and what their backs weigh (R9). */
+  backs: z.number().int(),
+  weight: z.number().int(),
+});
+export type OfferView = z.output<typeof OfferViewSchema>;
+
+/**
+ * What everyone near a board knows of it. It sits on an unseen entity in
+ * the middle of the board, so whoever comes into view gets it, and so does
+ * a player whose client is sent the map again after a transfer.
+ */
+export const BoardState = defineComponent({
+  id: 'board:state',
+  schema: z.strictObject({
+    board: z.string(),
+    /** The enclosure's local (0,0) on the map, and squares a side. */
+    anchor: z.strictObject({ x: z.number().int(), y: z.number().int() }),
+    size: z.number().int(),
+    phase: z.enum(PHASES),
+    /** One line of chess notation. */
+    position: z.string(),
+    /** The server tick the phase ends at, if it ends by itself. */
+    endsAt: z.number().int().nullable(),
+    /** Seated players a side. */
+    seated: z.strictObject({ chalk: z.number().int(), soot: z.number().int() }),
+    offers: z.array(OfferViewSchema),
+  }),
+  version: 1,
+  persist: false,
+  sync: 'observers',
+});
+
+/** What only a seated player is told: who on their own side backs what (R8). */
+export const Ballot = defineComponent({
+  id: 'board:ballot',
+  schema: z.strictObject({
+    /** The offer this player backs. */
+    mine: z.number().int().nullable(),
+    /** New offers this player may still make this turn. */
+    offersLeft: z.number().int(),
+    backs: z.array(z.strictObject({ name: z.string(), offer: z.number().int() })),
+  }),
+  version: 1,
+  persist: false,
+  sync: 'owner',
+});
+
+/** Offer a move for your side, on the board you are seated at (R7). Offering a live move again backs it. */
+export const OfferIntent = defineIntent({
+  name: 'board:offer',
+  schema: z.strictObject({ from: SquareSchema, to: SquareSchema }),
+});
+
+/** Put your back on an offer (R8). */
+export const BackIntent = defineIntent({
+  name: 'board:back',
+  schema: z.strictObject({ offer: z.number().int().min(1).max(9) }),
+});
+
+/** Why an offer or a back is refused, in words. The chess reasons are in the `chess` module. */
+export const REFUSALS: Readonly<Record<string, string>> = {
+  not_seated: 'You are not in this match.',
+  not_your_turn: "It is the other side's turn.",
+  move_being_played: 'A move is being played.',
+  no_match: 'No match is running.',
+  offers_spent: 'You have made both your offers this turn.',
+  offers_full: 'This turn already holds nine offers.',
+  no_such_offer: 'There is no offer with that number.',
+  not_your_piece: 'That is not one of your pieces.',
+  cannot_go_there: 'That piece cannot go there.',
+  blocked: 'Something is in the way.',
+  king_in_check: 'That leaves your king in check.',
+};
+
 export const boardModule = defineModule({
   id: 'board',
   version: '0.1.0',
@@ -72,7 +156,8 @@ export const boardModule = defineModule({
   configSchema: BoardConfigSchema,
   contentTypes: { boards: BoardSchema },
   entityTypes: { board_anchor: BoardAnchorSchema },
-  components: { Seat },
+  components: { Seat, BoardState, Ballot },
+  intents: { OfferIntent, BackIntent },
 });
 
 /** What other modules and tests get from `ctx.use('board')`. */
@@ -84,6 +169,8 @@ export interface BoardApi {
   phase(board: string): Phase | undefined;
   /** A board's position as one line of chess notation. */
   position(board: string): string | undefined;
+  /** The live offers, as everyone near sees them. */
+  offers(board: string): readonly OfferView[];
   /** The entity on a square (`e4`): a player or a statue. */
   pieceOn(board: string, square: string): number | undefined;
   /** The board an entity is seated at. */
