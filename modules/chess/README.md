@@ -7,19 +7,18 @@ browser (lit squares) and tests all use the same code.
 - `readPosition(line)` / `writePosition(position)`: a position as one line
   of standard chess notation.
 - `pieceMoves(position, from?)`: moves by piece movement alone (R16).
-- `applyMove(position, move)`: the next position, what was taken and, in
-  castling, the rook's own move. Castling is written as the king's
+- `applyMove(position, move)`: the next position, what was taken and
+  where it stood (not the destination, en passant), and, in castling, the rook's own move. Castling is written as the king's
   two-square move (R17).
 - `legalMoves(position, from?)`: those that don't leave the mover's own king
-  attacked (R15), and castling.
+  attacked (R15), with castling and en passant.
 - `refusal(position, move)`: why a move is not legal: `not_your_piece`,
   `cannot_go_there`, `blocked`, `king_in_check`, `castling_moved` or
   `castling_attacked`; null if it is legal.
 - `statusOf(position)`: check, checkmate and stalemate for the side to move
   (R20).
 
-En passant, promotion and the automatic draws come later in M2, the small
-boards in M4.
+Promotion and the automatic draws come later in M2, the small boards in M4.
 
 ## Content
 

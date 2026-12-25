@@ -74,3 +74,38 @@ describe('R17: castling', () => {
     expect(castle('4k3/8/8/8/7r/8/8/R3K2R w KQ', 'e1g1')).toBeNull(); // only the rook is attacked
   });
 });
+
+describe('R18: en passant', () => {
+  const START = '4k3/3p4/8/4P3/8/8/8/4K3 b - - 0 1';
+
+  test('a pawn that has just stepped two squares can be taken as if it had stepped one', () => {
+    const p = play(read(START), 'd7d5');
+    expect(p.enPassant).toBe('d6');
+    expect(moves(p, 'e5')).toEqual(['e6', 'd6']);
+    const { position, taken, takenOn } = applyMove(p, move('e5d6'));
+    expect(taken).toEqual({ side: 'soot', kind: 'pawn' });
+    expect(takenOn).toBe(at('d5'));
+    expect(writePosition(position)).toBe('4k3/8/3P4/8/8/8/8/4K3 b - - 0 2');
+  });
+
+  test('not one move later', () => {
+    const p = play(read(START), 'd7d5', 'e1e2', 'e8e7');
+    expect(refusal(p, move('e5d6'))).toBe('cannot_go_there');
+    expect(moves(p, 'e5')).toEqual(['e6']);
+  });
+
+  test('not after a single step, and only by a pawn beside it', () => {
+    expect(refusal(play(read('4k3/8/3p4/4P3/8/8/8/4K3 b'), 'd6d5'), move('e5d6'))).toBe('cannot_go_there');
+    const p = play(read('4k3/3p4/8/4P1P1/8/8/8/4K3 b'), 'd7d5');
+    expect(refusal(p, move('g5d6'))).toBe('cannot_go_there');
+    // A knight may land on the square, and takes nothing.
+    const n = play(read('4k3/3p4/8/8/2N5/8/8/4K3 b'), 'd7d5');
+    expect(applyMove(n, move('c4d6')).taken).toBeNull();
+  });
+
+  test('not when it leaves the king attacked along the rank both pawns leave', () => {
+    const p = play(read('4k3/3p4/8/K3P2r/8/8/8/8 b'), 'd7d5');
+    expect(refusal(p, move('e5d6'))).toBe('king_in_check');
+    expect(moves(p, 'e5')).not.toContain('d6');
+  });
+});
