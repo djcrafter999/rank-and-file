@@ -5,6 +5,7 @@ import type {} from '../board/client.ts';
 import { renderHud } from '../board/hud.ts';
 import { BoardInput, type Place } from '../board/input.ts';
 import { overlay } from '../board/overlay.ts';
+import { RecordPanel } from '../board/record-panel.ts';
 import { REFUSALS as BOARD_REFUSALS } from '../board/shared.ts';
 import { type BoardView, inEnclosure, squareOnBoard } from '../board/view.ts';
 import type {} from '../chess/client.ts';
@@ -19,10 +20,12 @@ import {
   longgameModule,
   LongOfferIntent,
   REFUSALS,
+  TallyStone,
   VILLAGE_FLAG,
   villageOf,
   VILLAGES,
 } from './shared.ts';
+import { tallyContent } from './tally-panel.ts';
 import { longView } from './view.ts';
 
 /** How long a refusal stays on the page. */
@@ -99,6 +102,27 @@ export const longgame = defineClient(longgameModule, (ctx) => {
     if (ctx.entity(id)?.get(Lectern) === undefined) return false;
     panelWindow.toggle();
     return true;
+  });
+
+  // The Tally Stone's panel stays current while it is open. Out of its sight it keeps what it said.
+  const tally = new RecordPanel();
+  const tallyWindow = ctx.panel({
+    id: 'tally',
+    title: 'The Tally Stone',
+    position: 'top-left',
+    mount: (el) => {
+      tally.mount(el);
+      return undefined;
+    },
+  });
+  ctx.onEntityClick((id) => {
+    if (ctx.entity(id)?.get(TallyStone) === undefined) return false;
+    tallyWindow.toggle();
+    return true;
+  });
+  ctx.onFrame(() => {
+    const carved = tallyWindow.isOpen ? ctx.entities().flatMap((e) => e.get(TallyStone) ?? [])[0] : undefined;
+    if (carved !== undefined) tally.show(tallyContent(carved));
   });
 
   ctx.effect({

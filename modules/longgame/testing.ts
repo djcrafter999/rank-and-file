@@ -69,13 +69,13 @@ export function seenBy(
   state: Partial<ComponentValue<typeof LongGameState>> = {},
   ballot?: ComponentValue<typeof LongBallot>,
 ) {
-  const view = longView({ anchor: { ...ANCHOR }, position: START, endsAt: 1_800_000, offers: [], lastMove: null, ...state });
+  const view = longView({ anchor: { ...ANCHOR }, position: START, endsAt: 1_800_000, offers: [], lastMove: null, result: null, ...state });
   if (view === null) throw new Error('The position does not read.');
   return { village, view, hud: longHud({ title: 'The Long Game', view, names: NAMES, village, ballot, now: 0 }) };
 }
 
 /** Restarts the server on a saved Long Game: by default one that has just begun. */
 export function restartOn(world: TestWorld, saved: Partial<SavedGame>): void {
-  world.storage.kvSet('longgame', GAME_KEY, { start: START, moves: [], ticksLeft: 36_000, offers: [], backs: {}, ...saved });
+  world.storage.kvSet('longgame', GAME_KEY, { start: START, moves: [], ticksLeft: 36_000, offers: [], backs: {}, backers: { chalk: [], soot: [] }, ...saved });
   world.restart();
 }

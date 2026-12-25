@@ -1,5 +1,7 @@
 import { z } from '@flagstone-engine/schema';
 import { defineComponent, defineEvent, defineIntent, defineModule } from '@flagstone-engine/sim';
+import { type Chronicle, ChronicleSchema } from './chronicle.ts';
+import { type Result, ResultSchema } from '../board/records.ts';
 import { KINDS, PROMOTIONS, type Side } from '../chess/rules.ts';
 
 /** `content/long_games/<name>.json`: the board the two villages play (R38). Its place on the map is a `longgame_anchor`. */
@@ -44,6 +46,15 @@ export const Lectern = defineComponent({
 /** The Tally Stone. It opens the tally between the villages. */
 export const TallyStoneSchema = z.strictObject({});
 
+/** The Tally Stone: a plain figure that opens the tally when clicked, and carries the totals and the last games. */
+export const TallyStone = defineComponent({
+  id: 'longgame:tally',
+  schema: ChronicleSchema,
+  version: 1,
+  persist: false,
+  sync: 'observers',
+});
+
 const SquareSchema = z.string().regex(/^[a-h][1-8]$/);
 
 /** A live offer, as everyone near sees it. */
@@ -75,6 +86,8 @@ export const LongGameState = defineComponent({
     endsAt: z.number(),
     offers: z.array(LongOfferSchema),
     lastMove: z.strictObject({ from: SquareSchema, to: SquareSchema }).nullable(),
+    /** How the game ended. Then `endsAt` is when the next one starts. */
+    result: ResultSchema.nullable(),
   }),
   version: 1,
   persist: false,
@@ -123,6 +136,13 @@ export const LongMovePlayed = defineEvent({
   broadcast: true,
 });
 
+/** A Long Game ended (R38). The next one starts one turn length later. */
+export const LongGameEnded = defineEvent({
+  name: 'longgame:ended',
+  schema: z.strictObject({ ...ResultSchema.shape }),
+  broadcast: true,
+});
+
 /** Choose your village, once (R39). */
 export const ChooseIntent = defineIntent({
   name: 'longgame:choose',
@@ -132,6 +152,7 @@ export const ChooseIntent = defineIntent({
 /** Why something at the Long Game is refused, in words. The reasons it shares with the match boards are in the `board` module. */
 export const REFUSALS: Readonly<Record<string, string>> = {
   not_at_the_long_game: 'Walk up to the Long Game first.',
+  between_games: 'This game is over. The next one starts when the clock runs out.',
   no_village: 'Choose your village at a lectern first.',
   not_your_turn: "It is the other village's turn.",
   village_chosen: 'You have chosen your village already.',
@@ -143,9 +164,9 @@ export const longgameModule = defineModule({
   dependsOn: ['chess', 'board', 'chat', 'flags'],
   contentTypes: { long_games: LongGameSchema },
   entityTypes: { longgame_anchor: LongGameAnchorSchema, longgame_lectern: LecternSchema, longgame_tally_stone: TallyStoneSchema },
-  components: { Lectern, LongGameState, LongBallot },
+  components: { Lectern, LongGameState, LongBallot, TallyStone },
   intents: { ChooseIntent, LongOfferIntent, LongBackIntent },
-  events: { LongMovePlayed },
+  events: { LongMovePlayed, LongGameEnded },
 });
 
 /** What other modules and tests get from `ctx.use('longgame')`. */
@@ -154,7 +175,11 @@ export interface LongGameApi {
   village(entity: number): Village | null;
   /** The position as one line of chess notation. */
   position(): string;
-  /** Ticks left of the running turn. */
+  /** How the game ended, while the next one is waited for. */
+  result(): Result | null;
+  /** Every Long Game finished on this server. */
+  chronicle(): Chronicle;
+  /** Ticks left of the running turn, or until the next game. */
   ticksLeft(): number;
   /** The live offers, as everyone near sees them. */
   offers(): readonly LongOfferView[];

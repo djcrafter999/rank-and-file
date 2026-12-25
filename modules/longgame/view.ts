@@ -9,8 +9,8 @@ export const longView = ({ offers, ...state }: ComponentValue<typeof LongGameSta
   boardView({
     board: '',
     size: 8,
-    phase: 'turn',
-    result: null,
+    // Between games nothing can be offered, and the last position still stands.
+    phase: state.result === null ? 'turn' : 'playing',
     seated: NONE,
     dithers: NONE,
     flags: NONE,

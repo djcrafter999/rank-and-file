@@ -11,6 +11,8 @@ export interface RecordContent {
   readonly totals: readonly { readonly name: string; readonly count: number }[];
   /** The last results, newest first. */
   readonly results: readonly { readonly text: string; readonly detail: string }[];
+  /** Said in place of the results while there are none. */
+  readonly empty: string;
 }
 
 const VARIANT_NAMES: Readonly<Record<BoardDef['variant'], string>> = { standard: 'Chess', los_alamos: 'Los Alamos chess' };
@@ -32,6 +34,7 @@ export function recordContent(def: BoardDef, record: BoardRecord): RecordContent
       { name: 'Drawn', count: record.draws },
     ],
     results: record.results.map((result) => ({ text: resultWords(result), detail: detail(result) })),
+    empty: 'No match has ended here yet.',
   };
 }
 
@@ -79,7 +82,7 @@ export class RecordPanel {
       el('rf-record-soft', content.rules),
       el('rf-record-totals', '', ...content.totals.map((t) => el('rf-record-total', '', el('rf-record-count', String(t.count)), el('rf-record-soft', t.name)))),
       ...(content.results.length === 0
-        ? [el('rf-record-soft', 'No match has ended here yet.')]
+        ? [el('rf-record-soft', content.empty)]
         : content.results.map((r) => el('rf-record-row', '', el('', r.text), el('rf-record-soft', r.detail)))),
     );
   }

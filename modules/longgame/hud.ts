@@ -2,7 +2,7 @@ import type { ComponentValue } from '@flagstone-engine/sim';
 import type { HudContent } from '../board/hud.ts';
 import type { BoardView } from '../board/view.ts';
 import * as chess from '../chess/rules.ts';
-import { SIDE_NAMES } from '../board/shared.ts';
+import { resultWords, SIDE_NAMES } from '../board/shared.ts';
 import { type LongBallot, type Village, VILLAGE_IDS, VILLAGES } from './shared.ts';
 
 export interface HudInput {
@@ -22,7 +22,9 @@ export function longHud({ title, view, names, village, ballot, choosing = false,
   const { state, position } = view;
   const { toMove } = position;
   const mover = VILLAGE_IDS.find((id) => VILLAGES[id].side === toMove) ?? 'upper_cross';
+  const { result } = state;
   const hint = (): string => {
+    if (result !== null) return 'The next game starts when the clock runs out. The Tally Stone keeps the count.';
     if (village === null) return 'Click a lectern to choose your village. Then you may have a say.';
     if (village !== mover) return `You are of ${VILLAGES[village].name}. ${VILLAGES[mover].name} is thinking.`;
     if (choosing) return 'Click the piece the pawn becomes: a queen on the last rank, or one behind it.';
@@ -32,8 +34,8 @@ export function longHud({ title, view, names, village, ballot, choosing = false,
   };
   return {
     title,
-    status: `${SIDE_NAMES[toMove]} to move.${view.checked === null ? '' : ' Check!'}`,
-    side: toMove,
+    status: result === null ? `${SIDE_NAMES[toMove]} to move.${view.checked === null ? '' : ' Check!'}` : `${resultWords(result)}.`,
+    side: result === null ? toMove : null,
     seconds: state.endsAt === null ? null : Math.max(0, Math.ceil((state.endsAt - now) / 1000)),
     offers: state.offers.map((o) => {
       const piece = position.squares[chess.parseSquare(o.from) ?? 0];

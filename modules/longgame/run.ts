@@ -3,10 +3,13 @@ import type { PlacedOf, ServerContext } from '@flagstone-engine/server';
 import { type ComponentValue, type MapInstance, Name, PlayerControlled, Position, Unsaved } from '@flagstone-engine/sim';
 import { placeStatue, recutStatue } from '../board/figures.ts';
 import { boardLayout, isInEnclosure, isInsideRope, type Point, squareToLocal } from '../board/layout.ts';
+import type { Result } from '../board/records.ts';
+import { resultWords } from '../board/shared.ts';
 import * as chess from '../chess/rules.ts';
+import { type Chronicle, ChronicleSchema, NO_GAMES, withGame } from './chronicle.ts';
 import { LongGame, type TurnRules, type Voter } from './game.ts';
 import type {} from '@flagstone-engine/flags/shared';
-import { LongBallot, type LongGameDef, type longgameModule, LongGameState, LongMovePlayed, type LongOfferView, VILLAGE_FLAG, villageOf, VILLAGES } from './shared.ts';
+import { LongBallot, type LongGameDef, LongGameEnded, type longgameModule, LongGameState, LongMovePlayed, type LongOfferView, VILLAGE_FLAG, villageOf, VILLAGES } from './shared.ts';
 
 type Ctx = ServerContext<typeof longgameModule>;
 
@@ -18,14 +21,19 @@ const SWEEP_EVERY = 10;
 const SAVE_MS = 1000;
 /** Where the game is in the module's store. */
 export const GAME_KEY = 'game';
+export const CHRONICLE_KEY = 'chronicle';
 
 /** The Long Game on the map: its statues, and everyone who comes to it. */
 export class LongGameRun {
   game: LongGame;
   /** The statue on each square. */
   readonly statues = new Map<chess.SquareIndex, EntityId>();
+  /** Every game finished here. */
+  chronicle: Chronicle;
   private stateEntity: EntityId | null = null;
   private sent = '';
+  /** The chronicle as it was last written. */
+  private saved: Chronicle | null = null;
   private readonly ctx: Ctx;
   private readonly place: PlacedOf<unknown>;
   private readonly rules: TurnRules;
@@ -39,6 +47,7 @@ export class LongGameRun {
     this.place = place;
     const { offersPerPlayer, offersPerTurn } = ctx.use('board').config;
     this.rules = { turnTicks: ctx.world.ticksFor(def.clockMs), offersPerPlayer, offersPerTurn };
+    this.chronicle = this.loadChronicle();
     this.game = this.load();
     this.endsAt = ctx.world.tick + this.game.ticksLeft;
   }
@@ -52,6 +61,22 @@ export class LongGameRun {
       this.ctx.log(`The saved Long Game does not read, so a new one starts: ${String(error)}`);
       return new LongGame(this.rules);
     }
+  }
+
+  private loadChronicle(): Chronicle {
+    const saved = this.ctx.store.get(CHRONICLE_KEY);
+    if (saved === undefined) return NO_GAMES;
+    const read = ChronicleSchema.safeParse(saved);
+    if (!read.success) this.ctx.log(`The saved chronicle does not read, so a new one starts: ${read.error.message}`);
+    return read.success ? read.data : NO_GAMES;
+  }
+
+  /** Writes what has changed since the last time, all in one tick, so a game is never in the chronicle and still running. */
+  private save(): void {
+    const { store } = this.ctx;
+    if (this.saved !== this.chronicle) store.set(CHRONICLE_KEY, this.chronicle);
+    this.saved = this.chronicle;
+    store.set(GAME_KEY, this.game.save());
   }
 
   /** The map copy the board is on. The green is shared, so there is one. */
@@ -83,7 +108,7 @@ export class LongGameRun {
     if (this.game.ticksLeft <= 0) this.endTurn();
     if (this.ctx.world.tick % SWEEP_EVERY === 0) this.sweep();
     // The clock alone changes the game every tick, so it is saved every second (R38).
-    if (this.ctx.world.tick % this.ctx.world.ticksFor(SAVE_MS) === 0) this.ctx.store.set(GAME_KEY, this.game.save());
+    if (this.ctx.world.tick % this.ctx.world.ticksFor(SAVE_MS) === 0) this.save();
     this.publish();
   }
 
@@ -114,17 +139,19 @@ export class LongGameRun {
   /**
    * The clock ran out, or an admin ended the turn. The most backed offer is
    * played; with none, a legal move picked by the world's seeded generator,
-   * and nobody is marked for it.
+   * and nobody is marked for it. Between games, the next game starts.
    */
   endTurn(): void {
     const { game, instance } = this;
-    const offer = game.best();
-    const legal = chess.legalMoves(game.position);
-    const move = offer?.move ?? legal[this.ctx.world.rng.int(0, Math.max(0, legal.length - 1))];
-    if (move === undefined) {
+    if (game.result !== null) {
       this.startGame();
       return;
     }
+    const offer = game.best();
+    const legal = chess.legalMoves(game.position);
+    const move = offer?.move ?? legal[this.ctx.world.rng.int(0, legal.length - 1)];
+    // A game with no legal move has a result.
+    if (move === undefined) return;
     const { piece, promotion, taken, takenOn, rook } = game.play(move);
     this.endsAt = this.ctx.world.tick + game.ticksLeft;
     // As on any board (R14): the taken piece leaves first, then the mover goes to its square, then in castling the rook.
@@ -147,6 +174,14 @@ export class LongGameRun {
       by: offer?.byName ?? null,
       ...(promotion && { promotion }),
     });
+    if (game.result !== null) this.finish(game.result);
+  }
+
+  /** Writes the game into the chronicle. Its last position stands until the next game (R38). */
+  private finish(result: Result): void {
+    const { moves, backers } = this.game;
+    this.chronicle = withGame(this.chronicle, { ...result, moves: moves.length, backers: { chalk: backers.chalk.size, soot: backers.soot.size } });
+    this.instance.events.emit(LongGameEnded, result);
   }
 
   private startGame(): void {
@@ -182,10 +217,10 @@ export class LongGameRun {
 
   /** The game in a few lines of text, for the admin commands. */
   describe(): string {
-    const { position, moves, ticksLeft } = this.game;
+    const { position, moves, ticksLeft, result } = this.game;
     return [
       `position: ${chess.writePosition(position)}`,
-      `moves: ${moves.length}`,
+      `moves: ${moves.length}${result === null ? '' : `. ${resultWords(result)}`}`,
       `clock: ${(ticksLeft / this.ctx.world.tickRate).toFixed(1)} s`,
       ...this.offerViews().map((o) => `offer ${o.number}: ${o.from}${o.to}${o.promotion ? ` ${o.promotion}` : ''} by ${o.by}, ${o.backs} back(s)`),
     ].join('\n');
@@ -230,6 +265,7 @@ export class LongGameRun {
       endsAt: (this.endsAt * 1000) / this.ctx.world.tickRate,
       offers: this.offerViews(),
       lastMove: last === undefined ? null : { from: chess.squareName(last.from), to: chess.squareName(last.to) },
+      result: this.game.result,
     };
     const text = JSON.stringify(state);
     if (text !== this.sent) entities.set(this.stateEntity, LongGameState, state);
