@@ -1,7 +1,7 @@
 import type { ComponentValue } from '@flagstone-engine/sim';
 import * as chess from '../chess/rules.ts';
 import { type Ballot, type BoardDef, resultWords } from './shared.ts';
-import type { BoardView } from './view.ts';
+import { type BoardView, isRunning } from './view.ts';
 
 /** What the turn HUD says, as plain data, so tests can read it without a page. */
 export interface HudContent {
@@ -24,6 +24,8 @@ export interface HudContent {
   readonly dusk: string;
   /** Each side's dither marks, once there are any (R12). */
   readonly dithers: string;
+  /** White flags and handshakes, once there are any (R23). */
+  readonly switches: string;
   readonly hint: string;
 }
 
@@ -122,6 +124,13 @@ export function hudContent(input: {
       state.dithers.chalk + state.dithers.soot === 0 || state.phase === 'gathering'
         ? ''
         : `Dither marks (of ${forfeitAt}): Chalk ${state.dithers.chalk}, Soot ${state.dithers.soot}`,
+    switches: [
+      ['White flags', state.flags] as const,
+      ['Handshakes', state.shakes] as const,
+    ]
+      .filter(([, n]) => isRunning(state.phase) && n.chalk + n.soot > 0)
+      .map(([what, n]) => `${what}: Chalk ${n.chalk} of ${state.seated.chalk}, Soot ${n.soot} of ${state.seated.soot}`)
+      .join('\n'),
     hint: hint(),
   };
 }
@@ -145,8 +154,14 @@ export const HUD_STYLE = `
 .rf-hud-by { grid-column: 2 / 4; color: #cbbf9f; font-size: 12px; }
 .rf-hud-dithers { margin-top: 2px; color: #ff8f7d; }
 .rf-hud-dusk { margin-top: 2px; color: #f2c14e; }
+.rf-hud-switches { margin-top: 2px; white-space: pre-line; }
 .rf-hud-hint { margin-top: 8px; color: #cbbf9f; }
 .rf-hud-refused { margin-top: 6px; color: #ff8f7d; }
+.rf-hud-buttons { display: flex; gap: 6px; margin-top: 8px; }
+.rf-button { padding: 4px 10px; border: 1px solid #7a705a; border-radius: 4px; background: #3a352b; color: #f4ecd8;
+  font: inherit; cursor: pointer; }
+.rf-button:hover { background: #4a4437; }
+.rf-button.on { background: #f2c14e; border-color: #f2c14e; color: #1c1a16; }
 `;
 
 /** Puts the content into the HUD's element. Text only: names come from players. */
@@ -165,6 +180,7 @@ export function renderHud(root: HTMLElement, content: HudContent, refused: strin
     el('div', `rf-hud-status ${content.side ?? ''}`, content.status),
     ...(content.dithers === '' ? [] : [el('div', 'rf-hud-dithers', content.dithers)]),
     ...(content.dusk === '' ? [] : [el('div', 'rf-hud-dusk', content.dusk)]),
+    ...(content.switches === '' ? [] : [el('div', 'rf-hud-switches', content.switches)]),
     el(
       'ol',
       'rf-hud-offers',

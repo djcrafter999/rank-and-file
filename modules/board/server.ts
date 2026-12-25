@@ -4,7 +4,7 @@ import { type IntentResult, MoveToIntent, OK, reject, StepIntent } from '@flagst
 import { parseSquare, writePosition } from '../chess/rules.ts';
 import { registerCommands } from './commands.ts';
 import { BoardRun } from './run.ts';
-import { BackIntent, type BoardApi, boardModule, LeaveIntent, OfferIntent, StepInIntent } from './shared.ts';
+import { BackIntent, type BoardApi, boardModule, LeaveIntent, OfferIntent, StepInIntent, SwitchIntent } from './shared.ts';
 
 const WALKING: ReadonlySet<string> = new Set([StepIntent.name, MoveToIntent.name]);
 
@@ -53,6 +53,10 @@ export const board = defineServer(boardModule, (ctx): BoardApi => {
     return at === undefined ? reject('not_on_bench') : answer(at.stepIn(entity, square));
   });
 
+  ctx.intent(SwitchIntent, (_instance, entity, { which, on }) => {
+    const at = boardOf(entity);
+    return at === undefined ? reject('not_seated') : answer(at.flip(entity, which, on));
+  });
   ctx.intent(LeaveIntent, (_instance, entity) => {
     const at = boardOf(entity);
     return at === undefined ? reject('not_seated') : answer(at.leaveMatch(entity));

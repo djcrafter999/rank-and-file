@@ -45,6 +45,8 @@ config; `npx flagstone docs module board` lists both.
 - `board:stepIn` `{ square }`: takes a statue's place, from your side's bench
   or, if you are in no match, standing on a bench nobody taken is on.
 
+- `board:switch` `{ which, on }`: flips your white flag (`flag`) or your offer
+  to shake hands (`shake`).
 - `board:leave` `{}`: gives up your seat. A statue takes your square.
 
 All are refused with a code; `REFUSALS` in `shared.ts` has the words.
@@ -57,16 +59,19 @@ All are refused with a code; `REFUSALS` in `shared.ts` has the words.
   with no winner: `stalemate`, `repetition`, `fifty_moves` or
   `material`. At dusk how is `dusk`, with a winner on points or a draw.
   `dithers` is a forfeit for three dither marks, `abandoned` for a side with
-  no player left.
+  no player left. `resignation` and `handshake` come from the switches (R23).
 - `board:dither` `{ board, side, marks }`: a turn ended with no offer.
 
 ## Components
 
 - `board:state`, on an unseen entity in the middle of each board: what
-  everyone near knows (phase, position, clock, dither marks, offers and their counts).
+  everyone near knows (phase, position, clock, dither marks, white
+  flags and handshakes, offers and their counts).
 - `board:roster`, on the same entity: who is seated, on which side and as
   which piece. A piece with no player is a statue.
 - `board:seat`, on a player: their board, side and square (none on the bench).
+- `board:switches`, on a seated player and sent only to them: their own white
+  flag and offer to shake hands.
 - `board:ballot`, on a seated player and sent only to them: their back,
   the offers they have left, and who on their side backs what.
 
@@ -78,6 +83,9 @@ All are refused with a code; `REFUSALS` in `shared.ts` has the words.
   round a king in check.
 - The turn panel shows whose turn it is, the clock, the offers and who on
   your side backs them, and from 10 moves before dusk how many are left. It shows only inside the enclosure.
+- The Players panel (key R) lists both sides with their pieces and dither
+  marks. A seated player also has the two switches and Leave match there,
+  which asks once more.
 - Click one of your side's pieces, then a green square, to offer. With
   nothing picked, clicking a square your own piece can reach offers that
   move. A pawn's move to the last rank first shows four pieces to choose
@@ -103,5 +111,5 @@ All are refused with a code; `REFUSALS` in `shared.ts` has the words.
 `layout.ts` is the shape of an enclosure, `run.ts` one board and its match,
 `commands.ts` the commands. In the browser, `view.ts` reads the board's
 state, `overlay.ts` lists what to draw, `input.ts` turns clicks and keys into
-intents and `hud.ts` is the turn panel; `client.ts` joins them. `testing.ts` has helpers for the scenario tests.
+intents `hud.ts` is the turn panel and `roster.ts` the Players panel; `client.ts` joins them. `testing.ts` has helpers for the scenario tests.
 `engine.test.ts` tests the engine, not the game.

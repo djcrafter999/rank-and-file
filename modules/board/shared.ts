@@ -70,10 +70,10 @@ export const Seat = defineComponent({
   sync: 'observers',
 });
 
-/** How a match ended. A draw has no winner (R12, R20 to R22, R28). */
+/** How a match ended. A draw has no winner (R12, R20 to R23, R28). */
 export const ResultSchema = z.strictObject({
   winner: SideSchema.nullable(),
-  how: z.enum(['checkmate', 'stalemate', 'repetition', 'fifty_moves', 'material', 'dusk', 'dithers', 'abandoned']),
+  how: z.enum(['checkmate', 'stalemate', 'repetition', 'fifty_moves', 'material', 'dusk', 'dithers', 'abandoned', 'resignation', 'handshake']),
 });
 export type Result = z.output<typeof ResultSchema>;
 
@@ -101,6 +101,10 @@ export function resultWords({ winner, how }: Result, board: string): { readonly 
         : { short: `Dusk: ${side} wins on points`, line: `It is dusk, and the pieces are counted. ${side} wins ${board} on points.` };
     case 'dithers':
       return { short: `Forfeit: ${side} wins`, line: `${loser} has dithered too often and forfeits. ${side} wins ${board}.` };
+    case 'resignation':
+      return { short: `${loser} resigns: ${side} wins`, line: `${loser} flies the white flag. ${side} wins ${board}.` };
+    case 'handshake':
+      return drawn('Hands shaken', 'Both sides shake hands.');
     case 'abandoned':
       return { short: `${loser} has gone: ${side} wins`, line: `Nobody is left on ${loser}'s side. ${side} wins ${board}.` };
   }
@@ -143,6 +147,9 @@ export const BoardState = defineComponent({
     seated: z.strictObject({ chalk: z.number().int(), soot: z.number().int() }),
     /** Dither marks a side has taken (R12). */
     dithers: z.strictObject({ chalk: z.number().int(), soot: z.number().int() }),
+    /** Seated players of each side who fly the white flag, and who offer to shake hands (R23). */
+    flags: z.strictObject({ chalk: z.number().int(), soot: z.number().int() }),
+    shakes: z.strictObject({ chalk: z.number().int(), soot: z.number().int() }),
     offers: z.array(OfferViewSchema),
     lastMove: z.strictObject({ from: SquareSchema, to: SquareSchema }).nullable(),
     /** The result, while the board is Finished. */
@@ -163,6 +170,15 @@ export const Ballot = defineComponent({
     offersLeft: z.number().int(),
     backs: z.array(z.strictObject({ name: z.string(), offer: z.number().int() })),
   }),
+  version: 1,
+  persist: false,
+  sync: 'owner',
+});
+
+/** A seated player's own two switches (R23). Everyone else is told only the counts. */
+export const Switches = defineComponent({
+  id: 'board:switches',
+  schema: z.strictObject({ flag: z.boolean(), shake: z.boolean() }),
   version: 1,
   persist: false,
   sync: 'owner',
@@ -209,6 +225,12 @@ export const BackIntent = defineIntent({
 export const StepInIntent = defineIntent({
   name: 'board:stepIn',
   schema: z.strictObject({ square: SquareSchema }),
+});
+
+/** Flip your white flag or your offer to shake hands (R23). */
+export const SwitchIntent = defineIntent({
+  name: 'board:switch',
+  schema: z.strictObject({ which: z.enum(['flag', 'shake']), on: z.boolean() }),
 });
 
 /** Give up your seat for the rest of the match (R27). The browser asks first. */
@@ -276,8 +298,8 @@ export const boardModule = defineModule({
   configSchema: BoardConfigSchema,
   contentTypes: { boards: BoardSchema },
   entityTypes: { board_anchor: BoardAnchorSchema },
-  components: { Seat, BoardState, BoardRoster, Ballot },
-  intents: { OfferIntent, BackIntent, StepInIntent, LeaveIntent },
+  components: { Seat, BoardState, BoardRoster, Ballot, Switches },
+  intents: { OfferIntent, BackIntent, StepInIntent, SwitchIntent, LeaveIntent },
   events: { MovePlayed, Dither, MatchEnded },
 });
 
