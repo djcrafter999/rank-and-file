@@ -22,9 +22,11 @@ browser (lit squares) and tests all use the same code.
 - `automaticDraw(position, times)`: a draw by repetition, 50 quiet moves a
   side or too few pieces (R21). The caller counts positions by
   `repetitionKey(position)`.
+- `material(position, side, points)`: what a side has left (R22).
 
 The small boards come in M4.
 
 ## Content
 
-`pieces`: name, letter, points and badge frame of the six kinds.
+`pieces`: name, letter, points and badge frame of the six kinds. On the server
+`ctx.use('chess').points` has the points by kind.

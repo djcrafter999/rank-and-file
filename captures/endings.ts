@@ -7,9 +7,18 @@ import { match, says, tileOf } from './helpers.ts';
  */
 export const endings = capture(async (c) => {
   // The last piece that could give mate is taken: a draw.
-  await match(c, '7k/8/8/3r4/4B3/8/8/K7 w', 'e4', { sid: 'h8' });
+  const bots = await match(c, '7k/8/8/3r4/4B3/8/8/K7 w', 'e4', { sid: 'h8' });
   await c.player.click(...tileOf('d5'));
   await says(c, 'Too few pieces: a draw');
   await c.wait(700);
   await c.shot('draw', { clip: 'page' });
+
+  // The last move before dusk: Soot is a rook down.
+  await match(c, '4k3/pppp4/8/8/8/8/PPPP4/R3K3 b - - 0 60', 'e1', { sid: 'e8' }, bots);
+  await c.shot('dusk-near', { clip: 'page' });
+  await c.wait(2500);
+  await bots.sid.intent('board:offer', { from: 'e8', to: 'e7' });
+  await says(c, 'Dusk: Chalk wins on points');
+  await c.wait(700);
+  await c.shot('dusk', { clip: 'page' });
 });

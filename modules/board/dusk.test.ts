@@ -1,0 +1,90 @@
+import type { Bot } from '@flagstone-engine/bots';
+import { scenario, type TestWorld } from '@flagstone-engine/testkit';
+import { expect } from 'vitest';
+import * as chess from '../chess/rules.ts';
+import { hudContent } from './hud.ts';
+import { BoardState } from './shared.ts';
+import { boardGame, lines, playMove, seated, WELL } from './testing.ts';
+import { boardView } from './view.ts';
+
+/**
+ * A move that keeps a match going: it takes nothing, gives no check, and
+ * makes a position that has not stood before. Pawns wait until the count of
+ * quiet moves needs one.
+ */
+function shuffle(p: chess.Position, stood: ReadonlySet<string>): chess.Move {
+  const pawnsTurn = p.quietMoves >= 60;
+  const quiet = chess.legalMoves(p).filter((m) => {
+    const { position, taken, piece } = chess.applyMove(p, m);
+    if (taken !== null || m.promotion !== undefined || (piece.kind === 'pawn') !== pawnsTurn) return false;
+    if (chess.inCheck(position, position.toMove) || stood.has(chess.repetitionKey(position))) return false;
+    // Nothing may be left for the other side to take, so the pieces stay as they are.
+    return chess.legalMoves(position).every((reply) => chess.applyMove(position, reply).taken === null);
+  });
+  const move = quiet[Math.floor(quiet.length / 2)];
+  if (move === undefined) throw new Error(`no quiet move in ${chess.writePosition(p)}`);
+  return move;
+}
+
+/** Shuffles until the match ends and returns how many moves were played. */
+async function shuffleToTheEnd(world: TestWorld, chalk: Bot, soot: Bot): Promise<number> {
+  const board = world.server.modules.use('board');
+  const stood = new Set<string>();
+  for (let played = 0; ; played++) {
+    if (board.phase(WELL) !== 'turn') {
+      await world.advance({ ticks: 1 });
+      return played;
+    }
+    const p = chess.readPosition(board.position(WELL) ?? '');
+    if (p === null) throw new Error('no position');
+    stood.add(chess.repetitionKey(p));
+    const { from, to } = shuffle(p, stood);
+    await playMove(world, p.toMove === 'chalk' ? chalk : soot, chess.squareName(from) + chess.squareName(to));
+  }
+}
+
+const endOf = (bot: Bot) => bot.events().find((e) => e.name === 'board:matchEnded')?.data;
+
+scenario(
+  'R22: after 60 moves each, a side that is a rook up wins on points',
+  async (t) => {
+    const world = await boardGame(t);
+    const { ann, cal } = await seated(world, { ann: 'e1', cal: 'e8' }, '4k3/8/pppppppp/8/8/PPPPPPPP/8/R3K3 w');
+    expect(await shuffleToTheEnd(world, ann, cal)).toBe(120);
+    expect(endOf(ann)).toEqual({ board: WELL, winner: 'chalk', how: 'dusk' });
+    expect(lines(cal)).toEqual(['It is dusk, and the pieces are counted. Chalk wins The Well Dispute on points.']);
+  },
+  120_000,
+);
+
+scenario(
+  'R22: after 60 moves each, equal points are a draw',
+  async (t) => {
+    const world = await boardGame(t);
+    const { ann, cal } = await seated(world, { ann: 'e1', cal: 'e8' }, 'r3k3/8/pppppppp/8/8/PPPPPPPP/8/R3K3 w');
+    expect(await shuffleToTheEnd(world, ann, cal)).toBe(120);
+    expect(endOf(ann)).toEqual({ board: WELL, winner: null, how: 'dusk' });
+    expect(lines(cal)).toEqual(['It is dusk, and the pieces left count the same. The Well Dispute is a draw.']);
+  },
+  120_000,
+);
+
+scenario("R22: the count is the board's own, and the panel says so from 10 moves before", async (t) => {
+  const world = await boardGame(t, { well: { duskMoves: 12 } });
+  const { ann, cal } = await seated(world, { ann: 'e1', cal: 'e8' }, '4k3/pppp4/8/8/8/8/PPPP4/R3K3 w - - 0 2');
+  const said = async () => {
+    await world.advance({ ticks: 1 });
+    const state = ann.entities().map((e) => e.get(BoardState)).find((s) => s !== undefined);
+    const view = state === undefined ? null : boardView(state);
+    if (view === null) throw new Error('No board in view.');
+    const names = Object.fromEntries(chess.KINDS.map((k) => [k, k])) as Record<chess.Kind, string>;
+    const def = { name: 'W', variant: 'standard', clockMs: 1, minimum: 1, most: 1, duskMoves: 12, umpire: 'x' } as const;
+    return hudContent({ view, def, names, side: 'chalk', ballot: undefined, now: 0 }).dusk;
+  };
+  expect(await said()).toBe(''); // 11 left
+  await playMove(world, ann, 'e1e2');
+  await playMove(world, cal, 'e8e7');
+  expect(await said()).toBe('10 moves each until dusk.');
+  expect(await shuffleToTheEnd(world, ann, cal)).toBe(20);
+  expect(endOf(ann)).toMatchObject({ how: 'dusk' });
+});

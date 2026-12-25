@@ -444,3 +444,7 @@ export function automaticDraw(p: Position, times: number): AutomaticDraw | null 
   // Counted by either side's moves: 50 each.
   return p.quietMoves >= 100 ? 'fifty_moves' : null;
 }
+
+/** What a side's pieces are worth together, at the points given for each kind (R22). */
+export const material = (p: Position, side: Side, points: Readonly<Record<Kind, number>>): number =>
+  p.squares.reduce((n, piece) => n + (piece?.side === side ? points[piece.kind] : 0), 0);
