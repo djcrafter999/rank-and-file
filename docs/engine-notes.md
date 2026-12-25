@@ -102,8 +102,12 @@ the default 10 s, 5 characters an account.
 - **Guard.** `board` registers one guard. It receives the map
   instance, the entity and the intent's name, which is all it needs:
   it refuses the core walking intents when the entity is seated and
-  stands inside a rope (R4). It never needs the target tile, so the
-  "guards see only the name" limit does not bite.
+  stands inside a rope (R4). It never needs the target tile.
+- **Two kinds of guard.** Of a player's action, a module's simple guard
+  (`ctx.guard`) sees only the name. The engine's world-level guard
+  (`intents.guard` on the world) also sees the action's details. A
+  world-level guard checks the shape of a player's data first and never
+  throws.
 - **Entity transfers.** Every move of a piece, every trip to the bench
   or the stands and every step-in uses the engine's public transfer
   call. A transfer to a taken tile lands on the nearest free tile, so
