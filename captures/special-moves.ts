@@ -1,0 +1,23 @@
+import { capture } from '@flagstone-engine/cli';
+import { match, says, tileOf } from './helpers.ts';
+
+/**
+ * The special moves of chess on the Well Dispute.
+ *   npx flagstone capture captures/special-moves.ts --as ann
+ */
+export const specialMoves = capture(async (c) => {
+  // Castling: Ann is the king and Bea the rook.
+  const { bea } = await match(c, 'r3k2r/pppq1ppp/2npbn2/2b1p3/2B1P3/2NPBN2/PPPQ1PPP/R3K2R w KQkq', 'e1', { bea: 'h1', sid: 'e8' });
+  c.record();
+  await c.player.click(...tileOf('e1'));
+  await c.wait(1200);
+  await c.shot('castling-picked', { clip: 'page' });
+  await c.player.click(...tileOf('g1'));
+  await c.wait(1500);
+  await says(c, 'King e1 to g1');
+  await bea.intent('board:back', { offer: 1 });
+  await says(c, 'Soot to move');
+  await c.wait(800);
+  await c.stop('castling');
+  await c.shot('castling-played', { clip: 'page' });
+});

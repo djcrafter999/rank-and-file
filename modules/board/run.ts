@@ -314,24 +314,19 @@ export class BoardRun {
 
   /**
    * Plays a move (R14). The pieces are carried at once: the taken piece
-   * leaves first, then the mover goes to its square, and the rest of the
-   * 1.5 seconds is for everyone to see it. Then the other side's clock starts.
+   * leaves first, then the mover goes to its square (in castling the king,
+   * then the rook), and the rest of the 1.5 seconds is for everyone to see
+   * it. Then the other side's clock starts.
    */
   private play(move: chess.Move): void {
     const { world, config } = this.ctx;
     // Someone who has just logged in on the square must not push the mover aside.
     this.clearStrays();
-    const { position, piece, taken } = chess.applyMove(this.position, move);
-    const mover = this.pieces.get(move.from);
+    const { position, piece, taken, rook } = chess.applyMove(this.position, move);
     const loser = this.pieces.get(move.to);
     if (loser !== undefined) this.remove(loser);
-    this.pieces.delete(move.from);
-    if (mover !== undefined) {
-      this.pieces.set(move.to, mover);
-      const seat = this.seats.get(mover);
-      if (seat !== undefined) seat.square = move.to;
-      this.carry(mover, this.tileOf(move.to));
-    }
+    this.movePiece(move);
+    if (rook !== null) this.movePiece(rook);
     this.position = position;
     this.lastMove = move;
     this.offers = [];
@@ -347,6 +342,17 @@ export class BoardRun {
       taken: taken?.kind ?? null,
       check: chess.inCheck(position, position.toMove),
     });
+  }
+
+  /** Carries the piece on a square to an empty one. */
+  private movePiece({ from, to }: chess.Move): void {
+    const mover = this.pieces.get(from);
+    if (mover === undefined) return;
+    this.pieces.delete(from);
+    this.pieces.set(to, mover);
+    const seat = this.seats.get(mover);
+    if (seat !== undefined) seat.square = to;
+    this.carry(mover, this.tileOf(to));
   }
 
   /** The move is done: announce a check, end the match, or start the other side's clock (R20). */

@@ -2,7 +2,7 @@
 
 The boards on the green and the matches played on them: phases, seating,
 the rope and gates, offers, backs, the clock and playing moves. The rules
-it enforces are R1 to R15, R20, R23 to R29 and R40 in `docs/design.md`.
+it enforces are R1 to R15, R17, R20, R23 to R29 and R40 in `docs/design.md`.
 
 ## Tile tags
 
