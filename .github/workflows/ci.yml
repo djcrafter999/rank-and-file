@@ -19,3 +19,19 @@ jobs:
       - run: npx flagstone validate
       - run: npx flagstone test
       - run: npx flagstone build
+
+  # The README's pictures, played in a real browser. A check in a script that fails fails the job.
+  captures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: |
+          for script in captures/readme/*.ts; do
+            npx flagstone capture "$script" --as ann
+          done
