@@ -33,6 +33,11 @@ config; `npx flagstone docs module board` lists both.
 
 Both are refused with a code; `REFUSALS` in `shared.ts` has the words.
 
+## Events
+
+- `board:movePlayed` `{ board, side, piece, from, to, taken, check }`: a move
+  was chosen; its pieces are on their way.
+
 ## Components
 
 - `board:state`, on an unseen entity in the middle of each board: what

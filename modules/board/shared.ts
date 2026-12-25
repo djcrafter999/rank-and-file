@@ -1,5 +1,6 @@
 import { z } from '@flagstone-engine/schema';
-import { defineComponent, defineIntent, defineModule } from '@flagstone-engine/sim';
+import { defineComponent, defineEvent, defineIntent, defineModule } from '@flagstone-engine/sim';
+import { KINDS } from '../chess/rules.ts';
 
 /** Tile tags this module gives a meaning (`tags` in a tileset). */
 export const BOARD_TAGS = {
@@ -101,6 +102,7 @@ export const BoardState = defineComponent({
     /** Seated players a side. */
     seated: z.strictObject({ chalk: z.number().int(), soot: z.number().int() }),
     offers: z.array(OfferViewSchema),
+    lastMove: z.strictObject({ from: SquareSchema, to: SquareSchema }).nullable(),
   }),
   version: 1,
   persist: false,
@@ -134,6 +136,23 @@ export const BackIntent = defineIntent({
   schema: z.strictObject({ offer: z.number().int().min(1).max(9) }),
 });
 
+/** A move was chosen and its pieces are being carried (R14). */
+export const MovePlayed = defineEvent({
+  name: 'board:movePlayed',
+  schema: z.strictObject({
+    board: z.string(),
+    side: SideSchema,
+    piece: z.enum(KINDS),
+    from: SquareSchema,
+    to: SquareSchema,
+    /** What was taken, if anything. */
+    taken: z.enum(KINDS).nullable(),
+    /** The other side is in check. */
+    check: z.boolean(),
+  }),
+  broadcast: true,
+});
+
 /** Why an offer or a back is refused, in words. The chess reasons are in the `chess` module. */
 export const REFUSALS: Readonly<Record<string, string>> = {
   not_seated: 'You are not in this match.',
@@ -159,6 +178,7 @@ export const boardModule = defineModule({
   entityTypes: { board_anchor: BoardAnchorSchema },
   components: { Seat, BoardState, Ballot },
   intents: { OfferIntent, BackIntent },
+  events: { MovePlayed },
 });
 
 /** What other modules and tests get from `ctx.use('board')`. */
