@@ -1,5 +1,7 @@
 # Moderation
 
+How to run the server is in `docs/operations.md`.
+
 What the game does by itself, and what a moderator can do. A moderator
 types a command in the chat box with a `/` in front, such as
 `/board:unseat bea`. An admin can do everything a moderator can.

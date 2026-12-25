@@ -1,7 +1,9 @@
 # The game behind Caddy, which gets and renews the TLS certificate.
 # From the game folder: put DOMAIN=play.example.com in deploy/.env, then
 #   docker compose -f deploy/compose.yaml up -d --build
-# docs/deploy.md in the Flagstone repository explains each part.
+# docs/operations.md is the guide for this game; docs/deploy.md in the
+# Flagstone repository explains each part.
+name: rank-and-file
 services:
   caddy:
     image: caddy:2
@@ -19,6 +21,7 @@ services:
 
   game:
     build: ..
+    image: rank-and-file
     restart: unless-stopped
     # Shares Caddy's network, so Caddy reaches the game on 127.0.0.1 and the
     # game trusts X-Forwarded-For from it (--trust-proxy). Port 3000 stays private.
@@ -36,6 +39,32 @@ services:
     volumes:
       - game_data:/game/data
     stop_grace_period: 30s
+
+  # Copies the database when it starts and every day after, while the game
+  # runs, and keeps 14 days. The database holds the accounts, honours, board
+  # records and the Long Game.
+  backup:
+    image: rank-and-file
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      game:
+        condition: service_healthy
+    network_mode: none
+    init: true
+    healthcheck:
+      disable: true
+    command:
+      - sh
+      - -c
+      - |
+        while true; do
+          node node_modules/@flagstone-engine/cli/dist/bin.js db backup --json \
+            && find data/backups -name '*.db' -mtime +14 -delete
+          sleep 86400
+        done
+    volumes:
+      - game_data:/game/data
 
 volumes:
   caddy_data:

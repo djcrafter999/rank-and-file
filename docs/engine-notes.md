@@ -293,6 +293,15 @@ upgrade, and check each entry against the new version. An entry gives the
 problem, the stand-in and where it is in the code, when to remove it, and
 its issue here (label `engine`).
 
-None known yet. On 2026-12-25 the engine's CHANGELOG listed no fix newer
-than 1.3.0. The stand-ins planned for missing features are under "Engine
-gaps"; each gets its issue here when it goes into the code.
+On 2026-12-25 the engine's CHANGELOG listed no fix newer than 1.3.0. The
+stand-ins for missing features are under "Engine gaps".
+
+### The guide's restore keeps the old write-ahead log
+
+- **Problem:** the deploy guide restores a backup by copying it over the
+  database file. After a crash the old `-wal` file is still there, and the
+  next start plays it back over the restored database, so the restore
+  undoes itself. After a clean stop the file is gone and all is well.
+- **Stand-in:** `docs/operations.md`, Restore, has its own steps, which
+  remove `-wal` and `-shm` first. Nothing in the code.
+- **Remove it when** the guide or a command covers this. Issue #152 here.

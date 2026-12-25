@@ -37,6 +37,8 @@ A move of the Long Game, one a half hour, for as long as it takes.
 - [Content](docs/content.md): every board, piece, panel, effect and sound
 - [Milestones](docs/milestones.md): from first playable to launch. The
   backlog is this repository's issues.
+- [Running it](docs/operations.md): start, stop, backup and restore; and
+  [moderation](docs/moderation.md)
 - [Art and audio](docs/art-and-audio.md): style guide and asset list
 - [Engine notes](docs/engine-notes.md): how the game sits on the engine
 - [The original packet](docs/packet/README.md)
