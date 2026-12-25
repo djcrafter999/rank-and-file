@@ -13,9 +13,9 @@ import { board as boardClient } from './client.ts';
 import { hudContent } from './hud.ts';
 import { BoardInput } from './input.ts';
 import { BADGES, MARKERS } from './overlay.ts';
-import { Ballot, boardModule, BoardState, Seat } from './shared.ts';
-import { at, back, boardGame, GREEN, offer, run, seated, tileOf, WELL } from './testing.ts';
-import { boardView, inEnclosure } from './view.ts';
+import { Ballot, boardModule, BoardRoster, BoardState, Seat } from './shared.ts';
+import { at, back, boardGame, GREEN, offer, playMove, run, seated, tileOf, WELL } from './testing.ts';
+import { benchOf, boardView, inEnclosure } from './view.ts';
 
 type SpriteItem = Extract<EffectItem, { kind: 'sprite' }>;
 
@@ -65,12 +65,17 @@ function inputOf(bot: Bot): BoardInput {
     seat: () => {
       const side = bot.self().get(Seat)?.side;
       const state = bot.entities().map((e) => e.get(BoardState)).find((s) => s !== undefined);
-      const view = state === undefined ? null : boardView(state);
-      return side == null || view === null ? null : { view, side };
+      const players = bot.entities().map((e) => e.get(BoardRoster)).find((r) => r !== undefined)?.players;
+      const view = state === undefined ? null : boardView(state, players);
+      if (view === null) return null;
+      if (side != null) return { view, side, as: bot.self().get(Seat)?.square == null ? 'bench' : 'piece' };
+      const bench = benchOf(view, bot.self().get(Position) ?? { x: 0, y: 0 });
+      return bench === null ? null : { view, side: bench, as: 'late' };
     },
     standing: () => bot.self().get(Position) ?? null,
     offer: (from, to, promotion) => void bot.intent('board:offer', { from, to, ...(promotion && { promotion }) }),
     back: (n) => void bot.intent('board:back', { offer: n }),
+    stepIn: (square) => void bot.intent('board:stepIn', { square }),
   });
 }
 
@@ -208,4 +213,37 @@ scenario('the turn panel shows inside the enclosure only', async (t) => {
   if (view === null) throw new Error('No board in view.');
   expect(inEnclosure(view, tileOf('a1'))).toBe(true);
   expect(inEnclosure(view, { x: 56, y: 72 })).toBe(false);
+});
+
+scenario('R25: a click picks a statue from the bench, in either turn, and B steps in', async (t) => {
+  const world = await boardGame(t);
+  const board = world.server.modules.use('board');
+  const { ann, cal } = await seated(world, { ann: 'e4', cal: 'd5', sid: 'e8' }, 'r3k3/pp6/8/3p4/4P3/8/PP6/R3K3 w');
+  const eve = await world.bot('eve');
+  run(world, 'teleport eve 22 27');
+  await world.advance({ seconds: 3 });
+  await playMove(world, ann, 'e4d5');
+  await world.advance({ ticks: 2 });
+  // Ann is a piece and has nothing to pick on Soot's turn.
+  expect(inputOf(ann).click(tileOf('a1'))).toBe(true);
+  expect(inputOf(ann).selected).toBeNull();
+  // Eve, a late arrival on Chalk's bench, joins as the rook. The king of the other side is not hers to take.
+  const late = inputOf(eve);
+  late.click(tileOf('a8'));
+  expect(late.statue).toBeNull();
+  late.click(tileOf('a1'));
+  expect(late.lit).toEqual([]);
+  late.stepIn();
+  await world.advance({ ticks: 2 });
+  expect(board.pieceOn(WELL, 'a1')).toBe(eve.self().id);
+  // Cal does it from the bench; on their own turn the statue's moves are lit as well.
+  const benched = inputOf(cal);
+  benched.click(tileOf('a8'));
+  expect(benched.lit.length).toBeGreaterThan(0);
+  benched.click(tileOf('a8')); // let go
+  benched.stepIn();
+  benched.click(tileOf('a8'));
+  benched.stepIn();
+  await world.advance({ ticks: 2 });
+  expect(board.pieceOn(WELL, 'a8')).toBe(cal.self().id);
 });

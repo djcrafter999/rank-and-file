@@ -1,15 +1,25 @@
 import * as chess from '../chess/rules.ts';
 import type { Point } from './layout.ts';
-import { type BoardView, isRunning, squareOnBoard } from './view.ts';
+import { type BoardView, isRunning, isStatue, squareOnBoard } from './view.ts';
 
 /** What the clicks and keys of a turn need to know and do. The browser gives it; tests give it a bot. */
 export interface InputHost {
-  /** The board this player is seated at, if any, and their side. */
-  seat(): { readonly view: BoardView; readonly side: chess.Side } | null;
+  /**
+   * This player's place in a match: seated as a piece or on the bench, or a
+   * late arrival who stands on a side's bench and may only step in (R26).
+   */
+  seat(): Place | null;
   /** The tile the player stands on. */
   standing(): Point | null;
   offer(from: string, to: string, promotion?: chess.Promotion): void;
   back(offer: number): void;
+  stepIn(square: string): void;
+}
+
+export interface Place {
+  readonly view: BoardView;
+  readonly side: chess.Side;
+  readonly as: 'piece' | 'bench' | 'late';
 }
 
 /** Turns clicks and number keys into offers and backs (design.md, UI and controls). */
@@ -52,7 +62,7 @@ export class BoardInput {
   get lit(): chess.SquareIndex[] {
     const from = this.selected;
     const seat = this.host.seat();
-    return from === null || seat === null ? [] : [...new Set(chess.legalMoves(seat.view.position, from).map((m) => m.to))];
+    return from === null || seat === null || seat.as === 'late' ? [] : [...new Set(chess.legalMoves(seat.view.position, from).map((m) => m.to))];
   }
 
   /** A click on a map tile. True if it meant something to the board, so nobody walks. */
@@ -62,7 +72,14 @@ export class BoardInput {
     const square = squareOnBoard(seat.view, tile);
     if (square === null) return false;
     const { state, position } = seat.view;
-    if (state.phase !== 'turn' || position.toMove !== seat.side) return true;
+    if (state.phase !== 'turn') return true;
+    if (position.toMove !== seat.side || seat.as === 'late') {
+      // Nothing to offer, but a statue may be picked to step in for.
+      const again = this.selected === square;
+      this.picked =
+        seat.as !== 'piece' && !again && isStatue(seat.view, square, seat.side) ? { square, position: state.position } : null;
+      return true;
+    }
     const choice = this.choices.find((c) => c.square === square);
     const move = this.promoting?.move;
     if (move !== undefined) {
@@ -86,6 +103,22 @@ export class BoardInput {
     return true;
   }
 
+  /** The picked statue, if this player may take its place (R25, R26). */
+  get statue(): chess.SquareIndex | null {
+    const square = this.selected;
+    const seat = this.host.seat();
+    if (square === null || seat === null || seat.as === 'piece') return null;
+    return isStatue(seat.view, square, seat.side) ? square : null;
+  }
+
+  /** The B key: steps in for the picked statue. */
+  stepIn(): void {
+    const square = this.statue;
+    if (square === null) return;
+    this.picked = null;
+    this.host.stepIn(chess.squareName(square));
+  }
+
   private tryOffer(position: chess.Position, from: chess.SquareIndex, to: chess.SquareIndex): boolean {
     if (!chess.legalMoves(position, from).some((m) => m.to === to)) return false;
     if (chess.promotes(position, { from, to }))
@@ -97,6 +130,6 @@ export class BoardInput {
   /** A number key: backs the offer with that number, if there is one. */
   key(number: number): void {
     const seat = this.host.seat();
-    if (seat?.view.state.offers.some((o) => o.number === number)) this.host.back(number);
+    if (seat?.as !== 'late' && seat?.view.state.offers.some((o) => o.number === number)) this.host.back(number);
   }
 }

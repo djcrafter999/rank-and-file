@@ -22,4 +22,19 @@ export const bench = capture(async (c) => {
   await bea.intent('board:back', { offer: 1 });
   await c.wait(2500);
   await c.stop('bench');
+
+  // On Soot's turn Ann picks a statue and steps in for it.
+  await says(c, 'Click a statue and press B');
+  c.record();
+  await c.wait(600);
+  await c.player.click(...tileOf('a1'));
+  await says(c, 'Press B to step in');
+  await c.wait(900);
+  await c.shot('step-in-picked', { clip: 'page' });
+  await c.player.press('b');
+  await c.wait(1500);
+  const [x, y] = tileOf('a1');
+  const at = await c.player.at();
+  c.expect(at.x === x && at.y === y, `ann should stand on a1, and stands on (${at.x}, ${at.y})`);
+  await c.stop('step-in');
 });

@@ -19,6 +19,7 @@ import {
   BOARD_TAGS,
   type BoardDef,
   type boardModule,
+  BoardRoster,
   BoardState,
   Dither,
   MatchEnded,
@@ -90,8 +91,8 @@ export class BoardRun {
   private offers: Offer[] = [];
   /** Each player's one back: the number of an offer. */
   private readonly backs = new Map<EntityId, number>();
-  /** What was last sent, so only changes are. */
-  private readonly sent = new Map<EntityId, string>();
+  /** What was last sent, by entity and component, so only changes are. */
+  private readonly sent = new Map<string, string>();
   /** Who was carried lately, when and where to. */
   private readonly carried = new Map<EntityId, { readonly tick: number; readonly to: string }>();
   private stateEntity: EntityId | null = null;
@@ -563,6 +564,13 @@ export class BoardRun {
       },
       result: this.result,
     });
+    this.send(this.stateEntity, BoardRoster, {
+      players: [...this.seats.values()].map(({ name, side, square }) => ({
+        name,
+        side,
+        square: square === null ? null : chess.squareName(square),
+      })),
+    });
     for (const side of ['chalk', 'soot'] as const) {
       const players = this.seatedOn(side);
       const backs = players.flatMap((s) => {
@@ -579,10 +587,15 @@ export class BoardRun {
   }
 
   /** Sets a component if its value changed since this board last set it. */
-  private send<C extends typeof BoardState | typeof Ballot>(entity: EntityId, def: C, value: ComponentValue<C>): void {
+  private send<C extends typeof BoardState | typeof BoardRoster | typeof Ballot>(
+    entity: EntityId,
+    def: C,
+    value: ComponentValue<C>,
+  ): void {
     const text = JSON.stringify(value);
-    if (this.sent.get(entity) === text && this.instance.entities.has(entity, def)) return;
-    this.sent.set(entity, text);
+    const key = `${entity} ${def.id}`;
+    if (this.sent.get(key) === text && this.instance.entities.has(entity, def)) return;
+    this.sent.set(key, text);
     this.instance.entities.set(entity, def, value);
   }
 
@@ -621,7 +634,12 @@ export class BoardRun {
     this.seats.set(entity, seat);
     this.pieces.set(square, entity);
     this.setSquare(seat, square);
-    // Walking stops here; the step under way is dropped, so they stay on the square.
+    this.halt(entity);
+  }
+
+  /** Stops a player's walk. The step under way is dropped, so they stay on their tile. */
+  private halt(entity: EntityId): void {
+    const { entities } = this.instance;
     const movement = entities.get(entity, Movement);
     if (movement !== undefined) entities.set(entity, Movement, { ...movement, path: [], step: null });
   }
@@ -630,7 +648,7 @@ export class BoardRun {
   private unseat(entity: EntityId): void {
     this.seats.delete(entity);
     this.backs.delete(entity);
-    this.sent.delete(entity);
+    this.sent.delete(`${entity} ${Ballot.id}`);
     const { entities } = this.instance;
     if (!entities.exists(entity)) return;
     entities.set(entity, Seat, { board: null, side: null, square: null });
@@ -648,6 +666,42 @@ export class BoardRun {
     this.seat(entity, square, piece.side);
     this.carry(entity, this.tileOf(square));
     return true;
+  }
+
+  /** The side whose bench a player stands on, or null. */
+  benchUnder(entity: EntityId): chess.Side | null {
+    const at = this.instance.entities.get(entity, Position);
+    if (at === undefined || at.floor !== 0) return null;
+    const { x, y } = this.toLocal(at);
+    return (['chalk', 'soot'] as const).find((side) => this.layout.bench[side].some((p) => p.x === x && p.y === y)) ?? null;
+  }
+
+  /**
+   * Puts a player in a statue's place: one of this side's bench (R25), or
+   * someone not in the match who stands on a side's empty bench (R26).
+   * Returns the reason if it is refused.
+   */
+  stepIn(entity: EntityId, square: chess.SquareIndex): string | null {
+    if (this.phase === 'playing') return 'move_being_played';
+    if (this.phase !== 'turn') return 'no_match';
+    const seat = this.seats.get(entity);
+    if (seat !== undefined && seat.square !== null) return 'already_a_piece';
+    const side = seat?.side ?? this.benchUnder(entity);
+    if (side === null) return 'not_on_bench';
+    const statue = this.pieces.get(square);
+    if (statue === undefined || this.seats.has(statue)) return 'not_a_statue';
+    if (this.position.squares[square]?.side !== side) return 'not_your_piece';
+    // With the bench empty and a statue left, the side has fewer players than pieces, so it never gets too many.
+    if (seat === undefined && this.seatedOn(side).some((s) => s.square === null)) return 'bench_first';
+    this.instance.entities.destroy(statue);
+    if (seat === undefined) this.seat(entity, square, side);
+    else {
+      this.pieces.set(square, entity);
+      this.setSquare(seat, square);
+      this.halt(entity);
+    }
+    this.carry(entity, this.tileOf(square));
+    return null;
   }
 
   /** A seated player stops being a piece; a statue takes their square. */

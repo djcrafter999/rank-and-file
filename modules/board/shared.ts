@@ -167,6 +167,27 @@ export const Ballot = defineComponent({
 });
 
 /**
+ * Who is seated at a board and as what, beside `BoardState` on the same
+ * entity. It is apart because it changes less often than the offers.
+ */
+export const BoardRoster = defineComponent({
+  id: 'board:roster',
+  schema: z.strictObject({
+    players: z.array(
+      z.strictObject({
+        name: z.string(),
+        side: SideSchema,
+        /** The square of their piece, or null on the bench. A piece no player has is a statue. */
+        square: SquareSchema.nullable(),
+      }),
+    ),
+  }),
+  version: 1,
+  persist: false,
+  sync: 'observers',
+});
+
+/**
  * Offer a move for your side, on the board you are seated at (R7). Offering
  * a live move again backs it. A pawn that reaches the last rank becomes a
  * queen unless the offer names another piece (R19).
@@ -180,6 +201,12 @@ export const OfferIntent = defineIntent({
 export const BackIntent = defineIntent({
   name: 'board:back',
   schema: z.strictObject({ offer: z.number().int().min(1).max(9) }),
+});
+
+/** Take a statue's place, from the bench or as a late arrival standing on a bench (R25, R26). */
+export const StepInIntent = defineIntent({
+  name: 'board:stepIn',
+  schema: z.strictObject({ square: SquareSchema }),
 });
 
 /** A move was chosen and its pieces are being carried (R14). */
@@ -215,7 +242,7 @@ export const MatchEnded = defineEvent({
   broadcast: true,
 });
 
-/** Why an offer or a back is refused, in words. The chess reasons are in the `chess` module. */
+/** Why an offer, a back or stepping in is refused, in words. The chess reasons are in the `chess` module. */
 export const REFUSALS: Readonly<Record<string, string>> = {
   not_seated: 'You are not in this match.',
   not_your_turn: "It is the other side's turn.",
@@ -230,6 +257,10 @@ export const REFUSALS: Readonly<Record<string, string>> = {
   blocked: 'Something is in the way.',
   king_in_check: 'That leaves your king in check.',
   castling_moved: 'The king or that rook has already moved, so they cannot castle.',
+  not_a_statue: 'There is no statue there to step in for.',
+  already_a_piece: 'You already have a piece.',
+  not_on_bench: "Stand on a side's bench to join that side.",
+  bench_first: "The players on that side's bench go first.",
   castling_attacked: 'The king cannot castle out of, through or into check.',
 };
 
@@ -240,8 +271,8 @@ export const boardModule = defineModule({
   configSchema: BoardConfigSchema,
   contentTypes: { boards: BoardSchema },
   entityTypes: { board_anchor: BoardAnchorSchema },
-  components: { Seat, BoardState, Ballot },
-  intents: { OfferIntent, BackIntent },
+  components: { Seat, BoardState, BoardRoster, Ballot },
+  intents: { OfferIntent, BackIntent, StepInIntent },
   events: { MovePlayed, Dither, MatchEnded },
 });
 

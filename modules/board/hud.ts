@@ -38,8 +38,8 @@ export function hudContent(input: {
   readonly names: Readonly<Record<chess.Kind, string>>;
   /** This player's side, if seated on this board. */
   readonly side: chess.Side | null;
-  /** Taken, and arguing from the bench (R24). */
-  readonly benched?: boolean;
+  /** On a side's bench: taken and arguing on (R24), or a late arrival (R26). `statue` is the one picked to step in for. */
+  readonly bench?: { readonly side: chess.Side; readonly late: boolean; readonly statue: chess.SquareIndex | null } | null;
   readonly ballot: ComponentValue<typeof Ballot> | undefined;
   /** This player is choosing what a pawn becomes (R19). */
   readonly choosing?: boolean;
@@ -48,7 +48,7 @@ export function hudContent(input: {
   /** Server time in ms. */
   readonly now: number;
 }): HudContent {
-  const { view, def, names, side, benched = false, ballot, choosing = false, forfeitAt, now } = input;
+  const { view, def, names, side, bench = null, ballot, choosing = false, forfeitAt, now } = input;
   const { state, position } = view;
   const toMove = position.toMove;
   const yours = side === toMove;
@@ -69,11 +69,24 @@ export function hudContent(input: {
         return 'Stay on your square. The rope closes when the clock runs out.';
       case 'turn':
         if (forced) return 'Only one move is legal, so it is played without a vote.';
-        if (side === null) return 'You are watching.';
-        if (!yours) return `You are ${SIDE_NAMES[side]}${benched ? ', on the bench' : ''}. Wait for your turn.`;
         if (choosing) return 'Click the piece the pawn becomes: a queen on the last rank, or one behind it.';
-        if (benched && ballot?.offersLeft !== 0)
-          return 'You are on the bench and still have a say: offer any move, or back one. Your back counts 1.';
+        if (bench !== null && bench.statue !== null) {
+          const piece = position.squares[bench.statue];
+          return `Press B to step in as the ${piece ? names[piece.kind] : 'piece'} on ${chess.squareName(bench.statue)}.`;
+        }
+        if (bench?.late) {
+          const waiting = view.players.some((p) => p.side === bench.side && p.square === null);
+          return waiting
+            ? `You are on ${SIDE_NAMES[bench.side]}'s bench, but its own taken players go first.`
+            : `You are on ${SIDE_NAMES[bench.side]}'s bench. Click one of its statues and press B to join.`;
+        }
+        if (side === null) return "You are watching. Stand on a side's bench to join it.";
+        if (!yours)
+          return bench === null
+            ? `You are ${SIDE_NAMES[side]}. Wait for your turn.`
+            : `You are ${SIDE_NAMES[side]}, on the bench. Click a statue and press B to step in.`;
+        if (bench !== null && ballot?.offersLeft !== 0)
+          return 'You are on the bench and still have a say: offer any move, or back one. Or click a statue and press B to step in.';
         return ballot?.offersLeft === 0
           ? 'Your offers are spent. Keys 1 to 9 move your back.'
           : 'Click a piece, then a green square, to offer. Keys 1 to 9 back an offer.';

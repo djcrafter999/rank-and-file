@@ -36,7 +36,10 @@ config; `npx flagstone docs module board` lists both.
   `promotion` is what a pawn on the last rank becomes; without it, a queen.
 - `board:back` `{ offer }`: moves your back to an offer by its number.
 
-Both are refused with a code; `REFUSALS` in `shared.ts` has the words.
+- `board:stepIn` `{ square }`: takes a statue's place, from your side's bench
+  or, if you are in no match, standing on a bench nobody taken is on.
+
+All are refused with a code; `REFUSALS` in `shared.ts` has the words.
 
 ## Events
 
@@ -52,6 +55,8 @@ Both are refused with a code; `REFUSALS` in `shared.ts` has the words.
 
 - `board:state`, on an unseen entity in the middle of each board: what
   everyone near knows (phase, position, clock, dither marks, offers and their counts).
+- `board:roster`, on the same entity: who is seated, on which side and as
+  which piece. A piece with no player is a statue.
 - `board:seat`, on a player: their board, side and square (none on the bench).
 - `board:ballot`, on a seated player and sent only to them: their back,
   the offers they have left, and who on their side backs what.
@@ -67,7 +72,9 @@ Both are refused with a code; `REFUSALS` in `shared.ts` has the words.
 - Click one of your side's pieces, then a green square, to offer. With
   nothing picked, clicking a square your own piece can reach offers that
   move. A pawn's move to the last rank first shows four pieces to choose
-  from: the queen on the square itself, the others behind it. Keys 1 to 9 back an offer. Clicks off the squares still walk.
+  from: the queen on the square itself, the others behind it. Keys 1 to 9 back an offer. From
+  a bench, click a statue and press B to step in. Clicks off the squares
+  still walk.
 
 ## Admin commands
 
