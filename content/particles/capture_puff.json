@@ -1,0 +1,18 @@
+{
+  "burst": 14,
+  "lifetimeMs": 500,
+  "speed": 1.6,
+  "gravity": 1,
+  "size": [0.2, 0.08],
+  "colors": ["#ffffff", "#d5e2ee"],
+  "alpha": [0.95, 0.2],
+  "offset": { "x": 0, "y": 0.15 },
+  "area": { "w": 0.4, "h": 0.3 },
+  "on": [
+    {
+      "event": "board:movePlayed",
+      "at": "takenAt",
+      "when": { "side": "soot" }
+    }
+  ]
+}

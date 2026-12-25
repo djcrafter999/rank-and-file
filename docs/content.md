@@ -209,11 +209,14 @@ which the board fills in; `modules/board/README.md` lists them. The gathering ca
 
 | Id | Look | Played | Milestone |
 |----|------|--------|-----------|
-| `rank-and-file:offer_glow` | A soft slow glow in the side's colour | Steady on each offered destination square while the offer lives | M6 |
-| `rank-and-file:capture_puff` | A puff of chalk dust or soot, 14 specks | On the square where a piece is taken | M6 |
+| `rank-and-file:offer_glow` | A soft slow glow in Chalk's blue | Steady on each square a Chalk offer goes to, while the offer lives | M6 |
+| `rank-and-file:offer_glow_soot` | The same in Soot's rust | Steady on each square a Soot offer goes to | M6 |
+| `rank-and-file:capture_puff` | A puff of chalk dust, 14 specks | On the square where a Chalk piece is taken | M6 |
+| `rank-and-file:capture_puff_soot` | A puff of soot, 14 specks | On the square where a Soot piece is taken | M6 |
 | `rank-and-file:check_ring` | A red ring pulsing outward once | On the checked king's square | M6 |
 | `rank-and-file:promotion_sparks` | Gold sparks rising | On the promotion square | M6 |
-| `rank-and-file:mate_confetti` | Paper scraps in both colours falling | Over the whole board at checkmate | M6 |
+| `rank-and-file:mate_confetti` | Paper scraps in Chalk's colours falling | Over the whole board at checkmate | M6 |
+| `rank-and-file:mate_confetti_soot` | Paper scraps in Soot's colours falling | With `mate_confetti` | M6 |
 
 ### Sounds
 

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { Bot } from '@flagstone-engine/bots';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect, test } from 'vitest';
+import { PROJECT } from '../modules/board/drawing.ts';
 import { boardGame, middle, playMove, run, seated, spot, WELL } from '../modules/board/testing.ts';
 
 /**
@@ -10,9 +11,11 @@ import { boardGame, middle, playMove, run, seated, spot, WELL } from '../modules
  */
 const CUES: Readonly<Record<string, readonly (readonly [event: string, at: string])[]>> = {
   capture_puff: [['board:movePlayed', 'takenAt']],
+  capture_puff_soot: [['board:movePlayed', 'takenAt']],
   check_ring: [['board:movePlayed', 'checkAt']],
   promotion_sparks: [['board:promotion', 'at']],
   mate_confetti: [['board:matchEnded', 'at']],
+  mate_confetti_soot: [['board:matchEnded', 'at']],
   knock: [['board:movePlayed', 'at']],
   capture_thud: [['board:movePlayed', 'takenAt']],
   bell_check: [['board:movePlayed', 'checkAt']],
@@ -26,7 +29,7 @@ const CUES: Readonly<Record<string, readonly (readonly [event: string, at: strin
   long_bell: [['longgame:movePlayed', 'at']],
 };
 /** The glow stands on the board while an offer lives, the clock ticks for one side, and the music and the birds always play. */
-const NO_EVENT = ['offer_glow', 'tick', 'green_afternoon', 'birdsong'];
+const NO_EVENT = ['offer_glow', 'offer_glow_soot', 'tick', 'green_afternoon', 'birdsong'];
 
 test('every effect and sound of content.md has its cue here', () => {
   const content = readFileSync(new URL('../docs/content.md', import.meta.url), 'utf8');
@@ -36,6 +39,15 @@ test('every effect and sound of content.md has its cue here', () => {
   });
   expect(named.length).toBeGreaterThan(0);
   expect([...named].sort()).toEqual([...Object.keys(CUES), ...NO_EVENT].sort());
+});
+
+test('each effect plays on just those events', () => {
+  const effects = PROJECT.content.get('particles') ?? new Map();
+  expect(effects.size).toBe(8);
+  for (const [id, { value }] of effects) {
+    const { on = [] } = value as { on?: { event: string; at: string }[] };
+    expect(on.map((c) => [c.event, c.at]), id).toEqual(CUES[id.split(':')[1] ?? ''] ?? []);
+  }
 });
 
 const dataOf = (bot: Bot, event: string) =>
