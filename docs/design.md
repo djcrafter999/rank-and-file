@@ -379,11 +379,13 @@ modules: **chess**, **board**, **crowd**, **longgame**. Config is in
 | Click an opposing piece on their turn | Call it (R33) |
 | P | Point of order (R32) |
 | F1 to F8 | Heckles (R31) |
+| G, then 1 to 8 | The same heckles, from a small wheel in the turn HUD, for keyboards without function keys. While it is open the numbers don't back offers; any other key puts it away |
 | Y | Type to the side channel (R30) |
 | B, with a statue selected | Step in (R25, R26) |
 | R | Roster panel: both sides, pieces, titles, ribbon, white flag and shake hands switches, Leave match |
 | H | Honours panel |
 | C | Fold the chat away, or open it. While it is folded, Enter opens it for one line |
+| Enter | Type in the chat |
 | Click an Umpire, signpost, lectern or the Tally Stone | Rules, board record, Long Game, village tally |
 
 On screen: a board overlay (a badge on every piece, over a player's head
@@ -392,6 +394,14 @@ ribbon, check on the king's square) and a turn HUD (whose turn, the
 clock, the offer list, dither marks, flag and handshake counts, buttons for the
 roster and rules panels).
 Movement uses the engine's defaults off the board.
+
+Nothing is told by colour alone. A Chalk badge is a light piece with a dark
+outline and a Soot badge a dark piece with a light one; the HUD has a C in
+a light round or an S in a dark square for the side to move and for the
+player's own. The offer in front says "leads" beside its weight and has a
+broader arrow and a ring round its number; offers with the same weight say
+"level". The offer a player backs says "your back". Every key above is on
+the welcome panel's list.
 
 The default UI lacks nothing this game must have; the engine's bag,
 target frame and hotbar are simply absent because their modules are off.

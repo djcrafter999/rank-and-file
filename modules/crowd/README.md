@@ -13,6 +13,8 @@ tab and `/side <text>`, and key Y opens a line in the turn panel to type in.
 
 ## Heckles (R31)
 
+On F1 to F8, or on a wheel in the turn panel: G, then 1 to 8 (`heckle-wheel.ts`).
+
 `content/heckles/*.json` has the eight calls: `key` (F1 to F8), `text`, and
 `smallBoardText` for the boards that have no bishops. The intent
 `crowd:heckle` `{ heckle }` says one on the local channel as the player, so

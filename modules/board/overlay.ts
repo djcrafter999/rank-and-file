@@ -1,6 +1,7 @@
 import type { EffectItem } from '@flagstone-engine/client';
 import * as chess from '../chess/rules.ts';
 import { squareToLocal } from './layout.ts';
+import { placeOf } from './hud.ts';
 import { type BoardView, isStatue, middleOf } from './view.ts';
 
 /** Frames of `rank-and-file:markers`. */
@@ -101,13 +102,15 @@ export function overlay({ view, badges, selected, lit, choices = [], mine }: Ove
     const from = middle(square(offer.from));
     const to = middle(square(offer.to));
     const color = offer.number === mine ? MINE : OTHER;
+    // The offer in front has a broader arrow and a ring round its number, so its colour is not needed to find it.
+    const leads = state.offers.length > 1 && placeOf(offer, state.offers) === 'leads';
     const length = Math.hypot(to.x - from.x, to.y - from.y);
     const [dx, dy] = [(to.x - from.x) / length, (to.y - from.y) / length];
     const start = { x1: from.x + dx * CLEAR_OF_NAME, y1: from.y + dy * CLEAR_OF_NAME };
     // The line ends inside the head, whose point is a little past the middle of the square.
     const end = { x2: to.x - dx * 0.15, y2: to.y - dy * 0.15 };
-    out.push({ kind: 'line', ...start, ...end, color: 0x2a1c12, width: 0.17, alpha: 0.7 });
-    out.push({ kind: 'line', ...start, ...end, color, width: 0.1 });
+    out.push({ kind: 'line', ...start, ...end, color: 0x2a1c12, width: leads ? 0.27 : 0.17, alpha: 0.7 });
+    out.push({ kind: 'line', ...start, ...end, color, width: leads ? 0.2 : 0.1 });
     const way = (Math.round((Math.atan2(dy, dx) / Math.PI) * 8) + 16) % 16;
     out.push({ kind: 'sprite', sprite: MARKERS, frame: HEADS[way] ?? 0, x: to.x + dx * 0.1, y: to.y + dy * 0.1, tint: color });
     // The number sits on the arrow, nearer its head, so two offers of one piece keep apart.
@@ -119,6 +122,10 @@ export function overlay({ view, badges, selected, lit, choices = [], mine }: Ove
     if (offer.promotion !== undefined) {
       const frame = badges[offer.promotion] + (position.toMove === 'chalk' ? 0 : 6);
       out.push({ kind: 'sprite', sprite: BADGES, frame, x: disc.x, y: disc.y - 0.6 });
+    }
+    if (leads) {
+      out.push({ kind: 'circle', ...disc, r: 0.46, color: 0x2a1c12 });
+      out.push({ kind: 'circle', ...disc, r: 0.42, color: OTHER });
     }
     out.push({ kind: 'sprite', sprite: MARKERS, frame: MARK.disc + offer.number, ...disc, scale: 0.8 });
     const pips = Math.min(offer.weight, MAX_PIPS);

@@ -3,12 +3,14 @@ import type {} from '@flagstone-engine/flags/client';
 import { defineClient } from '@flagstone-engine/client';
 import type { IntentResult } from '@flagstone-engine/sim';
 import type {} from '../board/client.ts';
-import { isRunning } from '../board/view.ts';
+import { inEnclosure, isRunning } from '../board/view.ts';
 import type {} from '../chess/client.ts';
 import { VARIANT_SIZE } from '../chess/rules.ts';
 import { rulesPage } from './rules.ts';
 import { CalledIt, CallIntent, crowdModule, HeckleIntent, honourFlag, Mine, PointOfOrder, PointOfOrderIntent, REFUSALS, SIDE_CHANNEL, Standing } from './shared.ts';
 import { HonoursPanel, honoursContent, tagsOf } from './honours-panel.ts';
+import { HeckleWheel, WheelKeys } from './heckle-wheel.ts';
+import { CROWD_KEYS } from './keys.ts';
 import { callMark, ribbons } from './overlay.ts';
 import { callNote, orderNote } from './notes.ts';
 import { SideInput } from './side-input.ts';
@@ -39,8 +41,19 @@ export const crowd = defineClient(crowdModule, (ctx) => {
       if (!r.ok) board.tell(REFUSALS[r.code] ?? `Refused (${r.code}).`);
     });
   const heckles = [...ctx.content('heckles')].sort(([, a], [, b]) => a.key.localeCompare(b.key));
-  for (const [id, { key, text }] of heckles)
-    ctx.bind(key, `Heckle: ${text}`, () => answer(ctx.send(HeckleIntent, { heckle: id })));
+  const heckle = (id: string): void => answer(ctx.send(HeckleIntent, { heckle: id }));
+  for (const [id, { key, text }] of heckles) ctx.bind(key, `Heckle: ${text}`, () => heckle(id));
+  // The same on a wheel in the turn panel, on G and a number.
+  let wheel: HeckleWheel | undefined;
+  board.hud(() => {
+    wheel = new HeckleWheel(heckles.map(([, h]) => h.text), new WheelKeys(heckles.map(([id]) => id), heckle));
+    return wheel.element;
+  });
+  ctx.bind('KeyG', 'Heckle', () => {
+    const at = ctx.self() === null ? undefined : ctx.entity(ctx.self() ?? 0)?.position;
+    // The panel is only there inside an enclosure, where a heckle is heard.
+    if (at !== undefined && board.views().some((v) => inEnclosure(v, at))) wheel?.toggle();
+  });
 
   // The point of order (R32), on P.
   const mine = () => {
@@ -88,12 +101,7 @@ export const crowd = defineClient(crowdModule, (ctx) => {
     if (honoursWindow.isOpen) panel.show(honoursContent((honour) => flags.get(honourFlag(honour))));
   });
 
-  board.keys([
-    { key: 'Y', does: 'Talk to your own side' },
-    { key: 'P', does: 'Ask for more time, once a match' },
-    { key: 'F1 to F8', does: 'Heckle' },
-    { key: 'H', does: 'Your honours' },
-  ]);
+  board.keys(CROWD_KEYS);
   board.rules((def) => rulesPage(ctx.config, heckles.map(([, h]) => h), VARIANT_SIZE[def.variant]));
   return {};
 });

@@ -1,5 +1,5 @@
 import type { ComponentValue } from '@flagstone-engine/sim';
-import { type HudContent, sandLeft } from '../board/hud.ts';
+import { type HudContent, placeOf, sandLeft } from '../board/hud.ts';
 import type { BoardView } from '../board/view.ts';
 import * as chess from '../chess/rules.ts';
 import { resultWords, SIDE_NAMES } from '../board/shared.ts';
@@ -39,6 +39,7 @@ export function longHud({ title, view, clockMs, names, village, ballot, choosing
     title,
     status: result === null ? `${SIDE_NAMES[toMove]} to move.${view.checked === null ? '' : ' Check!'}` : `${resultWords(result)}.`,
     side: result === null ? toMove : null,
+    you: result === null && village !== null ? VILLAGES[village].side : null,
     seconds,
     sand: sandLeft(seconds, clockMs),
     offers: state.offers.map((o) => {
@@ -49,6 +50,7 @@ export function longHud({ title, view, clockMs, names, village, ballot, choosing
         by: o.by,
         weight: o.weight,
         mine: ballot?.mine === o.number,
+        place: placeOf(o, state.offers),
         backers: '',
       };
     }),
