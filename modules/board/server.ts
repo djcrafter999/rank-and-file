@@ -15,6 +15,14 @@ export const board = defineServer(boardModule, (ctx): BoardApi => {
   }
   registerCommands(ctx, boards);
 
+  ctx.system({
+    id: 'board:run',
+    after: ['core:movement'],
+    run(instance) {
+      for (const b of boards.values()) if (b.instance === instance) b.tick();
+    },
+  });
+
   // A leaver's piece becomes a statue, so the board is never short of one. M2 adds the rest of R27.
   ctx.onPlayerLeave((_instance, entity) => {
     for (const b of boards.values()) b.leave(entity);

@@ -25,6 +25,9 @@ const KIND_NAMES: Readonly<Record<chess.Kind, string>> = {
   king: 'King',
 };
 
+/** Ticks between looks at who stands on a Gathering board. */
+const GATHERING_EVERY = 5;
+
 /**
  * One board and the match on it. Everything here is in memory: after a
  * restart every board is Gathering (R37).
@@ -86,6 +89,37 @@ export class BoardRun {
     return { x: p.x - this.anchor.x, y: p.y - this.anchor.y };
   }
 
+  /** Inside the rope: the squares, the rope itself and the gates. */
+  insideRope(tile: Point): boolean {
+    const { x, y } = this.toLocal(tile);
+    return x >= 0 && y >= 0 && x <= this.layout.size + 1 && y <= this.layout.size + 1;
+  }
+
+  // Gathering (R2)
+
+  /** Runs every tick. */
+  tick(): void {
+    const { tick } = this.ctx.world;
+    if (this.phase === 'gathering' && tick % GATHERING_EVERY === 0 && this.enoughPlayers()) {
+      this.phase = 'countdown';
+      this.endsAt = tick + this.ctx.world.ticksFor(this.ctx.config.countdownMs);
+    } else if (this.phase === 'countdown') {
+      const over = tick >= (this.endsAt ?? 0);
+      if ((over || tick % GATHERING_EVERY === 0) && !this.enoughPlayers()) {
+        this.phase = 'gathering';
+        this.endsAt = null;
+      } else if (over) this.start();
+    }
+  }
+
+  /** Whether each side has its minimum of unseated players on its starting squares. */
+  private enoughPlayers(): boolean {
+    const count = { chalk: 0, soot: 0 };
+    for (const [square, piece] of this.position.squares.entries())
+      if (piece !== null && this.playerOn(square) !== undefined) count[piece.side]++;
+    return count.chalk >= this.def.minimum && count.soot >= this.def.minimum;
+  }
+
   // A match
 
   /** Sets the position the next match starts from. Only between matches. */
@@ -105,7 +139,30 @@ export class BoardRun {
       if (player === undefined) this.spawnStatue(square, piece);
       else this.seat(player, square, piece.side);
     }
+    this.clearStrays();
     this.startTurn();
+  }
+
+  /** Carries every player inside the rope who is not a piece of this board to the stands (R3, R5). */
+  clearStrays(): void {
+    const { entities } = this.instance;
+    const taken = new Set<string>();
+    for (const id of entities.with(PlayerControlled, Position)) {
+      const at = entities.get(id, Position);
+      if (at === undefined || at.floor !== 0 || !this.insideRope(at) || this.seats.has(id)) continue;
+      this.carryToStands(id, taken);
+    }
+  }
+
+  /** Carries a player to a free stands tile. `taken` holds the tiles promised to others this tick. */
+  private carryToStands(entity: EntityId, taken: Set<string>): void {
+    const free = this.layout.stands
+      .map((p) => this.toMap(p))
+      .find((p) => !taken.has(`${p.x},${p.y}`) && this.instance.isFree(p.x, p.y, 0));
+    // With every stands tile taken, the engine finds the nearest free tile beside them.
+    const to = free ?? this.toMap(this.layout.stands[0] ?? { x: 0, y: 0 });
+    taken.add(`${to.x},${to.y}`);
+    this.carry(entity, to);
   }
 
   private startTurn(): void {
