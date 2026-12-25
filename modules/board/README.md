@@ -86,6 +86,8 @@ All are refused with a code; `REFUSALS` in `shared.ts` has the words.
 - The Players panel (key R) lists both sides with their pieces and dither
   marks. A seated player also has the two switches and Leave match there,
   which asks once more.
+- The rules panel, from the Rules button on the turn panel, has the voting
+  rules a page at a time, with the numbers of the board you are at.
 - Click one of your side's pieces, then a green square, to offer. With
   nothing picked, clicking a square your own piece can reach offers that
   move. A pawn's move to the last rank first shows four pieces to choose
@@ -111,5 +113,6 @@ All are refused with a code; `REFUSALS` in `shared.ts` has the words.
 `layout.ts` is the shape of an enclosure, `run.ts` one board and its match,
 `commands.ts` the commands. In the browser, `view.ts` reads the board's
 state, `overlay.ts` lists what to draw, `input.ts` turns clicks and keys into
-intents `hud.ts` is the turn panel and `roster.ts` the Players panel; `client.ts` joins them. `testing.ts` has helpers for the scenario tests.
+intents `hud.ts` is the turn panel and `roster.ts` the Players panel and
+`rules-panel.ts` the rules panel; `client.ts` joins them. `testing.ts` has helpers for the scenario tests.
 `engine.test.ts` tests the engine, not the game.
