@@ -1,3 +1,4 @@
 [
-  {"id":"start","type":"spawn_point","x":56,"y":72}
+  {"id":"start","type":"spawn_point","x":56,"y":72},
+  {"id":"well_dispute","type":"board_anchor","x":20,"y":16,"props":{"board":"rank-and-file:well_dispute"}}
 ]

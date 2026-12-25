@@ -16,10 +16,16 @@ export const BOARD_TAGS = {
 export const BoardConfigSchema = z.strictObject({});
 export type BoardConfig = z.output<typeof BoardConfigSchema>;
 
+/** A board on a map. It stands at the enclosure's local (0,0), the rope's north-west corner. */
+export const BoardAnchorSchema = z.strictObject({
+  board: z.string().min(1).describe('The board, e.g. `rank-and-file:well_dispute`.'),
+});
+
 export const boardModule = defineModule({
   id: 'board',
   version: '0.1.0',
   configSchema: BoardConfigSchema,
+  entityTypes: { board_anchor: BoardAnchorSchema },
 });
 
 /** What other modules and tests get from `ctx.use('board')`. */
