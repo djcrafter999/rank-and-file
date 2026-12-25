@@ -14,6 +14,10 @@ export function rulesPage(config: CrowdConfig, heckles: readonly Heckle[]): Rule
         text: `Press P on your side's turn for a point of order: ${seconds(config.pointOfOrderMs)} more on the glass. You have one a match, and a turn takes one.`,
       },
       {
+        rules: ['R33'],
+        text: 'On their turn, click the piece you think they will move. Change your mind until they do. Only you see it, until you are right.',
+      },
+      {
         rules: ['R31'],
         text: `Anyone here may heckle, once every ${seconds(config.heckleGapMs)}: ${heckles.map((h) => `${h.key} ${h.text}`).join('  ')}`,
       },

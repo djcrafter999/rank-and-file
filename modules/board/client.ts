@@ -28,12 +28,14 @@ export interface BoardClientApi {
   seat(): Place | null;
   /** Makes an element of the turn panel, above its buttons. It stays while the words above it change. */
   hud(make: () => HTMLElement): void;
+  /** Runs when a seated player clicks one of the other side's pieces on their turn. */
+  onCall(listener: (square: string) => void): void;
   /** Adds a line to the turn panel. It is asked for every frame; an empty one is left out. */
   note(line: () => string): void;
   /** Adds a page to the end of the rules panel. */
   rules(page: RulesPage): void;
-  /** Shows a line in the turn panel for a few seconds, as a refusal is shown. */
-  tell(text: string): void;
+  /** Shows a line in the turn panel for a few seconds: a refusal, or good news. */
+  tell(text: string, good?: boolean): void;
 }
 
 declare module '@flagstone-engine/client' {
@@ -42,7 +44,7 @@ declare module '@flagstone-engine/client' {
   }
 }
 
-/** How long a refusal stays in the HUD. */
+/** How long a refusal, or good news, stays in the HUD. */
 const REFUSED_MS = 4000;
 
 export const board = defineClient(boardModule, (ctx): BoardClientApi => {
@@ -90,18 +92,22 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
     return null;
   };
 
-  let refused = { text: '', until: 0 };
-  const tell = (text: string): void => {
-    refused = { text, until: ctx.clock() + REFUSED_MS };
+  let told = { text: '', good: false, until: 0 };
+  const tell = (text: string, good = false): void => {
+    told = { text, good, until: ctx.clock() + REFUSED_MS };
   };
   const answer = (result: Promise<IntentResult>): void =>
     void result.then((r) => tell(r.ok ? '' : (REFUSALS[r.code] ?? `Refused (${r.code}).`)));
+  const callers: ((square: string) => void)[] = [];
   const input = new BoardInput({
     seat: mySeat,
     standing: () => me()?.position ?? null,
     offer: (from, to, promotion) => answer(ctx.send(OfferIntent, { from, to, ...(promotion && { promotion }) })),
     back: (offer) => answer(ctx.send(BackIntent, { offer })),
     stepIn: (square) => answer(ctx.send(StepInIntent, { square })),
+    call: (square) => {
+      for (const listener of callers) listener(square);
+    },
   });
   ctx.onTileClick((tile, button) => button === 'primary' && input.click(tile));
   for (let n = 1; n <= 9; n++) ctx.bind(`Digit${n}`, `Back offer ${n}`, () => input.key(n));
@@ -223,12 +229,12 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
       notes: notes.map((line) => line()).filter((line) => line !== ''),
       now,
     });
-    const text = now < refused.until ? refused.text : '';
+    const text = now < told.until ? told.text : '';
     // The page is only touched when the words change.
     const next = JSON.stringify([content, text]);
     if (next === shown) return;
     shown = next;
-    renderHud(words, content, text);
+    renderHud(words, content, text, told.good);
   });
   return {
     seat: () => {
@@ -239,6 +245,7 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
       made.push(make);
       extras?.append(make());
     },
+    onCall: (listener) => callers.push(listener),
     note: (line) => notes.push(line),
     rules: (page) => morePages.push(page),
     tell,

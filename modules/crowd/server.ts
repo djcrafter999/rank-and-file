@@ -4,7 +4,7 @@ import type { EntityId } from '@flagstone-engine/schema';
 import { OK, reject } from '@flagstone-engine/sim';
 import { MatchStarted, MovePlayed } from '../board/shared.ts';
 import { CrowdMatch } from './match.ts';
-import { crowdModule, HeckleIntent, heckleText, Mine, PointOfOrder, PointOfOrderIntent, SIDE_CHANNEL } from './shared.ts';
+import { CalledIt, CallIntent, crowdModule, HeckleIntent, heckleText, Mine, PointOfOrder, PointOfOrderIntent, SIDE_CHANNEL } from './shared.ts';
 
 export const crowd = defineServer(crowdModule, (ctx) => {
   const board = ctx.use('board');
@@ -60,8 +60,33 @@ export const crowd = defineServer(crowdModule, (ctx) => {
     return OK;
   });
 
+  // Calling (R33). A call may change until the move is chosen, and only its caller is told of it.
+  ctx.intent(CallIntent, (_instance, entity, { square }) => {
+    // It is the other side's turn exactly when that is why the player may not act.
+    const why = board.notNow(entity);
+    if (why === null || why === 'forced_move') return reject('your_own_turn');
+    const seat = board.seat(entity);
+    const match = matches.get(seat?.board ?? '');
+    if (why !== 'not_your_turn' || seat === undefined || match === undefined) return reject(why);
+    const piece = board.pieceAt(seat.board, square);
+    if (piece === null || piece.side === seat.side) return reject('not_their_piece');
+    match.calls.set(entity, square);
+    return OK;
+  });
+
   // Every turn that does not end the match ends with a move.
-  ctx.on(MovePlayed, (_instance, { board: id }) => matches.get(id)?.endTurn());
+  ctx.on(MovePlayed, (instance, { board: id, piece, from, to }) => {
+    const match = matches.get(id);
+    if (match === undefined) return;
+    for (const [player, square] of match.calls) {
+      // Someone who has left the match since has no call any more.
+      if (square !== from || board.seatedAt(player) !== id) continue;
+      const called = { board: id, player, piece, from, to };
+      instance.events.emit(CalledIt, called);
+      ctx.notify(CalledIt, called, [player]);
+    }
+    match.endTurn();
+  });
 
   // Tells each seated player what is theirs, when it changes.
   const told = new Map<EntityId, string>();

@@ -88,7 +88,7 @@ export function hudContent(input: {
         if (side === null) return "You are watching. Stand on a side's bench to join it.";
         if (!yours)
           return bench === null
-            ? `You are ${SIDE_NAMES[side]}. Wait for your turn.`
+            ? `You are ${SIDE_NAMES[side]}. It is their turn.`
             : `You are ${SIDE_NAMES[side]}, on the bench. Click a statue and press B to step in.`;
         if (bench !== null && ballot?.offersLeft !== 0)
           return 'You are on the bench and still have a say: offer any move, or back one. Or click a statue and press B to step in.';
@@ -162,6 +162,7 @@ export const HUD_STYLE = `
 .rf-hud-note { margin-top: 2px; }
 .rf-hud-hint { margin-top: 8px; color: #cbbf9f; }
 .rf-hud-refused { margin-top: 6px; color: #ff8f7d; }
+.rf-hud-good { margin-top: 6px; color: #f2c14e; }
 .rf-hud-buttons { display: flex; gap: 6px; margin-top: 8px; }
 .rf-button { padding: 4px 10px; border: 1px solid #7a705a; border-radius: 4px; background: #3a352b; color: #f4ecd8;
   font: inherit; cursor: pointer; }
@@ -170,7 +171,7 @@ export const HUD_STYLE = `
 `;
 
 /** Puts the content into the HUD's element. Text only: names come from players. */
-export function renderHud(root: HTMLElement, content: HudContent, refused: string): void {
+export function renderHud(root: HTMLElement, content: HudContent, told: string, good: boolean): void {
   const el = (tag: string, className: string, text = '', ...children: HTMLElement[]): HTMLElement => {
     const e = document.createElement(tag);
     e.className = className;
@@ -204,6 +205,6 @@ export function renderHud(root: HTMLElement, content: HudContent, refused: strin
       ),
     ),
     ...(content.hint === '' ? [] : [el('div', 'rf-hud-hint', content.hint)]),
-    ...(refused === '' ? [] : [el('div', 'rf-hud-refused', refused)]),
+    ...(told === '' ? [] : [el('div', good ? 'rf-hud-good' : 'rf-hud-refused', told)]),
   );
 }

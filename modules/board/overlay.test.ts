@@ -200,7 +200,7 @@ scenario('the turn panel names the turn, the clock and the offers, and backers o
   });
   expect(hud(ann).offers[0]?.backers.split(', ').sort()).toEqual(['ann', 'bea']);
   expect(hud(cal).offers[0]).toMatchObject({ weight: 3, mine: false, backers: '' });
-  expect(hud(cal).hint).toBe('You are Soot. Wait for your turn.');
+  expect(hud(cal).hint).toBe('You are Soot. It is their turn.');
 });
 
 scenario('the turn panel shows inside the enclosure only', async (t) => {

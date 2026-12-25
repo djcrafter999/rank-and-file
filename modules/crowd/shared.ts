@@ -1,4 +1,5 @@
 import { z } from '@flagstone-engine/schema';
+import { KINDS } from '../chess/rules.ts';
 import { defineComponent, defineEvent, defineIntent, defineModule } from '@flagstone-engine/sim';
 
 /** The chat channel of one side of one match (R30). Its ID starts with the module's, as the chat module asks. */
@@ -41,12 +42,32 @@ export const PointOfOrder = defineEvent({
   broadcast: true,
 });
 
+const SquareSchema = z.string().regex(/^[a-h][1-8]$/);
+
+/** Call one of the other side's pieces on their turn: the one you think will move (R33). */
+export const CallIntent = defineIntent({ name: 'crowd:call', schema: z.strictObject({ square: SquareSchema }) });
+
+/** The piece a player called is the one that moved. Sent only to them. */
+export const CalledIt = defineEvent({
+  name: 'crowd:calledIt',
+  schema: z.strictObject({
+    board: z.string(),
+    player: z.number().int(),
+    piece: z.enum(KINDS),
+    from: SquareSchema,
+    to: SquareSchema,
+  }),
+  broadcast: false,
+});
+
 /** What only a seated player is told of their own part in the crowd. */
 export const Mine = defineComponent({
   id: 'crowd:mine',
   schema: z.strictObject({
     /** They still have their point of order this match (R32). */
     pointOfOrder: z.boolean(),
+    /** The square of the piece they called this turn (R33). */
+    call: SquareSchema.nullable(),
   }),
   version: 1,
   persist: false,
@@ -60,6 +81,8 @@ export const REFUSALS: Readonly<Record<string, string>> = {
   move_being_played: 'A move is being played.',
   forced_move: 'There is only one legal move, so there is nothing to talk over.',
   no_match: 'No match is running.',
+  your_own_turn: 'Call a piece on the other side\'s turn.',
+  not_their_piece: 'That is not one of their pieces.',
   order_spent: 'You have raised your point of order for this match.',
   order_taken: 'This turn has had its point of order.',
   no_such_heckle: 'That is not one of the heckles.',
@@ -72,10 +95,10 @@ export const REFUSALS: Readonly<Record<string, string>> = {
 export const crowdModule = defineModule({
   id: 'crowd',
   version: '0.1.0',
-  dependsOn: ['board', 'chat', 'flags'],
+  dependsOn: ['chess', 'board', 'chat', 'flags'],
   configSchema: CrowdConfigSchema,
   contentTypes: { heckles: HeckleSchema },
   components: { Mine },
-  intents: { HeckleIntent, PointOfOrderIntent },
-  events: { PointOfOrder },
+  intents: { HeckleIntent, PointOfOrderIntent, CallIntent },
+  events: { PointOfOrder, CalledIt },
 });
