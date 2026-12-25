@@ -1,0 +1,71 @@
+import { fileURLToPath } from 'node:url';
+import type { EntityId, MapId } from '@flagstone-engine/schema';
+import { openProject } from '@flagstone-engine/server';
+import { type MapInstance, Position } from '@flagstone-engine/sim';
+import { type ScenarioContext, type StartGameOptions, type TestWorld } from '@flagstone-engine/testkit';
+import type { BoardDef } from './shared.ts';
+
+/** Helpers for the module's scenario tests. */
+
+const game = fileURLToPath(new URL('../..', import.meta.url));
+export const GREEN = 'rank-and-file:midsummer_cross' as MapId;
+export const WELL = 'rank-and-file:well_dispute';
+export const HEDGE = 'rank-and-file:hedge_dispute';
+
+export interface BoardGame extends StartGameOptions {
+  /** Changes to the Well Dispute's definition. */
+  readonly well?: Partial<BoardDef>;
+  /** Puts a second board, like the Well Dispute, on the grass at (78,16). */
+  readonly second?: boolean;
+}
+
+/** Starts the game, with its boards changed for the test. */
+export async function boardGame(t: ScenarioContext, options: BoardGame = {}): Promise<TestWorld> {
+  const { well = {}, second = false, ...rest } = options;
+  const { project } = await openProject(game);
+  const green = project?.maps.get(GREEN);
+  const boards = project?.content.get('boards') as Map<string, { value: unknown }> | undefined;
+  const entry = boards?.get(WELL);
+  if (project === null || green === undefined || boards === undefined || entry === undefined)
+    throw new Error('The game does not load.');
+  const changed = { ...entry, value: { ...(entry.value as BoardDef), ...well } };
+  boards.set(WELL, changed);
+  if (second) {
+    boards.set(HEDGE, changed);
+    green.entities.push({ id: 'second', type: 'board_anchor', x: 78, y: 16, floor: 0, props: { board: HEDGE } });
+  }
+  return t.startGame(project, rest);
+}
+
+export function greenOf(world: TestWorld): MapInstance {
+  const instance = world.instance(GREEN);
+  if (instance === undefined) throw new Error('The green is not running.');
+  return instance;
+}
+
+/** The tile of a square of the Well Dispute: a1 is (21,24). */
+export function tileOf(square: string, anchor = { x: 20, y: 16 }): { x: number; y: number } {
+  return { x: anchor.x + 1 + 'abcdefgh'.indexOf(square.charAt(0)), y: anchor.y + 9 - Number(square.charAt(1)) };
+}
+
+/** Where an entity stands, on the server. */
+export function at(world: TestWorld, entity: number): { x: number; y: number } | undefined {
+  const p = greenOf(world).entities.get(entity as EntityId, Position);
+  return p === undefined ? undefined : { x: p.x, y: p.y };
+}
+
+/** Runs a command that must work. */
+export function run(world: TestWorld, line: string): string {
+  const result = world.command(line);
+  if (!result.ok) throw new Error(`${line}: ${result.output}`);
+  return result.output;
+}
+
+/** Moves players to squares of the Well Dispute, as an admin. */
+export async function place(world: TestWorld, places: Readonly<Record<string, string>>): Promise<void> {
+  for (const [name, square] of Object.entries(places)) {
+    const { x, y } = tileOf(square);
+    run(world, `teleport ${name} ${x} ${y}`);
+  }
+  await world.advance({ ticks: 1 });
+}

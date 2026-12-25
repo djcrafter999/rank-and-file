@@ -1,0 +1,9 @@
+{
+  "name": "The Well Dispute",
+  "variant": "standard",
+  "clockMs": 30000,
+  "minimum": 2,
+  "most": 16,
+  "duskMoves": 60,
+  "umpire": "rank-and-file:umpire_hob"
+}
