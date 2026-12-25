@@ -156,7 +156,9 @@ the default 10 s, 5 characters an account.
   module. Board records and the whole Long Game live in the modules'
   key-value stores, which the engine writes at once, not with the 10
   second character save. After a crash a character's honours can be
-  up to 10 seconds behind a board record; that is accepted.
+  up to 10 seconds behind a board record; that is accepted. The store writes one key at a time, so when the Long Game has more than
+  one to write it first puts them all under one key, and the next start
+  finishes the job (`tests/drills.test.ts` stops the server between each two).
 - **Admin commands the game relies on:** the engine's `chat:mute`,
   `flags:show` and `flags:set`, and the game's own `board:*` and
   `longgame:*` commands in content.md.

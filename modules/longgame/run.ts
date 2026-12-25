@@ -25,6 +25,8 @@ const SAVE_MS = 1000;
 export const GAME_KEY = 'game';
 export const CHRONICLE_KEY = 'chronicle';
 export const OWED_KEY = 'owed';
+/** All three together, only while they are being written one after the other. */
+export const PENDING_KEY = 'pending';
 
 const EarnedSchema = z.strictObject({ votes: z.number().int().min(0), wins: z.number().int().min(0) });
 type Earned = z.output<typeof EarnedSchema>;
@@ -65,6 +67,7 @@ export class LongGameRun {
     this.says = ctx.use('board').linesOf(def.tallykeeper);
     if (this.says === undefined) ctx.log(`${place.props.game} names the tallykeeper '${def.tallykeeper}', who has no lines in content/umpire_lines.`);
     this.rules = { turnTicks: ctx.world.ticksFor(def.clockMs), offersPerPlayer, offersPerTurn };
+    this.finishWriting();
     this.chronicle = this.read(CHRONICLE_KEY, ChronicleSchema, NO_GAMES);
     this.owed = this.read(OWED_KEY, OwedSchema, {});
     this.saved = { chronicle: this.chronicle, owed: this.owed };
@@ -92,14 +95,32 @@ export class LongGameRun {
     return read.success ? read.data : none;
   }
 
-  /** Writes what has changed since the last time, all in one tick, so a game is never in the chronicle and still running. */
+  /**
+   * Writes what has changed since the last time. The store writes one key at
+   * a time, and a server can stop between two of them. So when more than the
+   * game has changed, all of it is first written under one key, and the next
+   * start finishes the job: a game is never in the chronicle and still running.
+   */
   private save(): void {
     const { store } = this.ctx;
     const { chronicle, owed } = this;
-    if (this.saved.chronicle !== chronicle) store.set(CHRONICLE_KEY, chronicle);
-    if (this.saved.owed !== owed) store.set(OWED_KEY, owed);
+    const game = this.game.save();
+    if (this.saved.chronicle === chronicle && this.saved.owed === owed) {
+      store.set(GAME_KEY, game);
+      return;
+    }
+    store.set(PENDING_KEY, { [CHRONICLE_KEY]: chronicle, [OWED_KEY]: owed, [GAME_KEY]: game });
+    this.finishWriting();
     this.saved = { chronicle, owed };
-    store.set(GAME_KEY, this.game.save());
+  }
+
+  /** Writes out what a save has put aside, if there is any. Doing it twice does no harm. */
+  private finishWriting(): void {
+    const { store } = this.ctx;
+    const pending = store.get(PENDING_KEY);
+    if (pending === undefined) return;
+    for (const [key, value] of Object.entries(pending as Record<string, unknown>)) store.set(key, value as never);
+    store.delete(PENDING_KEY);
   }
 
   /** The map copy the board is on. The green is shared, so there is one. */
