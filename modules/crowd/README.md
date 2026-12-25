@@ -41,10 +41,10 @@ also raised for the server's own modules.
 
 ## Honours (R35)
 
-Fourteen counters saved with the character by the flags module, named
+Sixteen counters saved with the character by the flags module, named
 `rank-and-file:<honour>`; `HONOURS` in `shared.ts` lists them and
 `docs/content.md` says when each goes up. `honours.ts` raises them from the
-events of `board` and of this module. "Your own piece" is the player seated as
+events of `board`, of `longgame` and of this module. "Your own piece" is the player seated as
 the piece that moved, whoever offered the move. A mate counts as a check too.
 A move the Umpire plays is nobody's offer, and `board:reset` counts nothing.
 

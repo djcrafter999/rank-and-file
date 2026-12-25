@@ -1,4 +1,4 @@
-import type { EntityId } from '@flagstone-engine/schema';
+import { type EntityId, z } from '@flagstone-engine/schema';
 import type { PlacedOf, ServerContext } from '@flagstone-engine/server';
 import { type ComponentValue, type MapInstance, Name, PlayerControlled, Position, Unsaved } from '@flagstone-engine/sim';
 import { placeStatue, recutStatue } from '../board/figures.ts';
@@ -9,7 +9,7 @@ import * as chess from '../chess/rules.ts';
 import { type Chronicle, ChronicleSchema, NO_GAMES, withGame } from './chronicle.ts';
 import { LongGame, type TurnRules, type Voter } from './game.ts';
 import type {} from '@flagstone-engine/flags/shared';
-import { LongBallot, type LongGameDef, LongGameEnded, type longgameModule, LongGameState, LongMovePlayed, type LongOfferView, VILLAGE_FLAG, villageOf, VILLAGES } from './shared.ts';
+import { LongBallot, type LongGameDef, LongGameEnded, LongGameHonoured, type longgameModule, LongGameState, LongMovePlayed, type LongOfferView, VILLAGE_FLAG, villageOf, VILLAGES } from './shared.ts';
 
 type Ctx = ServerContext<typeof longgameModule>;
 
@@ -22,6 +22,12 @@ const SAVE_MS = 1000;
 /** Where the game is in the module's store. */
 export const GAME_KEY = 'game';
 export const CHRONICLE_KEY = 'chronicle';
+export const OWED_KEY = 'owed';
+
+const EarnedSchema = z.strictObject({ votes: z.number().int().min(0), wins: z.number().int().min(0) });
+type Earned = z.output<typeof EarnedSchema>;
+/** By character. */
+const OwedSchema = z.record(z.string(), EarnedSchema);
 
 /** The Long Game on the map: its statues, and everyone who comes to it. */
 export class LongGameRun {
@@ -32,8 +38,10 @@ export class LongGameRun {
   chronicle: Chronicle;
   private stateEntity: EntityId | null = null;
   private sent = '';
-  /** The chronicle as it was last written. */
-  private saved: Chronicle | null = null;
+  /** What characters earned while they were away. */
+  private owed: Readonly<Record<string, Earned>>;
+  /** The chronicle and the honours owed as they were last written. */
+  private saved: { readonly chronicle: Chronicle; readonly owed: Readonly<Record<string, Earned>> };
   private readonly ctx: Ctx;
   private readonly place: PlacedOf<unknown>;
   private readonly rules: TurnRules;
@@ -47,7 +55,9 @@ export class LongGameRun {
     this.place = place;
     const { offersPerPlayer, offersPerTurn } = ctx.use('board').config;
     this.rules = { turnTicks: ctx.world.ticksFor(def.clockMs), offersPerPlayer, offersPerTurn };
-    this.chronicle = this.loadChronicle();
+    this.chronicle = this.read(CHRONICLE_KEY, ChronicleSchema, NO_GAMES);
+    this.owed = this.read(OWED_KEY, OwedSchema, {});
+    this.saved = { chronicle: this.chronicle, owed: this.owed };
     this.game = this.load();
     this.endsAt = ctx.world.tick + this.game.ticksLeft;
   }
@@ -63,19 +73,22 @@ export class LongGameRun {
     }
   }
 
-  private loadChronicle(): Chronicle {
-    const saved = this.ctx.store.get(CHRONICLE_KEY);
-    if (saved === undefined) return NO_GAMES;
-    const read = ChronicleSchema.safeParse(saved);
-    if (!read.success) this.ctx.log(`The saved chronicle does not read, so a new one starts: ${read.error.message}`);
-    return read.success ? read.data : NO_GAMES;
+  /** Reads something else the module saves; what does not read is logged and left out. */
+  private read<T>(key: string, schema: z.ZodType<T>, none: T): T {
+    const saved = this.ctx.store.get(key);
+    if (saved === undefined) return none;
+    const read = schema.safeParse(saved);
+    if (!read.success) this.ctx.log(`What is saved under '${key}' does not read, so it starts anew: ${read.error.message}`);
+    return read.success ? read.data : none;
   }
 
   /** Writes what has changed since the last time, all in one tick, so a game is never in the chronicle and still running. */
   private save(): void {
     const { store } = this.ctx;
-    if (this.saved !== this.chronicle) store.set(CHRONICLE_KEY, this.chronicle);
-    this.saved = this.chronicle;
+    const { chronicle, owed } = this;
+    if (this.saved.chronicle !== chronicle) store.set(CHRONICLE_KEY, chronicle);
+    if (this.saved.owed !== owed) store.set(OWED_KEY, owed);
+    this.saved = { chronicle, owed };
     store.set(GAME_KEY, this.game.save());
   }
 
@@ -152,6 +165,7 @@ export class LongGameRun {
     const move = offer?.move ?? legal[this.ctx.world.rng.int(0, legal.length - 1)];
     // A game with no legal move has a result.
     if (move === undefined) return;
+    const voters = [...game.backs.keys()];
     const { piece, promotion, taken, takenOn, rook } = game.play(move);
     this.endsAt = this.ctx.world.tick + game.ticksLeft;
     // As on any board (R14): the taken piece leaves first, then the mover goes to its square, then in castling the rook.
@@ -174,7 +188,29 @@ export class LongGameRun {
       by: offer?.byName ?? null,
       ...(promotion && { promotion }),
     });
+    for (const character of voters) this.honour(character, { votes: 1, wins: 0 });
     if (game.result !== null) this.finish(game.result);
+  }
+
+  /** Credits a character, or notes it down until they come back (R35). */
+  private honour(character: string, { votes, wins }: Earned): void {
+    const { world } = this.ctx;
+    const player = this.ctx.players().find(({ entity }) => world.instanceOf(entity)?.entities.get(entity, PlayerControlled)?.characterId === character);
+    if (player === undefined) {
+      const owed = this.owed[character] ?? { votes: 0, wins: 0 };
+      this.owed = { ...this.owed, [character]: { votes: owed.votes + votes, wins: owed.wins + wins } };
+      return;
+    }
+    world.instanceOf(player.entity)?.events.emit(LongGameHonoured, { player: player.entity, votes, wins });
+  }
+
+  /** Someone came into the world: gives them what they earned while they were away. */
+  settle(instance: MapInstance, entity: EntityId): void {
+    const character = instance.entities.get(entity, PlayerControlled)?.characterId ?? '';
+    const { [character]: owed, ...rest } = this.owed;
+    if (owed === undefined) return;
+    this.owed = rest;
+    instance.events.emit(LongGameHonoured, { player: entity, ...owed });
   }
 
   /** Writes the game into the chronicle. Its last position stands until the next game (R38). */
@@ -182,6 +218,7 @@ export class LongGameRun {
     const { moves, backers } = this.game;
     this.chronicle = withGame(this.chronicle, { ...result, moves: moves.length, backers: { chalk: backers.chalk.size, soot: backers.soot.size } });
     this.instance.events.emit(LongGameEnded, result);
+    if (result.winner !== null) for (const character of backers[result.winner]) this.honour(character, { votes: 0, wins: 1 });
   }
 
   private startGame(): void {

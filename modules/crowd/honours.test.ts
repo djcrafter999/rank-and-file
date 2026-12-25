@@ -3,6 +3,7 @@ import { scenario, type TestWorld } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import { WELCOMED } from '../board/shared.ts';
 import { back, boardGame, offer, playMove, run, seated, WELL } from '../board/testing.ts';
+import { offer as longOffer, villagers } from '../longgame/testing.ts';
 import type { Honour } from './shared.ts';
 
 type Counts = Partial<Record<Honour, number>>;
@@ -205,3 +206,52 @@ scenario('R35: a reset changes no honour, and honours are still there after logg
   world.restart();
   expect(honours(world, await world.bot('ann'))).toEqual(mine);
 });
+
+scenario('R35: longgame_votes goes up for a back held when a move is played, and not for having none', async (t) => {
+  const world = await boardGame(t);
+  const { una, ulf, ned } = await villagers(world, { una: 'upper_cross', ulf: 'upper_cross', ned: 'nether_cross' });
+  const got = await added(world, [una, ulf, ned], async () => {
+    expect(await longOffer(una, 'e2e4')).toEqual({ ok: true });
+    run(world, 'longgame:advance');
+    await world.advance({ ticks: 1 });
+    // Nobody backed this one, so the Tallykeeper plays it.
+    run(world, 'longgame:advance');
+    await world.advance({ ticks: 1 });
+  });
+  expect(got).toEqual([{ longgame_votes: 1 }, {}, {}]);
+});
+
+scenario('R35: longgame_wins goes up for everyone who backed for the winners once, also for those away at the end', async (t) => {
+  const world = await boardGame(t);
+  const { una, ulf, ned, nan, nel } = await villagers(world, {
+    una: 'upper_cross', ulf: 'upper_cross', ned: 'nether_cross', nan: 'nether_cross', nel: 'nether_cross',
+  });
+  const turn = async (bot: Bot, move: string) => {
+    expect(await longOffer(bot, move)).toEqual({ ok: true });
+    return () => run(world, 'longgame:advance');
+  };
+  const before = honours(world, ned);
+  const got = await added(world, [una, ulf, nan, nel], async () => {
+    (await turn(una, 'f2f3'))();
+    const play = await turn(ned, 'e7e5');
+    // Ned leaves with their voice still on the move.
+    ned.close();
+    await world.advance({ seconds: 11 });
+    expect(world.server.players().map((p) => p.name)).not.toContain('ned');
+    play();
+    (await turn(una, 'g2g4'))();
+    (await turn(nan, 'd8h4'))();
+    await world.advance({ ticks: 20 });
+  });
+  expect(got).toEqual([{ longgame_votes: 2 }, {}, { longgame_votes: 1, longgame_wins: 1 }, {}]);
+
+  // What Ned is owed outlives a restart, and is given once.
+  world.restart();
+  for (let visit = 0; visit < 2; visit++) {
+    const back = await world.bot('ned');
+    await world.advance({ ticks: 1 });
+    expect(honours(world, back)).toEqual({ ...before, longgame_votes: 1, longgame_wins: 1 });
+    back.close();
+    await world.advance({ ticks: 20 });
+  }
+}, 30_000);

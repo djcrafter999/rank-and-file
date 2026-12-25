@@ -2,7 +2,7 @@ import { capture } from '@flagstone-engine/cli';
 import { villagers } from './helpers.ts';
 
 /**
- * Three Long Games to their mates, the last on camera, and the Tally Stone.
+ * Three Long Games to their mates, the last on camera, the Tally Stone, and the honours of a player who backed once.
  *   npx flagstone capture captures/tally.ts --as ann
  */
 export const tally = capture(async (c) => {
@@ -17,10 +17,16 @@ export const tally = capture(async (c) => {
     }
   };
   const FOOLS = [['una', 'f2f3'], ['ned', 'e7e5'], ['ulf', 'g2g4']] as const;
-  const FOUR_MOVES = [['una', 'e2e4'], ['ned', 'e7e5'], ['ulf', 'f1c4'], ['nan', 'b8c6'], ['una', 'd1h5'], ['ned', 'g8f6'], ['ulf', 'h5f7']] as const;
+  const FOUR_MOVES = [['una', 'e2e4'], ['ned', 'e7e5'], ['ulf', 'f1c4'], ['nan', 'b8c6'], ['una', 'd1h5'], ['ned', 'g8f6']] as const;
   await play([...FOOLS, ['nan', 'd8h4']]);
   await c.admin('longgame:advance');
   await play(FOUR_MOVES);
+  // The player's own voice is on the mate.
+  await bots.ulf.intent('longgame:offer', { from: 'h5', to: 'f7' });
+  await says('longturn', 'offered by ulf');
+  await c.player.press('1');
+  await c.wait(500);
+  await c.admin('longgame:advance');
   await c.admin('longgame:advance');
   await play(FOOLS);
   await says('longturn', 'Soot to move');
@@ -39,4 +45,9 @@ export const tally = capture(async (c) => {
   await says('tally', '3. Nether Cross, checkmate');
   await c.wait(300);
   await c.shot('tally', { clip: 'page' });
+  await c.player.click(60, 40);
+  await c.player.press('h');
+  await says('honours', 'Long Game wins');
+  await c.wait(300);
+  await c.shot('long-honours', { clip: 'page' });
 });

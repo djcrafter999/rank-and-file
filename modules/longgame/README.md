@@ -42,7 +42,8 @@ click on it opens the tally in the `board` module's record panel.
 
 The game is saved in the module's store under `game`, once a second: where it
 began, its moves, the ticks left, the offers, the backs and who has backed in
-it. The chronicle is under `chronicle`, written with the game when one ends. Both are read at boot,
+it. The chronicle is under `chronicle`, written with the game when one ends, and
+what characters earned while they were away under `owed`. All are read at boot,
 so after a crash at most the last second is gone, and time while the server is
 down does not count. One that does not read is logged, and a new one starts.
 
@@ -63,6 +64,10 @@ Long Game's own, and `REFUSALS` in the `board` module for the rest.
   when nobody did.
 - `longgame:ended` `{ winner, how }`, broadcast: a game ended. How is `checkmate`,
   or a draw with no winner: `stalemate`, `repetition`, `fifty_moves` or `material`.
+- `longgame:honoured` `{ player, votes, wins }`, for the server's own modules:
+  a move was played while the player held a back, or their village won a game they
+  backed in (R35). A character who was away has theirs on their next login. The
+  `crowd` module counts them.
 
 ## Components
 
