@@ -35,6 +35,28 @@ the moves each side has before dusk. The
 settings every board shares (countdown, waits, offer caps) are the module's
 config; `npx flagstone docs module board` lists both.
 
+`umpire_lines`: an Umpire (the `figure` a board's `umpire` names), their shown
+name and picture, and their lines for each of 21 events (`UMPIRE_EVENTS` in
+`umpire.ts`). The world's seeded generator picks among an event's lines. A
+line may hold blanks the board fills in, and `validate` refuses any other:
+
+| Blank | In |
+|-------|----|
+| `{side}` | the side it is about: countdown cancelled, match start, check, capture, promotion, castling, dither, forced move, point of order, early play, last ten seconds |
+| `{piece}` | capture, promotion |
+| `{seconds}` | countdown start, point of order |
+| `{minimum}` | gathering call |
+| `{marks}`, `{limit}` | dither |
+| `{winner}`, `{loser}` | checkmate, white flag, forfeit, abandoned side, and `dusk.won` |
+| `{why}` | automatic draw: the set's own `draws` |
+| `{result}` | dusk rule: the set's own `dusk` |
+| `{board}` | gathering, the countdown, match start and every ending |
+
+The Umpire is a plain figure at the enclosure's Umpire tile. The module puts it
+there at boot, it blocks its tile, and it is never saved. What they say goes to
+everyone in the enclosure as a line of chat, and floats over their head.
+Clicking them opens the rules panel.
+
 ## Intents
 
 - `board:offer` `{ from, to, promotion? }` (`e2`, `e4`): offers a move at the
@@ -71,6 +93,8 @@ Players are given as entity IDs. All are broadcast except `board:moveBacked`.
   another piece.
 - `board:steppedIn` `{ board, side, square, player }`: a player took a
   statue's place.
+- `board:umpireSays` `{ board, umpire, speaker, about, text }`: an Umpire said a
+  line. Sent only to the players in the enclosure.
 - `board:dither` `{ board, side, marks }`: a turn ended with no offer.
 - `board:matchEnded` `{ board, winner, how, players }`: how is `checkmate`, or a draw
   with no winner: `stalemate`, `repetition`, `fifty_moves` or
@@ -87,6 +111,7 @@ Players are given as entity IDs. All are broadcast except `board:moveBacked`.
 - `board:roster`, on the same entity: who is seated, on which side and as
   which piece. A piece with no player is a statue.
 - `board:seat`, on a player: their board, side and square (none on the bench).
+- `board:umpire`, on an Umpire's figure: their board.
 - `board:switches`, on a seated player and sent only to them: their own white
   flag and offer to shake hands.
 - `board:ballot`, on a seated player and sent only to them: their back,
@@ -103,7 +128,8 @@ Players are given as entity IDs. All are broadcast except `board:moveBacked`.
 - The Players panel (key R) lists both sides with their pieces and dither
   marks. A seated player also has the two switches and Leave match there,
   which asks once more.
-- The rules panel, from the Rules button on the turn panel, has the voting
+- The rules panel, from the Rules button on the turn panel or a click on the
+  Umpire, has the voting
   rules a page at a time, with the numbers of the board you are at.
 - Click one of your side's pieces, then a green square, to offer. With
   nothing picked, clicking a square your own piece can reach offers that
@@ -127,7 +153,7 @@ Players are given as entity IDs. All are broadcast except `board:moveBacked`.
 
 ## Files
 
-`layout.ts` is the shape of an enclosure, `run.ts` one board and its match,
+`layout.ts` is the shape of an enclosure, `umpire.ts` the Umpire's lines, `run.ts` one board and its match,
 `commands.ts` the commands. In the browser, `view.ts` reads the board's
 state, `overlay.ts` lists what to draw, `input.ts` turns clicks and keys into
 intents `hud.ts` is the turn panel and `roster.ts` the Players panel and

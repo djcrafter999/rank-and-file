@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 import * as chess from '../chess/rules.ts';
 import { hudContent } from './hud.ts';
 import { BoardState } from './shared.ts';
-import { boardGame, lines, playMove, seated, WELL } from './testing.ts';
+import { boardGame, ENDINGS, hob, playMove, said, seated, WELL } from './testing.ts';
 import { boardView } from './view.ts';
 
 /**
@@ -52,7 +52,7 @@ scenario(
     const { ann, cal } = await seated(world, { ann: 'e1', cal: 'e8' }, '4k3/8/pppppppp/8/8/PPPPPPPP/8/R3K3 w');
     expect(await shuffleToTheEnd(world, ann, cal)).toBe(120);
     expect(endOf(ann)).toEqual({ board: WELL, winner: 'chalk', how: 'dusk', players: expect.any(Array) });
-    expect(lines(cal)).toEqual(['It is dusk, and the pieces are counted. Chalk wins The Well Dispute on points.']);
+    expect(said(cal, ...ENDINGS)).toEqual([hob('dusk_rule', { result: 'Chalk wins on points.' })]);
   },
   120_000,
 );
@@ -64,7 +64,7 @@ scenario(
     const { ann, cal } = await seated(world, { ann: 'e1', cal: 'e8' }, 'r3k3/8/pppppppp/8/8/PPPPPPPP/8/R3K3 w');
     expect(await shuffleToTheEnd(world, ann, cal)).toBe(120);
     expect(endOf(ann)).toEqual({ board: WELL, winner: null, how: 'dusk', players: expect.any(Array) });
-    expect(lines(cal)).toEqual(['It is dusk, and the pieces left count the same. The Well Dispute is a draw.']);
+    expect(said(cal, ...ENDINGS)).toEqual([hob('dusk_rule', { result: 'It comes out level. A draw.' })]);
   },
   120_000,
 );

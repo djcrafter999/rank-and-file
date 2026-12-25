@@ -1,7 +1,7 @@
 import { scenario, type TestWorld } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import { applyMove, legalMoves, readPosition, squareName, START, startPosition, writePosition } from '../chess/rules.ts';
-import { back, boardGame, lines, offer, run, seated, WELL } from './testing.ts';
+import { back, boardGame, ENDINGS, hob, offer, run, said, seated, WELL } from './testing.ts';
 
 /** Ticks until the position changes, from now. */
 async function ticksToMove(world: TestWorld, limit = 700): Promise<number> {
@@ -139,10 +139,10 @@ scenario("R12: a side's third turn with no offer forfeits the match", async (t) 
     [1, 2, 3].map((n) => ({ board: WELL, side: 'chalk', marks: n })),
   );
   expect(ann.events().find((e) => e.name === 'board:matchEnded')?.data).toEqual({ board: WELL, winner: 'soot', how: 'dithers', players: expect.any(Array) });
-  expect(lines(cal)).toEqual([
-    'No offer from Chalk, so the Umpire moves for them. Dither mark 1 of 3.',
-    'No offer from Chalk, so the Umpire moves for them. Dither mark 2 of 3.',
-    'Chalk has dithered too often and forfeits. Soot wins The Well Dispute.',
+  expect(said(cal, 'dither', ...ENDINGS)).toEqual([
+    hob('dither', { side: 'Chalk', marks: 1, limit: 3 }),
+    hob('dither', { side: 'Chalk', marks: 2, limit: 3 }),
+    hob('forfeit', { winner: 'Soot', loser: 'Chalk' }),
   ]);
 });
 

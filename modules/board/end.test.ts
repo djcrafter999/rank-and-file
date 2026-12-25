@@ -1,7 +1,7 @@
 import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import { START } from '../chess/rules.ts';
-import { boardGame, greenOf, lines, playMove, run, seated, WELL } from './testing.ts';
+import { boardGame, ENDINGS, greenOf, hob, playMove, run, said, seated, WELL } from './testing.ts';
 
 const GATES = [
   [24, 16],
@@ -27,7 +27,7 @@ scenario('R20, R29: the four-move mate is a win for Chalk, and the board resets'
     how: 'checkmate',
     players: expect.any(Array),
   });
-  for (const bot of [ann, cal, eve]) expect(lines(bot)).toEqual(['Checkmate! Chalk wins The Well Dispute.']);
+  for (const bot of [ann, cal, eve]) expect(said(bot, ...ENDINGS)).toEqual([hob('checkmate', { winner: 'Chalk', loser: 'Soot' })]);
 
   // Everyone is free at once.
   expect(green.entities.ids().filter((id) => green.entities.componentsOf(id).some(([d, v]) =>
@@ -67,7 +67,7 @@ scenario('R20: a stalemate is a draw', async (t) => {
     how: 'stalemate',
     players: expect.any(Array),
   });
-  expect(lines(ann)).toEqual(['Stalemate. The Well Dispute is a draw.']);
+  expect(said(ann, ...ENDINGS)).toEqual([hob('stalemate')]);
 });
 
 scenario('R20: a check is announced to both sides and the stands, and not across the green', async (t) => {
@@ -78,7 +78,7 @@ scenario('R20: a check is announced to both sides and the stands, and not across
   world.command('teleport eve 17 20');
   await playMove(world, ann, 'b2b8');
   await world.advance({ ticks: 1 });
-  for (const bot of [ann, cal, eve]) expect(lines(bot)).toEqual(["Check! Soot's king is attacked."]);
-  expect(lines(far)).toEqual([]);
+  for (const bot of [ann, cal, eve]) expect(said(bot, 'check')).toEqual([hob('check', { side: 'Soot' })]);
+  expect(said(far)).toEqual([]);
   expect(world.server.modules.use('board').phase(WELL)).toBe('turn');
 });

@@ -1,5 +1,6 @@
 import { type EntityId, z } from '@flagstone-engine/schema';
 import { defineComponent, defineEvent, defineIntent, defineModule } from '@flagstone-engine/sim';
+import { UMPIRE_EVENTS, UmpireLinesSchema } from './umpire.ts';
 import { type Kind, KINDS, PROMOTIONS, type Side } from '../chess/rules.ts';
 
 /** Tile tags this module gives a meaning (`tags` in a tileset). */
@@ -37,7 +38,7 @@ export const BoardSchema = z.strictObject({
   minimum: z.number().int().min(1).describe('Players a side needs on its squares before the countdown runs (R2).'),
   most: z.number().int().min(1).describe('Most players a side can seat.'),
   duskMoves: z.number().int().positive().describe('Moves by each side after which the pieces are counted (R22).'),
-  umpire: z.string().min(1).describe('The figure beside the rope (from M3).'),
+  umpire: z.string().min(1).describe('The figure beside the rope: the `figure` of a line set in `umpire_lines`.'),
 });
 export type BoardDef = z.output<typeof BoardSchema>;
 
@@ -77,36 +78,34 @@ export const ResultSchema = z.strictObject({
 });
 export type Result = z.output<typeof ResultSchema>;
 
-const SIDE_NAMES = { chalk: 'Chalk', soot: 'Soot' } as const;
+/** A side's shown name. */
+export const SIDE_NAMES = { chalk: 'Chalk', soot: 'Soot' } as const;
 
-/** A result in a few words, for the turn panel, and as a sentence, for everyone in the enclosure. */
-export function resultWords({ winner, how }: Result, board: string): { readonly short: string; readonly line: string } {
+/** A result in a few words, for the turn panel. The Umpire says it in a sentence. */
+export function resultWords({ winner, how }: Result): string {
   const side = winner === null ? '' : SIDE_NAMES[winner];
   const loser = winner === 'chalk' ? SIDE_NAMES.soot : SIDE_NAMES.chalk;
-  const drawn = (short: string, why: string) => ({ short: `${short}: a draw`, line: `${why} ${board} is a draw.` });
   switch (how) {
     case 'checkmate':
-      return { short: `Checkmate: ${side} wins`, line: `Checkmate! ${side} wins ${board}.` };
+      return `Checkmate: ${side} wins`;
     case 'stalemate':
-      return drawn('Stalemate', 'Stalemate.');
+      return 'Stalemate: a draw';
     case 'repetition':
-      return drawn('Third repetition', 'The same position has come up three times.');
+      return 'Third repetition: a draw';
     case 'fifty_moves':
-      return drawn('Fifty quiet moves', 'Fifty moves each with nothing taken and no pawn moved.');
+      return 'Fifty quiet moves: a draw';
     case 'material':
-      return drawn('Too few pieces', 'Neither side has the pieces left to give mate.');
+      return 'Too few pieces: a draw';
     case 'dusk':
-      return winner === null
-        ? drawn('Dusk, equal points', 'It is dusk, and the pieces left count the same.')
-        : { short: `Dusk: ${side} wins on points`, line: `It is dusk, and the pieces are counted. ${side} wins ${board} on points.` };
+      return winner === null ? 'Dusk, equal points: a draw' : `Dusk: ${side} wins on points`;
     case 'dithers':
-      return { short: `Forfeit: ${side} wins`, line: `${loser} has dithered too often and forfeits. ${side} wins ${board}.` };
+      return `Forfeit: ${side} wins`;
     case 'resignation':
-      return { short: `${loser} resigns: ${side} wins`, line: `${loser} flies the white flag. ${side} wins ${board}.` };
+      return `${loser} resigns: ${side} wins`;
     case 'handshake':
-      return drawn('Hands shaken', 'Both sides shake hands.');
+      return 'Hands shaken: a draw';
     case 'abandoned':
-      return { short: `${loser} has gone: ${side} wins`, line: `Nobody is left on ${loser}'s side. ${side} wins ${board}.` };
+      return `${loser} has gone: ${side} wins`;
   }
 }
 
@@ -182,6 +181,28 @@ export const Switches = defineComponent({
   version: 1,
   persist: false,
   sync: 'owner',
+});
+
+/** An Umpire: a plain figure beside a board's rope that opens the rules when clicked. */
+export const Umpire = defineComponent({
+  id: 'board:umpire',
+  schema: z.strictObject({ board: z.string() }),
+  version: 1,
+  persist: false,
+  sync: 'observers',
+});
+
+/** An Umpire says something. Sent to everyone in the board's enclosure, who also get it as a line of chat. */
+export const UmpireSays = defineEvent({
+  name: 'board:umpireSays',
+  schema: z.strictObject({
+    board: z.string(),
+    umpire: z.number().int(),
+    speaker: z.string(),
+    about: z.enum(UMPIRE_EVENTS),
+    text: z.string(),
+  }),
+  broadcast: false,
 });
 
 /**
@@ -367,11 +388,11 @@ export const boardModule = defineModule({
   version: '0.1.0',
   dependsOn: ['chess', 'chat'],
   configSchema: BoardConfigSchema,
-  contentTypes: { boards: BoardSchema },
+  contentTypes: { boards: BoardSchema, umpire_lines: UmpireLinesSchema },
   entityTypes: { board_anchor: BoardAnchorSchema },
-  components: { Seat, BoardState, BoardRoster, Ballot, Switches },
+  components: { Seat, BoardState, BoardRoster, Ballot, Switches, Umpire },
   intents: { OfferIntent, BackIntent, StepInIntent, SwitchIntent, LeaveIntent },
-  events: { MatchStarted, OfferMade, BackMoved, MoveBacked, MovePlayed, Promotion, SteppedIn, Dither, MatchEnded },
+  events: { MatchStarted, OfferMade, BackMoved, MoveBacked, MovePlayed, Promotion, SteppedIn, Dither, MatchEnded, UmpireSays },
 });
 
 /** A player's place in a match, as other modules see it. */
@@ -411,7 +432,7 @@ export interface BoardApi {
   pieceAt(board: string, square: string): { readonly kind: Kind; readonly side: Side } | null;
   /** Why a player may not act on their side's turn now (a code of `REFUSALS`), or null if they may. */
   notNow(entity: number): string | null;
-  /** Adds time to the clock of the turn that is running. */
+  /** Adds time to the clock of the turn that is running, for a point of order (R32). The Umpire says so. */
   extendTurn(board: string, ms: number): void;
   /** Everyone seated at a board, on the board and on the benches, in the order they were seated. */
   seated(board: string): readonly SeatInfo[];

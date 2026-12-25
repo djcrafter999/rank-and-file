@@ -1,14 +1,21 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Bot } from '@flagstone-engine/bots';
 import type { EntityId, MapId } from '@flagstone-engine/schema';
 import { openProject } from '@flagstone-engine/server';
 import { Blocker, type MapInstance, Position, Sprite } from '@flagstone-engine/sim';
 import type { ScenarioContext, StartGameOptions, TestWorld } from '@flagstone-engine/testkit';
+import { expect } from 'vitest';
 import { readPosition, squareName } from '../chess/rules.ts';
 import { boardLayout } from './layout.ts';
-import { type BoardDef, Seat } from './shared.ts';
+import { type BoardDef, Seat, UmpireSays } from './shared.ts';
+import { fillIn, type UmpireEvent, UmpireLinesSchema } from './umpire.ts';
 
 /** Helpers for the module's scenario tests. */
+
+const HOB = UmpireLinesSchema.parse(
+  JSON.parse(readFileSync(new URL('../../content/umpire_lines/lines_hob.json', import.meta.url), 'utf8')),
+);
 
 const game = fileURLToPath(new URL('../..', import.meta.url));
 export const GREEN = 'rank-and-file:midsummer_cross' as MapId;
@@ -82,12 +89,32 @@ export const offer = (bot: Bot, move: string, promotion?: string) =>
   bot.intent('board:offer', { from: move.slice(0, 2), to: move.slice(2, 4), ...(promotion && { promotion }) });
 export const back = (bot: Bot, number: number) => bot.intent('board:back', { offer: number });
 
-/** The system lines a player was told. */
-export const lines = (bot: Bot): string[] =>
-  bot
-    .heard()
-    .filter((l) => l.channel === 'system')
-    .map((l) => l.text);
+/** What the Umpire said to a player, in order: all of it, or only about some things. */
+export function said(bot: Bot, ...about: readonly UmpireEvent[]): string[] {
+  const events = bot.events().filter((e) => e.name === UmpireSays.name);
+  return events
+    .map((e) => UmpireSays.schema.parse(e.data))
+    .filter((e) => about.length === 0 || about.includes(e.about))
+    .map((e) => e.text);
+}
+
+/** The events that end a match, so `said(bot, ...ENDINGS)` is how it was announced. */
+export const ENDINGS = [
+  'white_flag',
+  'handshake',
+  'checkmate',
+  'stalemate',
+  'automatic_draw',
+  'dusk_rule',
+  'forfeit',
+  'abandoned_side',
+] as const satisfies readonly UmpireEvent[];
+
+/** Matches either of Hob's lines about something, with its blanks filled in. */
+export function hob(about: UmpireEvent, words: Readonly<Record<string, string | number>> = {}): unknown {
+  const lines = (HOB.lines[about] ?? []).map((line) => fillIn(line, { board: 'The Well Dispute', ...words }));
+  return expect.stringMatching(new RegExp(`^(${lines.map((l) => l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})$`));
+}
 
 /** Offers a move as the only voter of the side and waits until its 1.5 seconds are over. */
 export async function playMove(world: TestWorld, bot: Bot, move: string): Promise<void> {

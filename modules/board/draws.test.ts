@@ -1,7 +1,7 @@
 import type { Bot } from '@flagstone-engine/bots';
 import { scenario, type TestWorld } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
-import { boardGame, lines, playMove, seated, WELL } from './testing.ts';
+import { boardGame, ENDINGS, hob, playMove, said, seated, WELL } from './testing.ts';
 
 /** Plays moves in turn, Chalk's first, and returns the phase after each. */
 async function playAll(world: TestWorld, chalk: Bot, soot: Bot, moves: readonly string[]): Promise<(string | undefined)[]> {
@@ -26,7 +26,7 @@ scenario('R21: the third time a position stands on the board is a draw, and the 
   expect(phases[7]).toBe('finished');
   expect(endOf(ann)).toEqual({ board: WELL, winner: null, how: 'repetition', players: expect.any(Array) });
   for (const bot of [ann, cal])
-    expect(lines(bot)).toEqual(['The same position has come up three times. The Well Dispute is a draw.']);
+    expect(said(bot, ...ENDINGS)).toEqual([hob('automatic_draw', { why: 'We have been here before. Three times.' })]);
 });
 
 scenario('R21: 50 moves each with no capture and no pawn move is a draw', async (t) => {
@@ -35,7 +35,7 @@ scenario('R21: 50 moves each with no capture and no pawn move is a draw', async 
   const { ann, cal } = await seated(world, { ann: 'a1', cal: 'h8' }, 'r6k/7p/8/8/8/8/P7/K6R w - - 98 55');
   expect(await playAll(world, ann, cal, ['h1g1', 'a8b8'])).toEqual(['turn', 'finished']);
   expect(endOf(ann)).toEqual({ board: WELL, winner: null, how: 'fifty_moves', players: expect.any(Array) });
-  expect(lines(cal)).toEqual(['Fifty moves each with nothing taken and no pawn moved. The Well Dispute is a draw.']);
+  expect(said(cal, ...ENDINGS)).toEqual([hob('automatic_draw', { why: 'Fifty moves each, nothing taken and no pawn moved.' })]);
 });
 
 scenario('R21: a pawn move starts the count of 50 again', async (t) => {
@@ -49,7 +49,7 @@ scenario('R21: too few pieces to give mate is a draw', async (t) => {
   const { ann, cal } = await seated(world, { ann: 'e4', cal: 'h8' }, '7k/8/8/3p4/4B3/8/8/K7 w');
   expect(await playAll(world, ann, cal, ['e4d5'])).toEqual(['finished']);
   expect(endOf(ann)).toEqual({ board: WELL, winner: null, how: 'material', players: expect.any(Array) });
-  expect(lines(cal)).toEqual(['Neither side has the pieces left to give mate. The Well Dispute is a draw.']);
+  expect(said(cal, ...ENDINGS)).toEqual([hob('automatic_draw', { why: 'Neither side has the pieces left to give mate.' })]);
 });
 
 scenario('R20 before R21: a mate on the last quiet move is a win', async (t) => {

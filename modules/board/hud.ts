@@ -64,7 +64,7 @@ export function hudContent(input: {
     countdown: 'Starting',
     turn: `${SIDE_NAMES[toMove]} to move.${check}`,
     playing: `${SIDE_NAMES[chess.otherSide(toMove)]} moves.${check}`,
-    finished: state.result === null ? 'The match is over' : resultWords(state.result, '').short,
+    finished: state.result === null ? 'The match is over' : resultWords(state.result),
   }[state.phase];
   const hint = (): string => {
     switch (state.phase) {
