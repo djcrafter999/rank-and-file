@@ -9,8 +9,8 @@ runs out the best-backed move is played.
 A multiplayer browser game for 10 to 100 players, made with
 [Flagstone](https://github.com/djcrafter999/flagstone-engine).
 
-**Status:** just set up. The game in this repository is still Flagstone's
-starter; the first issue of milestone M1 replaces it.
+**Status:** milestone M1 is being built. So far the game is an empty green
+with chat.
 
 - [Design](docs/design.md): the rules (R1 to R40), systems and maps
 - [Story](docs/story.md): the world, the Umpires and their voices
@@ -29,5 +29,5 @@ npx flagstone test             type-check, then play the scenario tests
 npx flagstone build            build the browser client
 npx flagstone dev              play it: open the printed URL
 npx flagstone docs             reference for config, content and modules
-npx flagstone map ascii town   look at a map as text
+npx flagstone map ascii midsummer_cross   look at the map as text
 ```

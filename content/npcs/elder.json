@@ -1,7 +1,0 @@
-{
-  "name": "Elder",
-  "sprite": "rank-and-file:character",
-  "faction": "town",
-  "attackable": false,
-  "behaviour": { "fightsBack": false }
-}
