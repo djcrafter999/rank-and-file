@@ -31,3 +31,28 @@ for (const [who, seats] of Object.entries(CASES))
     // Each player is held on the new square.
     for (const bot of [ann, bea]) if (bot !== undefined) expect(await bot.step('north')).toEqual({ ok: false, code: 'seated' });
   });
+
+for (const [who, seats] of Object.entries({
+  'a taken player': { ann: 'e5', cal: 'd7', sid: 'e8' },
+  'a taken statue': { ann: 'e5', cal: 'e8', sid: 'h7' },
+}))
+  scenario(`R18: en passant takes the pawn that was passed: ${who}`, async (t) => {
+    const world = await boardGame(t);
+    const board = world.server.modules.use('board');
+    const { ann, cal, sid } = await seated(world, seats, '4k3/3p3p/8/4P3/8/8/8/4K3 b');
+    await world.advance({ seconds: 3 });
+    await offer(cal, 'd7d5');
+    await back(sid, 1);
+    await world.advance({ ticks: 31 });
+    const [passed, taker] = [board.pieceOn(WELL, 'd5'), board.pieceOn(WELL, 'e5')];
+    expect(passed).toBeDefined();
+    await world.advance({ seconds: 3 });
+    expect(await offer(ann, 'e5d6')).toEqual({ ok: true });
+    await world.advance({ ticks: 1 });
+    expect(at(world, passed ?? 0)).not.toEqual(tileOf('d5'));
+    expect(board.pieceOn(WELL, 'd5')).toBeUndefined();
+    expect(taker).toBe(ann.self().id);
+    expect(at(world, taker ?? 0)).toEqual(tileOf('d6'));
+    expect(ann.events().filter((e) => e.name === 'board:movePlayed').at(-1)?.data).toMatchObject({ to: 'd6', taken: 'pawn' });
+    expect(mismatches(world)).toEqual([]);
+  });

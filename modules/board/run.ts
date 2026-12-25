@@ -322,8 +322,9 @@ export class BoardRun {
     const { world, config } = this.ctx;
     // Someone who has just logged in on the square must not push the mover aside.
     this.clearStrays();
-    const { position, piece, taken, rook } = chess.applyMove(this.position, move);
-    const loser = this.pieces.get(move.to);
+    const { position, piece, taken, takenOn, rook } = chess.applyMove(this.position, move);
+    const loser = takenOn === null ? undefined : this.pieces.get(takenOn);
+    if (takenOn !== null) this.pieces.delete(takenOn);
     if (loser !== undefined) this.remove(loser);
     this.movePiece(move);
     if (rook !== null) this.movePiece(rook);

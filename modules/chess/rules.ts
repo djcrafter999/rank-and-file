@@ -3,8 +3,8 @@
  * Pure functions over plain values: the server decides with them, and the
  * browser lights up squares with them.
  *
- * Not here yet: en passant and promotion (later in milestone M2), and the
- * small boards (M4). Until then a pawn that reaches the last rank stays a pawn.
+ * Not here yet: promotion (later in milestone M2), and the small boards (M4).
+ * Until then a pawn that reaches the last rank stays a pawn.
  */
 
 export const KINDS = ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'] as const;
@@ -26,7 +26,7 @@ export interface Position {
   readonly toMove: Side;
   /** Castling rights as standard notation writes them (`KQkq` or `-`): which kings and rooks have not moved. */
   readonly castling: string;
-  /** The square an en passant capture would land on, as notation writes it. Kept, not used until M2. */
+  /** The square a pawn has just stepped over, as notation writes it (`e3` or `-`): where it may be taken en passant. */
   readonly enPassant: string;
   /** Moves by either side since a capture or a pawn move. */
   readonly quietMoves: number;
@@ -42,8 +42,10 @@ export interface Move {
 export interface Applied {
   readonly position: Position;
   readonly piece: Piece;
-  /** The piece that stood on the destination, if any. */
+  /** What was taken, if anything. */
   readonly taken: Piece | null;
+  /** Where it stood: the destination, except en passant (R18). */
+  readonly takenOn: SquareIndex | null;
   /** In castling, the rook's own move (R17). */
   readonly rook: Move | null;
 }
@@ -247,7 +249,18 @@ function castlingRefusal(p: Position, c: Castling): Refusal | null {
   return c.path.some((s) => isAttacked(p.squares, s, otherSide(c.side))) ? 'castling_attacked' : null;
 }
 
-/** Moves of the side to move by piece movement alone, ignoring check and castling (R16). In a fixed order: a1 first. */
+/** The square of the pawn a move takes en passant, or null if it is no such move (R18). */
+function enPassantOn(p: Position, { from, to }: Move): SquareIndex | null {
+  const piece = p.squares[from];
+  if (piece?.kind !== 'pawn' || piece.side !== p.toMove || p.squares[to] || squareName(to) !== p.enPassant) return null;
+  const up = piece.side === 'chalk' ? 1 : -1;
+  if (rankOf(to) !== rankOf(from) + up || Math.abs(fileOf(to) - fileOf(from)) !== 1) return null;
+  const passed = squareAt(fileOf(to), rankOf(from));
+  const pawn = p.squares[passed];
+  return pawn?.kind === 'pawn' && pawn.side !== piece.side ? passed : null;
+}
+
+/** Moves of the side to move by piece movement alone, ignoring check, castling and en passant (R16). In a fixed order: a1 first. */
 export function pieceMoves(p: Position, from?: SquareIndex): Move[] {
   const out: Move[] = [];
   for (const [square, piece] of p.squares.entries()) {
@@ -261,10 +274,13 @@ export function pieceMoves(p: Position, from?: SquareIndex): Move[] {
 export function applyMove(p: Position, { from, to }: Move): Applied {
   const piece = p.squares[from] ?? null;
   if (piece === null) throw new Error(`No piece stands on ${squareName(from)}.`);
-  const taken = p.squares[to] ?? null;
+  const takenOn = enPassantOn(p, { from, to }) ?? (p.squares[to] ? to : null);
+  const taken = takenOn === null ? null : (p.squares[takenOn] ?? null);
+  const twoSteps = piece.kind === 'pawn' && Math.abs(to - from) === 2 * SIZE;
   const rook = castlingOf(p.squares, { from, to })?.rook ?? null;
   const squares = [...p.squares];
   squares[from] = null;
+  if (takenOn !== null) squares[takenOn] = null;
   squares[to] = piece;
   if (rook !== null) {
     squares[rook.to] = squares[rook.from] ?? null;
@@ -273,12 +289,13 @@ export function applyMove(p: Position, { from, to }: Move): Applied {
   return {
     piece,
     taken,
+    takenOn,
     rook,
     position: {
       squares,
       toMove: otherSide(p.toMove),
       castling: castlingAfter(p.castling, from, to),
-      enPassant: '-',
+      enPassant: twoSteps ? squareName((from + to) / 2) : '-',
       quietMoves: taken !== null || piece.kind === 'pawn' ? 0 : p.quietMoves + 1,
       moveNumber: p.moveNumber + (p.toMove === 'soot' ? 1 : 0),
     },
@@ -321,7 +338,12 @@ const leavesKingAttacked = (p: Position, move: Move): boolean => inCheck(applyMo
 
 /** Every legal move of the side to move, or of one of its pieces, in a fixed order (R15). */
 export function legalMoves(p: Position, from?: SquareIndex): Move[] {
-  const moves = pieceMoves(p, from).filter((m) => !leavesKingAttacked(p, m));
+  const target = parseSquare(p.enPassant);
+  const passing = [...p.squares.keys()]
+    .filter((s) => target !== null && (from === undefined || from === s))
+    .map((s) => ({ from: s, to: target ?? s }))
+    .filter((m) => enPassantOn(p, m) !== null);
+  const moves = [...pieceMoves(p, from), ...passing].filter((m) => !leavesKingAttacked(p, m));
   for (const c of CASTLINGS)
     if (
       c.side === p.toMove &&
@@ -346,7 +368,7 @@ export type Refusal =
 export function refusal(p: Position, move: Move): Refusal | null {
   const piece = p.squares[move.from] ?? null;
   if (piece === null || piece.side !== p.toMove) return 'not_your_piece';
-  if (reach(p.squares, move.from, piece).includes(move.to))
+  if (reach(p.squares, move.from, piece).includes(move.to) || enPassantOn(p, move) !== null)
     return leavesKingAttacked(p, move) ? 'king_in_check' : null;
   const castling = castlingOf(p.squares, move);
   if (castling !== undefined) return castlingRefusal(p, castling);
