@@ -21,6 +21,7 @@ export const BOARD_KEYS: readonly KeyHelp[] = [
   { key: '1 to 9', does: 'Back an offer' },
   { key: 'B', does: 'Step in for a statue' },
   { key: 'R', does: 'Players, white flag, leave' },
+  { key: 'C', does: 'Fold the chat away' },
 ];
 
 /** What the welcome panel says (`rank-and-file:panel_welcome`), as plain data, so tests can read it without a page. */

@@ -380,6 +380,7 @@ modules: **chess**, **board**, **crowd**, **longgame**. Config is in
 | B, with a statue selected | Step in (R25, R26) |
 | R | Roster panel: both sides, pieces, titles, ribbon, white flag and shake hands switches, Leave match |
 | H | Honours panel |
+| C | Fold the chat away, or open it. While it is folded, Enter opens it for one line |
 | Click an Umpire, signpost, lectern or the Tally Stone | Rules, board record, Long Game, village tally |
 
 On screen: a board overlay (a badge on every piece, over a player's head
