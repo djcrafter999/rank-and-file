@@ -1,6 +1,6 @@
 import type { ComponentValue } from '@flagstone-engine/sim';
 import * as chess from '../chess/rules.ts';
-import { boardLayout, localToSquare, type Point } from './layout.ts';
+import { boardLayout, localToSquare, type Point, squareToLocal } from './layout.ts';
 import type { BoardRoster, BoardState, Phase } from './shared.ts';
 
 type State = ComponentValue<typeof BoardState>;
@@ -30,6 +30,12 @@ export function boardView(state: State, players: readonly RosterPlayer[] = []): 
 export function squareOnBoard({ state }: BoardView, tile: Point): chess.SquareIndex | null {
   const square = localToSquare(state.size, { x: tile.x - state.anchor.x, y: tile.y - state.anchor.y });
   return square === null ? null : chess.squareAt(square.file - 1, square.rank - 1);
+}
+
+/** The middle of a square on the map, in tiles. */
+export function middleOf({ state }: BoardView, square: chess.SquareIndex): Point {
+  const p = squareToLocal(state.size, { file: chess.fileOf(square) + 1, rank: chess.rankOf(square) + 1 });
+  return { x: state.anchor.x + p.x + 0.5, y: state.anchor.y + p.y + 0.5 };
 }
 
 /** Whether a map tile is in the board's enclosure (design.md, Maps). */

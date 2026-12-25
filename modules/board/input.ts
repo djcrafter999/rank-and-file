@@ -14,6 +14,8 @@ export interface InputHost {
   offer(from: string, to: string, promotion?: chess.Promotion): void;
   back(offer: number): void;
   stepIn(square: string): void;
+  /** A click on one of the other side's pieces on their turn (R33). */
+  call?(square: string): void;
 }
 
 export interface Place {
@@ -74,6 +76,12 @@ export class BoardInput {
     const { state, position } = seat.view;
     if (state.phase !== 'turn') return true;
     if (position.toMove !== seat.side || seat.as === 'late') {
+      const theirs = position.squares[square]?.side === chess.otherSide(seat.side);
+      if (theirs && seat.as !== 'late' && position.toMove !== seat.side) {
+        this.picked = null;
+        this.host.call?.(chess.squareName(square));
+        return true;
+      }
       // Nothing to offer, but a statue may be picked to step in for.
       const again = this.selected === square;
       this.picked =

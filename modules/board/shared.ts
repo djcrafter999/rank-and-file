@@ -1,6 +1,6 @@
 import { type EntityId, z } from '@flagstone-engine/schema';
 import { defineComponent, defineEvent, defineIntent, defineModule } from '@flagstone-engine/sim';
-import { KINDS, PROMOTIONS, type Side } from '../chess/rules.ts';
+import { type Kind, KINDS, PROMOTIONS, type Side } from '../chess/rules.ts';
 
 /** Tile tags this module gives a meaning (`tags` in a tileset). */
 export const BOARD_TAGS = {
@@ -405,6 +405,8 @@ export interface BoardApi {
   seat(entity: number): SeatInfo | undefined;
   /** The board whose enclosure an entity stands in, and its squares a side. */
   enclosure(entity: number): { readonly board: string; readonly size: number } | undefined;
+  /** The piece on a square, a player or a statue. */
+  pieceAt(board: string, square: string): { readonly kind: Kind; readonly side: Side } | null;
   /** Why a player may not act on their side's turn now (a code of `REFUSALS`), or null if they may. */
   notNow(entity: number): string | null;
   /** Adds time to the clock of the turn that is running. */

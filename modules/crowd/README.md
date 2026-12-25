@@ -29,3 +29,12 @@ turn), `forced_move` (the only legal move is played after 3 seconds, R13) or
 the codes of `board` for the wrong moment. `crowd:orderRaised` `{ board, side,
 player }` is broadcast. `crowd:mine`, sent only to its player, says whether
 they still have theirs, and the turn panel shows it. Key P raises it.
+
+## Calling (R33)
+
+The intent `crowd:call` `{ square }` names the opposing piece a seated player
+thinks will move. It works only on the other side's turn, and a new call
+replaces the last. `crowd:mine` holds it, so only the caller sees the mark.
+When the move is played, every caller whose piece moved (in castling, the
+king) is sent `crowd:calledIt` `{ board, player, piece, from, to }`; it is
+also raised for the server's own modules.
