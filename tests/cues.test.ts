@@ -41,12 +41,14 @@ test('every effect and sound of content.md has its cue here', () => {
   expect([...named].sort()).toEqual([...Object.keys(CUES), ...NO_EVENT].sort());
 });
 
-test('each effect plays on just those events', () => {
-  const effects = PROJECT.content.get('particles') ?? new Map();
-  expect(effects.size).toBe(8);
-  for (const [id, { value }] of effects) {
+test('each effect and sound plays on just those events', () => {
+  const [effects, sounds] = ['particles', 'sounds'].map((type) => PROJECT.content.get(type) ?? new Map());
+  expect([effects?.size, sounds?.size]).toEqual([8, 12]);
+  for (const [id, { value }] of [...(effects ?? []), ...(sounds ?? [])]) {
     const { on = [] } = value as { on?: { event: string; at: string }[] };
-    expect(on.map((c) => [c.event, c.at]), id).toEqual(CUES[id.split(':')[1] ?? ''] ?? []);
+    // The cheer has a cue for each kind of result it is for.
+    const cues = new Set(on.map((c) => `${c.event} ${c.at}`));
+    expect([...cues], id).toEqual((CUES[id.split(':')[1] ?? ''] ?? []).map((c) => c.join(' ')));
   }
 });
 

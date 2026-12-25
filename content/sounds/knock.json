@@ -1,0 +1,9 @@
+{
+  "file": "knock.ogg",
+  "volume": 0.9,
+  "pitchSpread": 0.06,
+  "range": 24,
+  "on": [
+    { "event": "board:movePlayed", "at": "at" }
+  ]
+}

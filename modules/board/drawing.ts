@@ -1,4 +1,6 @@
 import { fileURLToPath } from 'node:url';
+import { audio } from '@flagstone-engine/audio/client';
+import { audioModule } from '@flagstone-engine/audio/shared';
 import type { Bot } from '@flagstone-engine/bots';
 import { chatModule } from '@flagstone-engine/chat/shared';
 import { defineClient, type EffectItem, type HeadlessClient, headlessClient } from '@flagstone-engine/client';
@@ -25,6 +27,7 @@ if (project === null) throw new Error('The game does not load.');
 export const PROJECT = project;
 const content = clientContent(project, 0, {
   ...particlesModule.contentTypes,
+  ...audioModule.contentTypes,
   ...chessModule.contentTypes,
   ...boardModule.contentTypes,
   ...crowdModule.contentTypes,
@@ -36,7 +39,7 @@ const chat = defineClient(chatModule, () => ({ channel: () => {}, submit: () => 
 
 /** The game's browser part without a page, or `only` some modules of it, fed what a bot was sent. */
 export function clientOf(bot: Bot, only?: readonly string[]): HeadlessClient {
-  const client = headlessClient({ content, modules: [chat, flags, particles, chess, board, longgame, crowd], ...(only && { only }) });
+  const client = headlessClient({ content, modules: [chat, flags, particles, audio, chess, board, longgame, crowd], ...(only && { only }) });
   for (const message of bot.received) client.receive(message);
   return client;
 }

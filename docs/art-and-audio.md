@@ -67,6 +67,12 @@ Chalk and `<name>_soot` for Soot:
 
 ## Audio
 
+Every sound is made in code by the scripts in `sound-scripts/`, with no
+recordings. `sh sound-scripts/build.sh` makes them all again and writes
+`content/sounds/*.ogg`; the JSON beside each file (level, reach and the
+events it plays on) is kept by hand. The pitched sounds share the key of
+the music, G major.
+
 | Sound / music | Use | Map or event | Milestone |
 |---------------|-----|--------------|-----------|
 | `rank-and-file:knock` | A wooden knock | Move played | M6 |

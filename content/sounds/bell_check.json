@@ -1,0 +1,7 @@
+{
+  "file": "bell_check.ogg",
+  "range": 24,
+  "on": [
+    { "event": "board:movePlayed", "at": "checkAt" }
+  ]
+}

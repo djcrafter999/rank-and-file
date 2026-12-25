@@ -1,0 +1,8 @@
+{
+  "file": "long_bell.ogg",
+  "volume": 0.8,
+  "positional": false,
+  "on": [
+    { "event": "longgame:movePlayed", "at": "at" }
+  ]
+}
