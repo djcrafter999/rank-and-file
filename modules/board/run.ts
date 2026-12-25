@@ -3,7 +3,7 @@ import type { ServerContext } from '@flagstone-engine/server';
 import { Blocker, type MapInstance, Movement, Name, PlayerControlled, Position, Sprite, Unsaved } from '@flagstone-engine/sim';
 import * as chess from '../chess/rules.ts';
 import { type BoardLayout, boardLayout, localToSquare, type Point, squareToLocal } from './layout.ts';
-import { type BoardDef, type boardModule, type Phase, Seat, VARIANT_SIZE } from './shared.ts';
+import { BOARD_TAGS, type BoardDef, type boardModule, type Phase, Seat, VARIANT_SIZE } from './shared.ts';
 
 type Ctx = ServerContext<typeof boardModule>;
 
@@ -27,6 +27,10 @@ const KIND_NAMES: Readonly<Record<chess.Kind, string>> = {
 
 /** Ticks between looks at who stands on a Gathering board. */
 const GATHERING_EVERY = 5;
+/** Ticks between looks for strays inside the rope during a match (R5). */
+const SWEEP_EVERY = 20;
+/** The map layer the rope and gates are on. */
+const LAYER = 'ground';
 
 /**
  * One board and the match on it. Everything here is in memory: after a
@@ -109,7 +113,7 @@ export class BoardRun {
         this.phase = 'gathering';
         this.endsAt = null;
       } else if (over) this.start();
-    }
+    } else if (this.running && tick % SWEEP_EVERY === 0) this.sweep();
   }
 
   /** Whether each side has its minimum of unseated players on its starting squares. */
@@ -140,7 +144,48 @@ export class BoardRun {
       else this.seat(player, square, piece.side);
     }
     this.clearStrays();
+    this.setGates(true);
     this.startTurn();
+  }
+
+  /** Closes the gates with rope, or opens them (R3, R29). */
+  private setGates(closed: boolean): void {
+    for (const gate of this.layout.gates) {
+      const { x, y } = this.toMap(gate);
+      if (closed) this.instance.setTile(x, y, 0, LAYER, this.ropeTile());
+      else this.instance.clearTile(x, y, 0, LAYER);
+    }
+  }
+
+  /** The map's tile ID for rope: the tile its tilesets tag `rope`. */
+  private ropeTile(): number {
+    const { project } = this.ctx.world;
+    let first = 1;
+    for (const id of this.instance.map.meta.tilesets) {
+      const tileset = project.tilesets.get(id);
+      if (tileset === undefined) break;
+      for (const [index, tile] of Object.entries(tileset.tiles))
+        if (tile.tags.includes(BOARD_TAGS.rope)) return first + Number(index);
+      first += tileset.count;
+    }
+    throw new Error(`No tileset of ${this.mapId} has a tile tagged '${BOARD_TAGS.rope}'.`);
+  }
+
+  /** Whether a player is held on their square: seated here and inside the rope (R4). */
+  holds(entity: EntityId): boolean {
+    if (!this.seats.has(entity)) return false;
+    const at = this.instance.entities.get(entity, Position);
+    return at !== undefined && this.insideRope(at);
+  }
+
+  /** Clears strays, and puts back any piece that something (an admin) moved off its square. */
+  private sweep(): void {
+    this.clearStrays();
+    for (const [square, entity] of this.pieces) {
+      const at = this.instance.entities.get(entity, Position);
+      const tile = this.tileOf(square);
+      if (at !== undefined && (at.x !== tile.x || at.y !== tile.y)) this.carry(entity, tile);
+    }
   }
 
   /** Carries every player inside the rope who is not a piece of this board to the stands (R3, R5). */
@@ -180,6 +225,7 @@ export class BoardRun {
 
   /** Removes the statues and unseats everyone. */
   private clearBoard(): void {
+    this.setGates(false);
     for (const entity of this.pieces.values()) if (!this.seats.has(entity)) this.instance.entities.destroy(entity);
     this.pieces.clear();
     for (const entity of [...this.seats.keys()]) this.unseat(entity);
