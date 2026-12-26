@@ -286,7 +286,9 @@ the turn, so the key that backs an offer never changes under a player's
 finger. The HUD lists each offer as piece, from-square, to-square, the
 offerer's name, and the backs it holds. Everyone near the board,
 including the other side and the stands, sees the offers and counts.
-Who backed what is shown only to the backer's own side.
+Who backed what is shown only to the backer's own side, which is also
+told when whoever made an offer has their back elsewhere now. The rules
+panel says who sees what.
 
 ### The crowd (game-local module `crowd`)
 

@@ -143,7 +143,7 @@ the event is about, or the middle of the board. Effects and sounds cue on it. Al
   numbered arrow per offer with a pip for each point of weight, and a ring
   round a king in check.
 - The turn panel shows whose turn it is, the clock, the number of the move, the offers and who on
-  your side backs them.
+  your side backs them, and whether an offer's maker has moved their back away.
   From 10 moves before dusk it says how many are left and each side's points, and
   a result at dusk has the points. It says in words when a side offers a draw.
   It shows only inside the enclosure.

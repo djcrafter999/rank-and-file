@@ -55,6 +55,7 @@ export function longHud({ title, view, clockMs, names, village, ballot, choosing
         mine: ballot?.mine === o.number,
         place: placeOf(o, state.offers),
         backers: '',
+        moved: '',
       };
     }),
     dusk: '',

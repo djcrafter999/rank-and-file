@@ -172,10 +172,27 @@ scenario('the turn panel names the turn, the clock and the offers, and backers o
   await offer(ann, 'g1f3');
   await world.advance({ ticks: 2 });
   expect(hud(ann).offers.map((o) => [o.by, o.backers])).toEqual([['ann', 'bea'], ['ann', '']]);
+  // Ann's back went with her second offer. Her side is told so on the first, and the other side is not (R8).
+  expect(hud(bea).offers.map((o) => o.moved)).toEqual(['who now backs 2', '']);
+  expect(hud(cal).offers.map((o) => o.moved)).toEqual(['', '']);
   await back(ann, 1);
   await world.advance({ ticks: 2 });
+  expect(hud(bea).offers.map((o) => o.moved)).toEqual(['', 'who now backs 1']);
   expect(hud(cal).offers[0]).toMatchObject({ weight: 3, mine: false, backers: '' });
   expect(hud(cal)).toMatchObject({ hint: 'Chalk is choosing a move. Your side is next.', you: 'soot' });
+});
+
+scenario('R27: the turn panel says when whoever made an offer has left the match', async (t) => {
+  const world = await boardGame(t);
+  const { ann, bea } = await seated(world, { ann: 'e2', bea: 'd2', cal: 'e7' });
+  await offer(ann, 'e2e4');
+  await ann.intent('board:leave', {});
+  await world.advance({ ticks: 2 });
+  const state = bea.entities().map((e) => e.get(BoardState)).find((s) => s !== undefined);
+  const view = state === undefined ? null : boardView(state);
+  if (view === null) throw new Error('No board in view.');
+  const content = hudContent({ view, def: undefined, names: NAMES, points: POINTS, side: 'chalk', ballot: bea.self().get(Ballot), forfeitAt: 3, now: 0 });
+  expect(content.offers).toMatchObject([{ by: 'ann', weight: 0, moved: 'who no longer backs it' }]);
 });
 
 test('the turn panel says which offer leads, and which are level', () => {

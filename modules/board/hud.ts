@@ -30,6 +30,8 @@ export interface HudContent {
     readonly place: 'leads' | 'level' | '';
     /** Who else on your side backs it. */
     readonly backers: string;
+    /** On your side: that whoever offered it has their back elsewhere now, or none. */
+    readonly moved: string;
   }[];
   /** How near dusk is and each side's points, from 10 moves before it (R22). */
   readonly dusk: string;
@@ -154,6 +156,12 @@ export function hudContent(input: {
         return 'The board opens again shortly. To play again, stand on a marked square; to leave, walk away.';
     }
   };
+  /** On the reader's side: where the back of an offer's maker is, if not on it (R8). */
+  const movedTo = (offer: { readonly number: number; readonly by: string }): string => {
+    if (!yours || ballot === undefined) return '';
+    const back = ballot.backs.find((b) => b.name === offer.by)?.offer;
+    return back === offer.number ? '' : back === undefined ? 'who no longer backs it' : `who now backs ${back}`;
+  };
   // Moves each still has to make, this one included.
   const left = def === undefined ? Number.POSITIVE_INFINITY : def.duskMoves - position.moveNumber + 1;
   const near = state.phase === 'turn' && left <= DUSK_NEAR;
@@ -181,6 +189,7 @@ export function hudContent(input: {
         mine: ballot?.mine === o.number,
         place: placeOf(o, state.offers),
         backers: yours ? (ballot?.backs ?? []).filter((b) => b.offer === o.number && b.name !== o.by).map((b) => b.name).join(', ') : '',
+        moved: movedTo(o),
       };
     }),
     dusk: near ? `${left === 1 ? 'Last move each before dusk.' : `${left} moves each until dusk.`} Points: Chalk ${count.chalk}, Soot ${count.soot}.` : '',
@@ -282,7 +291,7 @@ export function renderHud(root: HTMLElement, content: HudContent, told: string, 
           el('span', 'rf-hud-number', String(o.number)),
           el('span', '', o.text),
           el('span', 'rf-hud-weight', o.place === '' ? String(o.weight) : `${o.place} ${o.weight}`),
-          el('span', 'rf-hud-by', `${o.mine ? 'your back; ' : ''}offered by ${o.by}${o.backers === '' ? '' : `, backed by ${o.backers}`}`),
+          el('span', 'rf-hud-by', `${o.mine ? 'your back; ' : ''}offered by ${o.by}${o.moved === '' ? '' : `, ${o.moved}`}${o.backers === '' ? '' : `${o.moved === '' ? ',' : ';'} backed by ${o.backers}`}`),
         ),
       ),
     ),
