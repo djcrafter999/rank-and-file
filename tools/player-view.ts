@@ -23,7 +23,7 @@ import {
   Switches,
 } from '../modules/board/shared.ts';
 import { squareToLocal } from '../modules/board/layout.ts';
-import { type BoardView, boardView, inEnclosure, isRunning, squareOnBoard } from '../modules/board/view.ts';
+import { type BoardView, boardView, inEnclosure, isRunning, isStatue, squareOnBoard } from '../modules/board/view.ts';
 import * as chess from '../modules/chess/rules.ts';
 import { CalledIt, CallIntent, CrowdConfigSchema, type Heckle, HeckleIntent, Mine, PointOfOrderIntent, REFUSALS as CROWD_REFUSALS, SIDE_CHANNEL } from '../modules/crowd/shared.ts';
 import { rulesPage } from '../modules/crowd/rules.ts';
@@ -109,8 +109,10 @@ export class PlayerView {
   private line(name: string, data: unknown): string | null {
     if (name === 'chat:line') {
       const { channel, from, text } = data as { channel: string; from: string; text: string };
-      if (channel === SIDE_CHANNEL && from !== this.bot.name) this.spokenTo = true;
-      return from === '' ? text : `[${channel === SIDE_CHANNEL ? 'your side' : channel}] ${from}: ${text}`;
+      // Their own words are no news to them.
+      if (from === this.bot.name) return null;
+      if (channel === SIDE_CHANNEL) this.spokenTo = true;
+      return from === '' ? text : `[${channel === SIDE_CHANNEL ? 'your side' : channel === 'local' ? 'aloud' : channel}] ${from}: ${text}`;
     }
     const board = this.view()?.state.board;
     const move = name === MovePlayed.name ? MovePlayed.schema.safeParse(data) : undefined;
@@ -206,7 +208,7 @@ export class PlayerView {
       ...(running ? [] : [hud.hint]),
       ...(hud.offers.length === 0 ? (yours ? ['No offers yet this turn.'] : []) : ['Offers:']),
       ...hud.offers.map((o) => `  ${o.number}. ${o.text}, by ${o.by}. Weight ${o.weight}${o.place && ` (${o.place})`}${o.mine ? '. YOUR BACK IS HERE' : ''}${o.backers && `. Also backed by ${o.backers}`}`),
-      ...(yours ? [`You may make ${me.get(Ballot)?.offersLeft ?? 0} more new offers this turn.${mine?.pointOfOrder ? ' You still have your point of order.' : ''}`] : []),
+      ...(yours ? [`New offers you may still make this turn: ${me.get(Ballot)?.offersLeft ?? 0}.${mine?.pointOfOrder ? ' You still have your point of order.' : ''}`] : []),
       ...(running && side !== null && !yours && mine?.call ? [`Your call: the piece on ${mine.call}.`] : []),
     ];
   }
@@ -229,7 +231,18 @@ export class PlayerView {
   private roster(view: BoardView): string[] {
     if (!isRunning(view.state.phase)) return [];
     const { sides } = rosterContent({ view, names: NAMES, forfeitAt: BOARD.dithersToForfeit, switches: this.bot.self().get(Switches) });
-    return ['', ...sides.map((s) => `${s.heading}: ${[...s.players.map((p) => `${p.name} (${p.piece})`), s.statues].join(', ')}`)];
+    const seat = this.bot.self().get(Seat);
+    const side = seat?.side;
+    // On the bench a player may step in for these.
+    const statues =
+      side == null || seat?.square !== null
+        ? []
+        : [...view.position.squares.keys()].filter((s) => isStatue(view, s, side)).map((s) => `${view.position.squares[s]?.kind} ${chess.squareName(s)}`);
+    return [
+      '',
+      ...sides.map((s) => `${s.heading}: ${[...s.players.map((p) => `${p.name} (${p.piece})`), s.statues].join(', ')}`),
+      ...(statues.length === 0 ? [] : [`Statues you may step in for: ${statues.join(', ')}`]),
+    ];
   }
 
   private legal(view: BoardView): string[] {
@@ -276,6 +289,12 @@ export class PlayerView {
     return result.ok ? 'Done.' : `Refused: ${REFUSALS[result.code] ?? CROWD_REFUSALS[result.code] ?? result.code}`;
   }
 
+  private async walk(x: number, y: number): Promise<string> {
+    const result = await this.bot.moveTo(x, y);
+    const { x: atX, y: atY } = this.bot.self();
+    return !result.ok && result.code === 'stopped' ? `You stopped at (${atX}, ${atY}), short of (${x}, ${y}): somebody may be standing there.` : this.answer(result);
+  }
+
   /** Does one thing. Null for a command there is not. */
   async act(verb: string, args: readonly string[]): Promise<string | null> {
     const [first = '', second = '', third] = args.map((a) => a.toLowerCase());
@@ -289,20 +308,20 @@ export class PlayerView {
         const notice = this.notices().find((n) => n.board.split(':')[1] === first);
         if (notice === undefined) return `The noticeboard in sight names no board '${first}'.`;
         // As from the welcome panel: to the gate. One tile short of it leaves the way in free.
-        return this.answer(await this.bot.moveTo(notice.gate.x, notice.gate.y + 1));
+        return this.walk(notice.gate.x, notice.gate.y + 1);
       }
       case 'stand': {
         const square = chess.parseSquare(first);
         if (view === undefined || square === null) return 'Go to a board first, then stand on a square such as b1.';
         const { anchor, size } = view.state;
         const local = squareToLocal(size, { file: chess.fileOf(square) + 1, rank: chess.rankOf(square) + 1 });
-        return this.answer(await this.bot.moveTo(anchor.x + local.x, anchor.y + local.y));
+        return this.walk(anchor.x + local.x, anchor.y + local.y);
       }
       case 'rules': {
         const def = this.content.content.boards[view?.state.board ?? ''];
         if (def === undefined) return 'Go to a board first.';
         const heckles = Object.values(this.content.content.heckles);
-        return [...rulesPages(def, BOARD), rulesPage(CROWD, heckles, chess.VARIANT_SIZE[def.variant])].map((p) => `${p.title}\n${p.lines.map((l) => `  ${l.text}`).join('\n')}`).join('\n');
+        return ['(Where these name a key or a click, use the command that help lists instead.)', ...[...rulesPages(def, BOARD), rulesPage(CROWD, heckles, chess.VARIANT_SIZE[def.variant])].map((p) => `${p.title}\n${p.lines.map((l) => `  ${l.text}`).join('\n')}`)].join('\n');
       }
       case 'offer':
         return this.send(OfferIntent.name, { from: first, to: second, ...(third && { promotion: third }) });
