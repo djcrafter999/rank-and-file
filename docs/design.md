@@ -396,7 +396,9 @@ ribbon, check on the king's square) and a turn HUD (whose turn, the
 clock, the number of the move and how many there are before dusk, the offer
 list, dither marks, flag and handshake counts, buttons for the roster and rules
 panels). From 10 moves before dusk it counts them down and shows each side's
-points (R22), and the result of a match that dusk decides gives the points.
+points (R22), and the result of a match that dusk decides gives the points. Once
+more than half of one side offers to shake hands it says that the side offers a
+draw, and tells the other side how to agree (R23).
 Movement uses the engine's defaults off the board.
 The view is centred on the player, so a small window can cut off part of the
 board. The turn HUD narrows to stay beside a big board: in a window of 960 by

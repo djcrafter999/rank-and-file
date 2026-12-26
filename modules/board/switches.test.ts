@@ -2,9 +2,10 @@ import type { Bot } from '@flagstone-engine/bots';
 import { scenario, type TestWorld } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import { type Kind, KINDS } from '../chess/rules.ts';
+import { hudContent } from './hud.ts';
 import { rosterContent } from './roster.ts';
-import { BoardRoster, BoardState, Switches } from './shared.ts';
-import { boardGame, ENDINGS, FLOOR, hob, middle, offer, PLAYED, playMove, run, said, seated, WELL } from './testing.ts';
+import { BoardRoster, BoardState, Seat, Switches } from './shared.ts';
+import { boardGame, ENDINGS, FLOOR, hob, middle, offer, PLAYED, playMove, POINTS, run, said, seated, WELL } from './testing.ts';
 import { boardView } from './view.ts';
 
 const flip = (bot: Bot, which: 'flag' | 'shake', on = true) => bot.intent('board:switch', { which, on });
@@ -44,6 +45,32 @@ scenario('R23: the match is drawn once more than half of each side shake hands, 
   expect(phase(world)).toBe('finished');
   expect(await endOf(world, ann)).toEqual({ board: WELL, winner: null, how: 'handshake', players: expect.any(Array), at: middle() });
   expect(said(sid, ...ENDINGS)).toEqual([hob('handshake')]);
+});
+
+scenario('R23: the turn panel tells the other side in words that a side offers a draw, and how to agree', async (t) => {
+  const world = await boardGame(t);
+  const { ann, bea, cat, sid } = await seated(world, EIGHT);
+  const eve = await world.bot('eve');
+  run(world, 'teleport eve 17 20');
+  const names = Object.fromEntries(KINDS.map((k) => [k, k])) as Record<Kind, string>;
+  const words = async (bot: Bot) => {
+    await world.advance({ ticks: 2 });
+    const state = bot.entities().map((e) => e.get(BoardState)).find((s) => s !== undefined);
+    const view = state === undefined ? null : boardView(state);
+    if (view === null) throw new Error('No board in view.');
+    const side = bot.self().get(Seat)?.side ?? null;
+    return hudContent({ view, def: undefined, names, points: POINTS, side, ballot: undefined, forfeitAt: 3, now: 0 }).switches;
+  };
+  expect(await words(sid)).toBe('');
+  await flip(ann, 'shake');
+  await flip(bea, 'shake');
+  // Half of a side is not yet an offer.
+  expect(await words(sid)).toBe('Handshakes for a draw: Chalk 2 of 4, Soot 0 of 4');
+  await flip(cat, 'shake');
+  expect(await words(sid)).toBe('Chalk offers a draw. To agree, shake hands (R): Soot 0 of 4');
+  for (const bot of [ann, eve]) expect(await words(bot)).toBe('Chalk offers a draw. Shaking hands on it: Soot 0 of 4');
+  await flip(sid, 'flag');
+  expect(await words(ann)).toBe('White flags: Chalk 0 of 4, Soot 1 of 4\nChalk offers a draw. Shaking hands on it: Soot 0 of 4');
 });
 
 scenario('R23, R27: someone leaving lowers the head count, which can resign the side or draw the match', async (t) => {

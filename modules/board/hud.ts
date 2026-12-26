@@ -35,7 +35,7 @@ export interface HudContent {
   readonly dusk: string;
   /** Each side's dither marks, once there are any (R12). */
   readonly dithers: string;
-  /** White flags and handshakes, once there are any (R23). */
+  /** White flags and handshakes, once there are any, and a side's offer of a draw (R23). */
   readonly switches: string;
   /** Lines other modules add. */
   readonly notes: readonly string[];
@@ -59,6 +59,15 @@ export const isCrowded = (offers: readonly unknown[]): boolean => offers.length 
 const DUSK_NEAR = 10;
 
 export const SIDE_NAMES: Readonly<Record<chess.Side, string>> = { chalk: 'Chalk', soot: 'Soot' };
+
+/** What a draw by handshake still needs: once more than half of one side offers it, that is said to the other in words (R23). */
+function drawWords({ shakes, seated }: BoardView['state'], reader: chess.Side | null): string {
+  const count = (side: chess.Side): string => `${SIDE_NAMES[side]} ${shakes[side]} of ${seated[side]}`;
+  const offering = (['chalk', 'soot'] as const).find((side) => shakes[side] * 2 > seated[side]);
+  if (offering === undefined) return `Handshakes for a draw: ${count('chalk')}, ${count('soot')}`;
+  const other = chess.otherSide(offering);
+  return `${SIDE_NAMES[offering]} offers a draw. ${reader === other ? 'To agree, shake hands (R)' : 'Shaking hands on it'}: ${count(other)}`;
+}
 
 export function hudContent(input: {
   readonly view: BoardView;
@@ -185,9 +194,7 @@ export function hudContent(input: {
           state.flags.chalk + state.flags.soot === 0
             ? ''
             : `White flags: Chalk ${state.flags.chalk} of ${state.seated.chalk}, Soot ${state.flags.soot} of ${state.seated.soot}`,
-          state.shakes.chalk + state.shakes.soot === 0
-            ? ''
-            : `Handshakes: Chalk ${state.shakes.chalk} of ${state.seated.chalk}, Soot ${state.shakes.soot} of ${state.seated.soot}`,
+          state.shakes.chalk + state.shakes.soot === 0 ? '' : drawWords(state, side),
         ]
           .filter((line) => line !== '')
           .join('\n'),

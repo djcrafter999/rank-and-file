@@ -145,7 +145,7 @@ the event is about, or the middle of the board. Effects and sounds cue on it. Al
 - The turn panel shows whose turn it is, the clock, the number of the move, the offers and who on
   your side backs them.
   From 10 moves before dusk it says how many are left and each side's points, and
-  a result at dusk has the points.
+  a result at dusk has the points. It says in words when a side offers a draw.
   It shows only inside the enclosure.
   With more than four offers each gets less room, so that nine fit in a small window.
 - The Players panel (key R) lists both sides with their pieces and dither
