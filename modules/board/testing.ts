@@ -6,7 +6,8 @@ import { openProject } from '@flagstone-engine/server';
 import { Blocker, type MapInstance, Position, Sprite } from '@flagstone-engine/sim';
 import type { ScenarioContext, StartGameOptions, TestWorld } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
-import { isOnBoard, readPosition, squareName } from '../chess/rules.ts';
+import { isOnBoard, type Kind, KINDS, readPosition, squareName } from '../chess/rules.ts';
+import { PieceSchema } from '../chess/shared.ts';
 import config from '../../flagstone.config.ts';
 import { boardLayout, isInsideRope } from './layout.ts';
 import { BoardConfigSchema, type BoardDef, BoardSchema, Seat, UmpireSays } from './shared.ts';
@@ -38,6 +39,11 @@ export const RULES = {
   goose: boardDef('goose_dispute'),
   bridge: boardDef('bridge_toll'),
 } as const;
+
+/** What each kind of piece counts at dusk (R22), from `content/pieces`. */
+export const POINTS = Object.fromEntries(
+  KINDS.map((kind) => [kind, PieceSchema.parse(JSON.parse(readFileSync(new URL(`../../content/pieces/${kind}.json`, import.meta.url), 'utf8'))).points ?? 0]),
+) as Record<Kind, number>;
 /** Milliseconds as ticks. */
 export const ticksOf = (ms: number): number => (ms * (config.tickRate ?? 20)) / 1000;
 /** Until an offer with a majority may be played (R10). */

@@ -7,6 +7,8 @@ import { type BoardView, isRunning } from './view.ts';
 /** What the turn HUD says, as plain data, so tests can read it without a page. */
 export interface HudContent {
   readonly title: string;
+  /** Which move of how many before dusk this is, while a match runs (R22). */
+  readonly move: string;
   /** Whose turn, or what the board is doing. */
   readonly status: string;
   readonly side: chess.Side | null;
@@ -29,7 +31,7 @@ export interface HudContent {
     /** Who else on your side backs it. */
     readonly backers: string;
   }[];
-  /** How near dusk is, from 10 moves before it (R22). */
+  /** How near dusk is and each side's points, from 10 moves before it (R22). */
   readonly dusk: string;
   /** Each side's dither marks, once there are any (R12). */
   readonly dithers: string;
@@ -62,6 +64,8 @@ export function hudContent(input: {
   readonly view: BoardView;
   readonly def: BoardDef | undefined;
   readonly names: Readonly<Record<chess.Kind, string>>;
+  /** What each kind of piece counts at dusk (R22). */
+  readonly points: Readonly<Record<chess.Kind, number>>;
   /** This player's side, if seated on this board. */
   readonly side: chess.Side | null;
   /** On a side's bench: taken and arguing on (R24), or a late arrival (R26). `statue` is the one picked to step in for. */
@@ -81,18 +85,19 @@ export function hudContent(input: {
   /** Server time in ms. */
   readonly now: number;
 }): HudContent {
-  const { view, def, names, side, bench = null, ballot, choosing = false, forfeitAt, waits, notes = [], taken = [], on = null, now } = input;
+  const { view, def, names, points, side, bench = null, ballot, choosing = false, forfeitAt, waits, notes = [], taken = [], on = null, now } = input;
   const { state, position } = view;
   const toMove = position.toMove;
   const yours = side === toMove;
   const forced = state.phase === 'turn' && chess.legalMoves(position).length === 1;
   const check = view.checked === null ? '' : ' Check!';
+  const count = { chalk: chess.material(position, 'chalk', points), soot: chess.material(position, 'soot', points) };
   const status = {
     gathering: 'Gathering',
     countdown: 'Starting',
     turn: `${SIDE_NAMES[toMove]} to move.${check}`,
     playing: `${SIDE_NAMES[chess.otherSide(toMove)]} moves.${check}`,
-    finished: state.result === null ? 'The match is over' : resultWords(state.result),
+    finished: state.result === null ? 'The match is over' : resultWords(state.result, count),
   }[state.phase];
   /** The piece on the square the reader stands on, such as "Chalk's king". */
   const piece = on === null ? null : (position.squares[on] ?? null);
@@ -150,6 +155,7 @@ export function hudContent(input: {
   const whole = state.phase === 'countdown' ? waits?.countdownMs : state.phase === 'finished' ? waits?.resetMs : def?.clockMs;
   return {
     title: def?.name ?? state.board,
+    move: def === undefined || !isRunning(state.phase) ? '' : `Move ${Math.min(position.moveNumber, def.duskMoves)} of ${def.duskMoves}`,
     status,
     side: state.phase === 'turn' ? toMove : null,
     you: isRunning(state.phase) ? (side ?? bench?.side ?? null) : null,
@@ -168,18 +174,23 @@ export function hudContent(input: {
         backers: yours ? (ballot?.backs ?? []).filter((b) => b.offer === o.number && b.name !== o.by).map((b) => b.name).join(', ') : '',
       };
     }),
-    dusk: near ? (left === 1 ? 'Last move each before dusk.' : `${left} moves each until dusk.`) : '',
+    dusk: near ? `${left === 1 ? 'Last move each before dusk.' : `${left} moves each until dusk.`} Points: Chalk ${count.chalk}, Soot ${count.soot}.` : '',
     dithers:
       state.dithers.chalk + state.dithers.soot === 0 || state.phase === 'gathering'
         ? ''
         : `Dither marks (of ${forfeitAt}): Chalk ${state.dithers.chalk}, Soot ${state.dithers.soot}`,
-    switches: [
-      ['White flags', state.flags] as const,
-      ['Handshakes', state.shakes] as const,
-    ]
-      .filter(([, n]) => isRunning(state.phase) && n.chalk + n.soot > 0)
-      .map(([what, n]) => `${what}: Chalk ${n.chalk} of ${state.seated.chalk}, Soot ${n.soot} of ${state.seated.soot}`)
-      .join('\n'),
+    switches: !isRunning(state.phase)
+      ? ''
+      : [
+          state.flags.chalk + state.flags.soot === 0
+            ? ''
+            : `White flags: Chalk ${state.flags.chalk} of ${state.seated.chalk}, Soot ${state.flags.soot} of ${state.seated.soot}`,
+          state.shakes.chalk + state.shakes.soot === 0
+            ? ''
+            : `Handshakes: Chalk ${state.shakes.chalk} of ${state.seated.chalk}, Soot ${state.shakes.soot} of ${state.seated.soot}`,
+        ]
+          .filter((line) => line !== '')
+          .join('\n'),
     notes,
     hint: hint(),
   };
@@ -197,7 +208,8 @@ export const HUD_STYLE = `
   font: 13px/1.35 system-ui, sans-serif; }
 .rf-hud[hidden] { display: none; }
 .rf-hud-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 30px; }
-.rf-hud-title { color: var(--rf-soft); }
+.rf-hud-title { display: flex; flex-wrap: wrap; column-gap: 8px; line-height: 1.15; color: var(--rf-soft); }
+.rf-hud-move { white-space: nowrap; }
 .rf-hud-status { font-size: 16px; font-weight: 700; }
 .rf-hud-side { display: inline-block; box-sizing: border-box; width: 20px; height: 20px; margin-right: 6px; border: 2px solid #2a1c12;
   font: 700 13px/16px system-ui, sans-serif; text-align: center; vertical-align: 1px; }
@@ -244,7 +256,7 @@ export function renderHud(root: HTMLElement, content: HudContent, told: string, 
   const clock = el('span', 'rf-hud-clock');
   showClock(clock, { seconds: content.seconds, sand: content.sand, low: isLow(content) });
   root.replaceChildren(
-    el('div', 'rf-hud-top', '', el('span', 'rf-hud-title', content.title), clock),
+    el('div', 'rf-hud-top', '', el('span', 'rf-hud-title', content.title, ...(content.move === '' ? [] : [el('span', 'rf-hud-move', content.move)])), clock),
     ...(content.you === null ? [] : [el('div', 'rf-hud-you', content.youAre, letter(content.you))]),
     el('div', `rf-hud-status ${content.side ?? ''}`, '', ...(content.side === null ? [] : [letter(content.side)]), el('span', '', content.status)),
     ...(content.dithers === '' ? [] : [el('div', 'rf-hud-dithers', content.dithers)]),

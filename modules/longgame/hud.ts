@@ -38,6 +38,7 @@ export function longHud({ title, view, clockMs, names, village, ballot, choosing
   const seconds = state.endsAt === null ? null : Math.max(0, Math.ceil((state.endsAt - now) / 1000));
   return {
     title,
+    move: '',
     status: result === null ? `${SIDE_NAMES[toMove]} to move.${view.checked === null ? '' : ' Check!'}` : `${resultWords(result)}.`,
     side: result === null ? toMove : null,
     you: result === null && village !== null ? VILLAGES[village].side : null,

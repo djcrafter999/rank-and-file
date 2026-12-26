@@ -79,7 +79,7 @@ const OVER_NAME = 0.5;
 export const board = defineClient(boardModule, (ctx): BoardClientApi => {
   applyTheme();
   const defs = ctx.content('boards');
-  const { badges, names } = ctx.use('chess');
+  const { badges, names, points } = ctx.use('chess');
   // The map's own track is the music, so the birds are a loop of their own.
   const audio = ctx.use('audio');
   ctx.onMapEnter(() => audio.loop('birdsong', 'rank-and-file:birdsong'));
@@ -404,6 +404,7 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
       view,
       def: defs.get(view.state.board),
       names,
+      points,
       side: seat === null || seat.as === 'late' ? null : seat.side,
       bench: seat === null || seat.as === 'piece' ? null : { side: seat.side, late: seat.as === 'late', statue: input.statue },
       ballot: me()?.get(Ballot),

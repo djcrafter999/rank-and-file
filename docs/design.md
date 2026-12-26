@@ -393,8 +393,10 @@ modules: **chess**, **board**, **crowd**, **longgame**. Config is in
 On screen: a board overlay (a badge on every piece, low on a player's left
 and on a statue's robe, always on the piece's own square, last move, lit squares, offer arrows with numbers and counts, the
 ribbon, check on the king's square) and a turn HUD (whose turn, the
-clock, the offer list, dither marks, flag and handshake counts, buttons for the
-roster and rules panels).
+clock, the number of the move and how many there are before dusk, the offer
+list, dither marks, flag and handshake counts, buttons for the roster and rules
+panels). From 10 moves before dusk it counts them down and shows each side's
+points (R22), and the result of a match that dusk decides gives the points.
 Movement uses the engine's defaults off the board.
 The view is centred on the player, so a small window can cut off part of the
 board. The turn HUD narrows to stay beside a big board: in a window of 960 by

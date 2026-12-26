@@ -87,8 +87,8 @@ export const Seat = defineComponent({
 /** A side's shown name. */
 export const SIDE_NAMES = { chalk: 'Chalk', soot: 'Soot' } as const;
 
-/** A result in a few words, for the turn panel. The Umpire says it in a sentence. */
-export function resultWords({ winner, how }: Result): string {
+/** A result in a few words, for the turn panel. The Umpire says it in a sentence. `count` is each side's points at dusk, where they are known (R22). */
+export function resultWords({ winner, how }: Result, count?: Readonly<Record<Side, number>>): string {
   const side = winner === null ? '' : SIDE_NAMES[winner];
   const loser = winner === 'chalk' ? SIDE_NAMES.soot : SIDE_NAMES.chalk;
   switch (how) {
@@ -103,7 +103,8 @@ export function resultWords({ winner, how }: Result): string {
     case 'material':
       return 'Too few pieces: a draw';
     case 'dusk':
-      return winner === null ? 'Dusk, equal points: a draw' : `Dusk: ${side} wins on points`;
+      if (winner === null) return count === undefined ? 'Dusk, equal points: a draw' : `Dusk, ${count.chalk} points each: a draw`;
+      return `Dusk: ${side} wins on points${count === undefined ? '' : `, ${Math.max(count.chalk, count.soot)} to ${Math.min(count.chalk, count.soot)}`}`;
     case 'dithers':
       return `Forfeit: ${side} wins`;
     case 'resignation':
