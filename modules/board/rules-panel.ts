@@ -1,7 +1,7 @@
 import { button } from './roster.ts';
 import type { BoardConfig, BoardDef } from './shared.ts';
 
-/** One page of the rules panel (`rank-and-file:panel_rules`). Each line restates rules of docs/design.md. */
+/** One page of the rules panel (`rank-and-file:panel_rules`). Each line restates rules of docs/design.md, or, with none named, its Systems. */
 export interface RulesPage {
   readonly title: string;
   readonly lines: readonly { readonly rules: readonly string[]; readonly text: string }[];
@@ -45,6 +45,10 @@ export function rulesPages(def: Pick<BoardDef, 'clockMs' | 'duskMoves' | 'minimu
           text: `On your side's turn, offer any legal move of any of your side's pieces. That is ${config.offersPerPlayer} offers each and ${config.offersPerTurn} in all, and there is no taking them back.`,
         },
         { rules: ['R8'], text: 'You have one back. Put it on the offer you like, and move it as often as you change your mind.' },
+        {
+          rules: [],
+          text: "Everyone near the board sees the offers and what they weigh, and that means the other side too. Only your own side sees who backs what.",
+        },
         { rules: ['R9'], text: 'A back counts 1. It counts 2 if the offer moves you, since it is your neck.' },
       ],
     },

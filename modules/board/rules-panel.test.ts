@@ -32,6 +32,13 @@ describe('the rules panel', () => {
       expect(said('R22')).toContain(`${kind} ${JSON.parse(read(`content/pieces/${kind}.json`)).points}`);
   });
 
+  test('says that both sides see the offers, and only your own who backs what', () => {
+    const page = pages.find((p) => p.title === 'Offers and backs')?.lines.map((l) => l.text).join(' ');
+    expect(page).toContain('Everyone near the board sees the offers');
+    expect(page).toContain('the other side too');
+    expect(page).toContain('Only your own side sees who backs what');
+  });
+
   test("a board's own clock and dusk are on its pages", () => {
     const [text] = rulesPages({ ...well, clockMs: 60_000, duskMoves: 40 }, RULES)
       .flatMap((p) => p.lines)

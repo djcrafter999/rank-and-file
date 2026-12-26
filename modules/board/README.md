@@ -142,8 +142,11 @@ the event is about, or the middle of the board. Effects and sounds cue on it. Al
   every piece, the last move, the picked piece and where it can go, a
   numbered arrow per offer with a pip for each point of weight, and a ring
   round a king in check.
-- The turn panel shows whose turn it is, the clock, the offers and who on
-  your side backs them, and from 10 moves before dusk how many are left. It shows only inside the enclosure.
+- The turn panel shows whose turn it is, the clock, the number of the move, the offers and who on
+  your side backs them, and whether an offer's maker has moved their back away.
+  From 10 moves before dusk it says how many are left and each side's points, and
+  a result at dusk has the points. It says in words when a side offers a draw.
+  It shows only inside the enclosure.
   With more than four offers each gets less room, so that nine fit in a small window.
 - The Players panel (key R) lists both sides with their pieces and dither
   marks. A seated player also has the two switches and Leave match there,

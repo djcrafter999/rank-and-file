@@ -9,7 +9,7 @@ import { hudContent, isCrowded, placeOf } from './hud.ts';
 import { BoardInput } from './input.ts';
 import { BADGES, MARKERS, overlay, PLAYER_BADGE, STATUE_BADGE } from './overlay.ts';
 import { Ballot, type BoardDef, BoardRoster, BoardState, REFUSALS, Seat } from './shared.ts';
-import { at, back, boardGame, FLOOR, offer, place, playMove, run, seated, tileOf, WELL } from './testing.ts';
+import { at, back, boardGame, FLOOR, offer, place, playMove, POINTS, run, seated, tileOf, WELL } from './testing.ts';
 import { benchOf, boardView, inEnclosure } from './view.ts';
 
 /** The numbers on the arrows: frames 1 to 9 of the markers. */
@@ -158,7 +158,7 @@ scenario('the turn panel names the turn, the clock and the offers, and backers o
     const view = state === undefined ? null : boardView(state);
     if (view === null) throw new Error('No board in view.');
     const side = bot.self().get(Seat)?.side ?? null;
-    return hudContent({ view, def: undefined, names, side, ballot: bot.self().get(Ballot), forfeitAt: 3, now: (view.state.endsAt ?? 0) - 12_400 });
+    return hudContent({ view, def: undefined, names, points: POINTS, side, ballot: bot.self().get(Ballot), forfeitAt: 3, now: (view.state.endsAt ?? 0) - 12_400 });
   };
   expect(hud(ann)).toMatchObject({
     status: 'Chalk to move.',
@@ -172,10 +172,27 @@ scenario('the turn panel names the turn, the clock and the offers, and backers o
   await offer(ann, 'g1f3');
   await world.advance({ ticks: 2 });
   expect(hud(ann).offers.map((o) => [o.by, o.backers])).toEqual([['ann', 'bea'], ['ann', '']]);
+  // Ann's back went with her second offer. Her side is told so on the first, and the other side is not (R8).
+  expect(hud(bea).offers.map((o) => o.moved)).toEqual(['who now backs 2', '']);
+  expect(hud(cal).offers.map((o) => o.moved)).toEqual(['', '']);
   await back(ann, 1);
   await world.advance({ ticks: 2 });
+  expect(hud(bea).offers.map((o) => o.moved)).toEqual(['', 'who now backs 1']);
   expect(hud(cal).offers[0]).toMatchObject({ weight: 3, mine: false, backers: '' });
   expect(hud(cal)).toMatchObject({ hint: 'Chalk is choosing a move. Your side is next.', you: 'soot' });
+});
+
+scenario('R27: the turn panel says when whoever made an offer has left the match', async (t) => {
+  const world = await boardGame(t);
+  const { ann, bea } = await seated(world, { ann: 'e2', bea: 'd2', cal: 'e7' });
+  await offer(ann, 'e2e4');
+  await ann.intent('board:leave', {});
+  await world.advance({ ticks: 2 });
+  const state = bea.entities().map((e) => e.get(BoardState)).find((s) => s !== undefined);
+  const view = state === undefined ? null : boardView(state);
+  if (view === null) throw new Error('No board in view.');
+  const content = hudContent({ view, def: undefined, names: NAMES, points: POINTS, side: 'chalk', ballot: bea.self().get(Ballot), forfeitAt: 3, now: 0 });
+  expect(content.offers).toMatchObject([{ by: 'ann', weight: 0, moved: 'who no longer backs it' }]);
 });
 
 test('the turn panel says which offer leads, and which are level', () => {
@@ -269,7 +286,7 @@ scenario('before a match the panel says who will be what, and how many each side
   const [e1, a7] = [parseSquare('e1') ?? 0, parseSquare('a7') ?? 0];
   const def = { minimum: 2, name: 'The Well Dispute' } as BoardDef;
   const hint = (on: number | null, phase = view.state.phase) =>
-    hudContent({ view: { ...view, state: { ...view.state, phase } }, def, names: NAMES, side: null, ballot: undefined, forfeitAt: 3, taken: [e1, a7], on, now: 0 }).hint;
+    hudContent({ view: { ...view, state: { ...view.state, phase } }, def, names: NAMES, points: POINTS, side: null, ballot: undefined, forfeitAt: 3, taken: [e1, a7], on, now: 0 }).hint;
   expect(view.state.phase).toBe('gathering');
   expect(hint(null)).toBe("Stand on a marked square to be that piece: Chalk's are at the south end, Soot's at the north. Each side needs 2: Chalk has 1, Soot has 1.");
   expect(hint(e1)).toBe("You will be Chalk's king. Stay here until the match starts. Each side needs 2: Chalk has 1, Soot has 1.");
@@ -287,7 +304,7 @@ scenario('during a match the panel says which piece you are', async (t) => {
   await world.advance({ ticks: 2 });
   const view = viewOf(ann);
   const panel = (on: number | null, bench: Parameters<typeof hudContent>[0]['bench'] = null) =>
-    hudContent({ view, def: undefined, names: NAMES, side: 'chalk', bench, ballot: undefined, forfeitAt: 3, on, now: 0 });
+    hudContent({ view, def: undefined, names: NAMES, points: POINTS, side: 'chalk', bench, ballot: undefined, forfeitAt: 3, on, now: 0 });
   expect(panel(parseSquare('e1')).youAre).toBe("You are Chalk's king");
   expect(panel(null, { side: 'chalk', late: false, statue: null }).youAre).toBe('You are Chalk, on the bench');
   // A statue picked from the bench can be moved or stepped in for.
@@ -302,7 +319,7 @@ scenario('with many offers the panel gives each less room, and its hint gets sho
   const hint = (count: number, offersLeft = 1) => {
     const offers = [...'abcdefgh'].slice(0, count).map((file, i) => ({ number: i + 1, from: `${file}2`, to: `${file}3`, by: 'bea', backs: 1, weight: 1 }));
     const ballot = { mine: null, offersLeft, backs: [] } as unknown as Parameters<typeof hudContent>[0]['ballot'];
-    return hudContent({ view: { ...view, state: { ...view.state, offers } }, def: undefined, names: NAMES, side: 'chalk', ballot, forfeitAt: 3, now: 0 }).hint;
+    return hudContent({ view: { ...view, state: { ...view.state, offers } }, def: undefined, names: NAMES, points: POINTS, side: 'chalk', ballot, forfeitAt: 3, now: 0 }).hint;
   };
   expect(hint(4)).toBe('Click a piece, then a dotted square, to offer. Keys 1 to 9 back an offer.');
   expect(hint(5)).toBe('Keys 1 to 9 back an offer.');
