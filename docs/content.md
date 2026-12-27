@@ -273,7 +273,7 @@ scripts.
 | `board`: switches | A player flips white flag or shake hands | Recounts; resigns or draws the match | R23 |
 | `board`: step in | A player asks to take a statue | Checks bench or late-arrival conditions; swaps statue for player | R25, R26 |
 | `board`: leave and return | A character leaves the world, chooses Leave match, or arrives | Makes the piece a statue; reseats a returner on the bench; forfeits an empty side | R27, R28 |
-| `board`: match end | Any ending | Announces, removes statues, opens gates, unseats, writes the record, resets after 15 s | R29, R37 |
+| `board`: match end | Any ending | Announces, opens gates, unseats, writes the record, keeps the last position in sight; after 15 s removes its statues and resets | R29, R37 |
 | `board`: overlay and HUD | Each frame in the browser | Draws badges, lit squares, offers, last move, check, the clock and the offer list | pillar 1 |
 | `crowd`: side channel | A line on `crowd:side` | Sends it to the sender's side in the sender's match, or refuses | R30 |
 | `crowd`: heckle intent | F1 to F8 | Checks the gap and the enclosure; says the line locally | R31 |

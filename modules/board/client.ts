@@ -124,7 +124,7 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
     return null;
   };
 
-  /** The squares of a board that somebody stands on. Before a match only players are there. */
+  /** The squares of a board that somebody stands on. Before and after a match nobody else with a name is there. */
   const taken = (view: BoardView) =>
     isRunning(view.state.phase)
       ? []

@@ -326,3 +326,22 @@ scenario('with many offers the panel gives each less room, and its hint gets sho
   expect(hint(5, 0)).toMatch(/^Your offers are spent/);
   expect([isCrowded([1, 2, 3, 4]), isCrowded([1, 2, 3, 4, 5])]).toEqual([false, true]);
 });
+
+scenario('R29: the overlay keeps the last position, the last move and the check while the board is Finished', async (t) => {
+  const world = await boardGame(t);
+  const { ann } = await seated(world, { ann: 'g6' }, '7k/8/5QK1/8/8/8/8/8 w');
+  await playMove(world, ann, 'f6g7');
+  await world.advance({ ticks: 2 });
+  const view = viewOf(ann);
+  expect(view.state.phase).toBe('finished');
+  const [g6, h8] = [parseSquare('g6') ?? 0, parseSquare('h8') ?? 0];
+  const items = overlay({ view, badges: { pawn: 0, knight: 1, bishop: 2, rook: 3, queen: 4, king: 5 }, selected: null, lit: [], mine: null, taken: [g6] });
+  const sprites = items.flatMap((i) => (i.kind === 'sprite' ? [i] : []));
+  // Three badges, the two squares of the queen's move, and the ring round the king.
+  expect(sprites.filter((s) => s.sprite === BADGES)).toHaveLength(3);
+  expect(sprites.filter((s) => s.sprite === MARKERS)).toHaveLength(3);
+  expect(view.checked).toBe(h8);
+  // Ann still stands on g6 and wears the badge as a player does.
+  const { x, y } = tileOf('g6');
+  expect(items).toContainEqual({ kind: 'sprite', sprite: BADGES, frame: 5, x: x + 0.5 + PLAYER_BADGE.x, y: y + 0.5 + PLAYER_BADGE.y });
+});
