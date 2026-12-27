@@ -134,8 +134,6 @@ export class BoardRun {
   private readonly backs = new Map<EntityId, number>();
   /** What was last sent, by entity and component, so only changes are. */
   private readonly sent = new Map<string, string>();
-  /** Who was carried lately, when and where to. */
-  private readonly carried = new Map<EntityId, { readonly tick: number; readonly to: string }>();
   /** The unseen entity that holds what everyone near knows. */
   stateEntity: EntityId | null = null;
   /** The Umpire's figure and their lines. */
@@ -352,7 +350,6 @@ export class BoardRun {
     for (const [square, entity] of this.pieces) {
       const at = this.instance.entities.get(entity, Position);
       const tile = this.tileOf(square);
-      if (this.beingCarried(entity)) continue;
       if (at !== undefined && (at.x !== tile.x || at.y !== tile.y)) this.carry(entity, tile);
     }
   }
@@ -364,17 +361,14 @@ export class BoardRun {
       const at = entities.get(id, Position);
       if (at === undefined || at.floor !== 0 || !this.insideRope(at)) continue;
       const seat = this.seats.get(id);
-      if ((seat !== undefined && seat.square !== null) || this.beingCarried(id)) continue;
+      if (seat !== undefined && seat.square !== null) continue;
       this.carryToFree(id, seat === undefined ? this.layout.stands : this.layout.bench[seat.side]);
     }
   }
 
-  /** Carries a player to a free one of some tiles that nobody else is on their way to. */
+  /** Carries a player to a free one of some tiles. */
   private carryToFree(entity: EntityId, tiles: readonly Point[]): void {
-    const promised = new Set([...this.carried.entries()].filter(([id]) => this.beingCarried(id)).map(([, c]) => c.to));
-    const free = tiles
-      .map((p) => this.toMap(p))
-      .find((p) => !promised.has(`${p.x},${p.y}`) && this.instance.isFree(p.x, p.y, 0));
+    const free = tiles.map((p) => this.toMap(p)).find((p) => this.instance.isFree(p.x, p.y, 0));
     // With every tile taken, the engine finds the nearest free tile beside them.
     this.carry(entity, free ?? this.toMap(tiles[0] ?? { x: 0, y: 0 }));
   }
@@ -870,7 +864,7 @@ export class BoardRun {
     return this.instance.entities.get(entity, Seat)?.board != null;
   }
 
-  /** Makes a player the piece on a square, or seats them on the bench. They must stand there, or be on their way by transfer. */
+  /** Makes a player the piece on a square, or seats them on the bench. They must stand there, or be carried there next. */
   private seat(entity: EntityId, square: chess.SquareIndex | null, side: chess.Side): void {
     const { entities } = this.instance;
     const seat: SeatedPlayer = { entity, name: entities.get(entity, Name)?.name ?? '?', side, square, flag: false, shake: false };
@@ -987,8 +981,6 @@ export class BoardRun {
     // Leaving may have ended the match, and then everyone is free where they stand.
     if (!this.running) return;
     this.clearStrays();
-    // On their way to a square already, they are sent on from there.
-    if (this.beingCarried(entity)) this.carryToFree(entity, this.layout.stands);
   }
 
   /** A player gives up their seat, by choice or by leaving the world. The match remembers their side (R27). */
@@ -1015,21 +1007,19 @@ export class BoardRun {
   }
 
   /**
-   * Carries an entity to a tile when the engine next moves people: at the
-   * end of this tick, or of the next one if asked between ticks.
+   * Puts an entity on a tile at once, or on the nearest free one if it is
+   * taken: so empty a square first. The position is written, not asked for as
+   * a transfer: a transfer sends the player's browser the whole map again,
+   * and their screen goes dark for a moment.
    */
   carry(entity: EntityId, to: Point): void {
-    this.carried.set(entity, { tick: this.ctx.world.tick, to: `${to.x},${to.y}` });
-    this.instance.requestTransfer(entity, { map: this.mapId, x: to.x, y: to.y, floor: 0 });
-  }
-
-  /** On their way already. Asking twice would push them off the tile they land on. */
-  private beingCarried(entity: EntityId): boolean {
-    const last = this.carried.get(entity);
-    if (last === undefined) return false;
-    if (this.ctx.world.tick - last.tick <= 1) return true;
-    this.carried.delete(entity);
-    return false;
+    const { entities } = this.instance;
+    const position = entities.get(entity, Position);
+    const there = { ...to, floor: 0 };
+    const tile = this.instance.isFree(to.x, to.y, 0, entity) ? there : this.instance.findFreeTile(there);
+    if (position === undefined || tile === null) return;
+    entities.set(entity, Position, { ...position, ...tile });
+    this.halt(entity);
   }
 
   private spawnStatue(square: chess.SquareIndex, piece: chess.Piece): void {
