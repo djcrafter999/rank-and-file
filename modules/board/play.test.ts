@@ -1,4 +1,5 @@
 import type { EntityId } from '@flagstone-engine/schema';
+import { Position } from '@flagstone-engine/sim';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import { at, boardGame, FLOOR, greenOf, mismatches, offer, onBench, PLAYED, RULES, seated, spot, ticksOf, tileOf, WELL } from './testing.ts';
@@ -53,6 +54,19 @@ scenario('R14: a taken statue is gone, and a statue can take', async (t) => {
   expect(mismatches(world)).toEqual([]);
 });
 
+scenario('R14, R24: neither the taker nor the taken is sent the map again, which would darken their screens', async (t) => {
+  const world = await boardGame(t);
+  const { ann, cal } = await seated(world, { ann: 'e4', cal: 'd5' }, '4k3/8/8/3p4/4P3/8/8/4K3 w');
+  await world.advance(FLOOR);
+  const maps = () => [ann, cal].map((bot) => bot.received.filter((m) => m.t === 'enter').length);
+  const before = maps();
+  await offer(ann, 'e4d5');
+  await world.advance({ ticks: 2 });
+  expect(ann.self()).toMatchObject(tileOf('d5'));
+  expect(onBench('soot', cal.self())).toBe(true);
+  expect(maps()).toEqual(before);
+});
+
 scenario('R14: a stray on the square does not push the mover aside', async (t) => {
   const world = await boardGame(t);
   const { ann } = await seated(world, { ann: 'e2' });
@@ -61,7 +75,11 @@ scenario('R14: a stray on the square does not push the mover aside', async (t) =
   // Clear of the sweep, Eve lands on e4 in the tick before the move is played.
   while (world.tick % 20 !== 2) await world.advance({ ticks: 1 });
   const { x, y } = tileOf('e4');
-  world.command(`teleport eve ${x} ${y}`);
+  // Written, since somebody who arrives by a teleport is off the board again at once.
+  const { entities } = greenOf(world);
+  const position = entities.get(eve.self().id as EntityId, Position);
+  if (position === undefined) throw new Error('Eve is nowhere.');
+  entities.set(eve.self().id as EntityId, Position, { ...position, x, y });
   await world.advance({ ticks: 1 });
   expect(at(world, eve.self().id)).toEqual({ x, y });
   await offer(ann, 'e2e4');

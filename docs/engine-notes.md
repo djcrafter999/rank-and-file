@@ -55,6 +55,9 @@ file: it catches an engine change under the game. No fallback was needed.
   mover's transfer puts the mover exactly on the square. Asked for in the
   other order, the mover is pushed to the nearest free tile. So: empty the
   square first, always.
+- **Writing a position in the same tick does the same without a transfer.**
+  With the square emptied first, the mover is exactly on it when the tick
+  ends, and their client gets a change of position and no new map.
 - **A transferred player's client is sent the map again** (`enter`), even
   within one map, and `onPlayerArrive` runs. State the client needs must
   survive that: keep it in components, not in one-off events.
@@ -108,11 +111,16 @@ the default 10 s, 5 characters an account.
   (`intents.guard` on the world) also sees the action's details. A
   world-level guard checks the shape of a player's data first and never
   throws.
-- **Entity transfers.** Every move of a piece, every trip to the bench
-  or the stands and every step-in uses the engine's public transfer
-  call. A transfer to a taken tile lands on the nearest free tile, so
-  the play step empties the destination square first (R14) and M1
-  begins with a test that proves the order within one tick.
+- **Carrying.** Every move of a piece, every trip to the bench or the
+  stands and every step-in writes the entity's position and clears its walk,
+  in one tick (`BoardRun.carry`). A taken tile gives the nearest free one, as
+  a transfer would, so the play step empties the destination square first
+  (R14). To trade two squares, give each entity the other's tile without
+  looking for a free one: no move of the game needs it. M1 used the engine's
+  transfer. It works, but it sends the player's browser the whole map again,
+  and their screen goes dark for a moment; writing the position does not.
+  The Long Game still uses a transfer for somebody found inside its rope,
+  who has just arrived there.
 - **Run-time tile changes.** The four gate tiles of a board are set to
   rope when a match starts and cleared when it ends. The map does not
   save tile changes, so after a restart every gate is open, which
