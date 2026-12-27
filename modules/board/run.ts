@@ -161,7 +161,7 @@ export class BoardRun {
   }
 
   private loadRecord(): BoardRecord {
-    const saved = this.ctx.store.get(recordKey(this.id));
+    const saved = this.ctx.savedStore.get(recordKey(this.id));
     if (saved === undefined) return NO_RECORD;
     const read = RecordSchema.safeParse(saved);
     if (!read.success) this.ctx.log(`The saved record of ${this.id} does not read, so the board starts a new one: ${read.error.message}`);
@@ -616,7 +616,8 @@ export class BoardRun {
     const players = this.seatedPlayers();
     const { chalk, soot } = this.peopled;
     this.record = withResult(this.record, { ...result, moves: this.moves, players: { chalk: chalk.size, soot: soot.size } });
-    this.ctx.store.set(recordKey(this.id), this.record);
+    // Saved together with the characters, so after a crash the honours and the record agree.
+    this.ctx.savedStore.set(recordKey(this.id), this.record);
     this.clearBoard();
     this.result = result;
     this.phase = 'finished';
