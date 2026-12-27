@@ -160,8 +160,9 @@ the default 10 s, 5 characters an account.
 - **Tile-click mode and keys.** The browser part of `board` handles
   tile clicks inside a board's squares (select, offer, call) and
   returns "not handled" elsewhere so click-to-move still works off the
-  board. Keys: 1 to 9, P, B, Y, R, H and F1 to F8 through the key
-  bindings registry.
+  board. Keys: 1 to 9, P, B, C, E, G, Y, R, H, Esc and F1 to F8 through the key
+  bindings registry. Space has a listener of its own (`modules/board/cursor.ts`):
+  a bound key never reaches the page, and Space must still press a button.
 - **The offer glow and the confetti.** The particles module plays its
   steady effects and its cues for everybody, and has no setting for less
   motion. So the browser part of `board` plays these two itself
@@ -275,7 +276,9 @@ engine-bug-report skill, never as an issue or comment on its repository.
 - **Stand-in in the game:** the browser part of `board` stops the walking
   keys before the engine's own listener gets them, and lets go of a key that
   was down when the match started (`modules/board/hold-keys.ts`). Clicks on
-  the map were handled already. Issue #180 here tracks removing it.
+  the map were handled already. The keys it stops move the keyboard's marker
+  instead, so its removal needs a way to get them. Issue #180 here tracks
+  removing it.
 - **Engine's answer:** missing on 1.4.0 (seen in a browser on 2026-12-27).
   The request is in that issue.
 

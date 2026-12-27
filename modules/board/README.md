@@ -168,6 +168,13 @@ the event is about, or the middle of the board. Effects and sounds cue on it. Al
   from (four, or three on a small board): the queen on the square itself, the others behind it. Keys 1 to 9 back an offer. From
   a bench, click a statue and press B to step in. Clicks off the squares
   still walk.
+- With no mouse: the arrows move a marker (`cursor.ts`) and Space clicks on its
+  square, through the same `BoardInput`. A piece has it from the first arrow; who
+  walks brings it out with Space and puts it away with Escape. Another module's
+  board gets it with `cursor(host)`, and draws it where `marked(board)` says.
+- E does what a click on the nearest thing does, and Escape closes the window
+  opened last (`windows.ts`). A module adds its own with `opens(component, open)`
+  and `window(handle)`.
 - The turn panel is only as wide as there is room for beside a big board. A
   player in the match who still can't see every square is told to fold the chat,
   to walk to the stands if they are on the bench, or to zoom the page out
@@ -200,6 +207,6 @@ adds nothing. A saved record that does not read is logged and replaced at the ne
 `layout.ts` is the shape of an enclosure, `records.ts` what a board remembers, `figures.ts` the plain figures, `umpire.ts` the Umpire's lines, `voice.ts` how one is said, `run.ts` one board and its match,
 `commands.ts` the commands. In the browser, `view.ts` reads the board's
 state, `overlay.ts` lists what to draw, `input.ts` turns clicks and keys into
-intents `hud.ts` is the turn panel and `roster.ts` the Players panel, `record-panel.ts` the signpost's, `welcome-panel.ts` the noticeboard's and
+intents, `cursor.ts` moves the keyboard's marker, `windows.ts` is E and Escape, `hud.ts` is the turn panel and `roster.ts` the Players panel, `record-panel.ts` the signpost's, `welcome-panel.ts` the noticeboard's and
 `rules-panel.ts` the rules panel; `client.ts` joins them. `testing.ts` has helpers for the scenario tests.
 `engine.test.ts` tests the engine, not the game.
