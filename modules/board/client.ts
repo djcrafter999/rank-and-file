@@ -1,8 +1,10 @@
 import { defineClient, type EffectFrame } from '@flagstone-engine/client';
-import { type IntentResult, MoveToIntent, Name } from '@flagstone-engine/sim';
+import { type ComponentDef, type IntentResult, MoveToIntent, Name } from '@flagstone-engine/sim';
 import type {} from '@flagstone-engine/audio/client';
 import type {} from '@flagstone-engine/particles/client';
 import type {} from '../chess/client.ts';
+import type { SquareIndex } from '../chess/rules.ts';
+import { BoardCursor, type CursorHost, spaceKey } from './cursor.ts';
 import { holdKeys } from './hold-keys.ts';
 import { HUD_STYLE, hudContent, renderHud } from './hud.ts';
 import { BoardInput, type Place } from './input.ts';
@@ -13,6 +15,7 @@ import { recordContent, RecordPanel } from './record-panel.ts';
 import { type RulesPage, RulesPanel, rulesPages } from './rules-panel.ts';
 import { type Box, panelWidth, sightHint } from './sight.ts';
 import { applyTheme, chatBox, foldChat } from './theme.ts';
+import { type Closable, nearest, Windows } from './windows.ts';
 import { rows, Speeches } from './umpire.ts';
 import {
   BackIntent,
@@ -58,6 +61,14 @@ export interface BoardClientApi {
   rules(page: (def: BoardDef) => RulesPage): void;
   /** Adds keys to the list in the welcome panel. */
   keys(keys: readonly KeyHelp[]): void;
+  /** Lets a board of another module be played with the keyboard's marker. */
+  cursor(host: CursorHost): void;
+  /** The square the marker is on, on a board, or null. */
+  marked(board: string): SquareIndex | null;
+  /** What a click on an entity with this component does. E does the same for the nearest one. */
+  opens(what: ComponentDef, open: (id: number) => void): void;
+  /** Lets Escape close a window. */
+  window(window: Closable): void;
   /** Shows a line in the turn panel for a few seconds: a refusal, or good news. */
   tell(text: string, good?: boolean): void;
 }
@@ -159,9 +170,59 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
     tell(REFUSALS.pieces_do_not_walk ?? '');
     return true;
   };
-  ctx.onTileClick((tile, button) => button === 'primary' && (input.click(tile) || stays()));
+  // The marker: the arrows move it and Space clicks there, so the rules for clicks are the same.
+  const cursor = new BoardCursor();
+  cursor.add({
+    view: () => {
+      const view = mySeat()?.view;
+      return view !== undefined && isRunning(view.state.phase) ? view : null;
+    },
+    walks: () => mySeat()?.as !== 'piece',
+    standing: () => me()?.position ?? null,
+    click: (tile) => void input.click(tile),
+    tell: (text) => tell(text, true),
+  });
+  ctx.onTileClick((tile, button) => {
+    if (button !== 'primary') return false;
+    // Whoever takes up the mouse has the arrows to walk with again.
+    cursor.hide();
+    return input.click(tile) || stays();
+  });
   // There is no page when a test runs this without a browser.
-  if (typeof window !== 'undefined') ctx.onFrame(holdKeys(window, held, stays));
+  if (typeof window !== 'undefined') {
+    const move = (code: string): void => {
+      // A button that was clicked before would take the next Space.
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      cursor.move(code);
+    };
+    ctx.onFrame(holdKeys(window, () => held() || cursor.out, move));
+    spaceKey(window, () => cursor.act());
+  }
+
+  // What a click opens, E opens too, for the nearest one. Escape closes what was opened last.
+  const openers: { readonly what: ComponentDef; readonly open: (id: number) => void }[] = [];
+  const openerOf = (id: number) => openers.find(({ what }) => ctx.entity(id)?.get(what) !== undefined);
+  ctx.onEntityClick((id) => {
+    const opener = openerOf(id);
+    opener?.open(id);
+    return opener !== undefined;
+  });
+  ctx.bind('KeyE', 'Open what stands near you', () => {
+    const from = me()?.position;
+    if (from === undefined) return;
+    const things = ctx.entities().flatMap(({ id, position }) => {
+      const opener = openerOf(id);
+      return opener === undefined || position === undefined ? [] : [{ at: position, open: () => opener.open(id) }];
+    });
+    const near = nearest(things, from);
+    if (near !== null) near.open();
+    else ctx.floatText({ ...from, y: from.y - OVER_NAME }, 'Nothing to read near here', '#ffe9a8', REFUSED_MS);
+  });
+  const windows = new Windows();
+  ctx.onFrame(() => windows.watch());
+  ctx.bind('Escape', 'Close a window', () => {
+    if (!windows.closeLast()) cursor.hide();
+  });
   for (let n = 1; n <= 9; n++) ctx.bind(`Digit${n}`, `Back offer ${n}`, () => input.key(n));
 
   // In a small window the chat lies over a corner of the board.
@@ -196,6 +257,7 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
           selected: here ? input.selected : null,
           lit: here ? input.lit : [],
           choices: here ? input.choices : [],
+          cursor: cursor.on(view.state.board),
           mine: here ? (me()?.get(Ballot)?.mine ?? null) : null,
           taken: taken(view),
         });
@@ -256,13 +318,12 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
     const def = defs.get(about?.board ?? '');
     if (about !== undefined && def !== undefined) record.show(recordContent(def, about.record));
   };
-  ctx.onEntityClick((id) => {
-    if (ctx.entity(id)?.get(Signpost) === undefined) return false;
+  const opens = (what: ComponentDef, open: (id: number) => void): void => void openers.push({ what, open });
+  opens(Signpost, (id) => {
     // A second click on the same signpost puts the panel away.
     if (recordWindow.isOpen && signpost === id) recordWindow.close();
     else recordWindow.open();
     signpost = id;
-    return true;
   });
   ctx.onFrame(() => {
     if (recordWindow.isOpen) showRecord();
@@ -287,11 +348,7 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
   });
   const noticeboard = () => ctx.entities().find((e) => e.get(Noticeboard) !== undefined);
   ctx.on(Welcome, () => welcomeWindow.open());
-  ctx.onEntityClick((id) => {
-    if (ctx.entity(id)?.get(Noticeboard) === undefined) return false;
-    welcomeWindow.toggle();
-    return true;
-  });
+  opens(Noticeboard, () => welcomeWindow.toggle());
   ctx.onFrame(() => {
     if (!welcomeWindow.isOpen) {
       atNoticeboard = false;
@@ -305,13 +362,11 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
   });
 
   // A click on an Umpire opens the rules of their board, and what they say is over their head.
-  ctx.onEntityClick((id) => {
-    const umpire = ctx.entity(id)?.get(Umpire);
-    if (umpire === undefined) return false;
-    nearBoard = umpire.board;
+  opens(Umpire, (id) => {
+    nearBoard = ctx.entity(id)?.get(Umpire)?.board ?? nearBoard;
     openRules();
-    return true;
   });
+  for (const window of [rosterWindow, rulesWindow, recordWindow, welcomeWindow]) windows.add(window);
   const speeches = new Map<number, Speeches>();
   ctx.on(UmpireSays, ({ umpire, text }) => {
     const at = ctx.entity(umpire)?.position;
@@ -439,6 +494,10 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
     note: (line) => notes.push(line),
     rules: (page) => morePages.push(page),
     keys: (more) => keys.push(...more),
+    cursor: (host) => cursor.add(host),
+    marked: (id) => cursor.on(id),
+    opens,
+    window: (window) => windows.add(window),
     tell,
   };
 });

@@ -46,12 +46,14 @@ export interface OverlayInput {
   readonly choices?: readonly { readonly square: chess.SquareIndex; readonly kind: chess.Kind }[];
   /** The offer this player backs. */
   readonly mine: number | null;
+  /** The square the keyboard's marker is on. */
+  readonly cursor?: chess.SquareIndex | null;
   /** The squares somebody stands on before and after a match. */
   readonly taken?: readonly chess.SquareIndex[];
 }
 
 /** What is drawn over a board, in tiles, bottom first. */
-export function overlay({ view, badges, selected, lit, choices = [], mine, taken = [] }: OverlayInput): EffectItem[] {
+export function overlay({ view, badges, selected, lit, choices = [], mine, cursor = null, taken = [] }: OverlayInput): EffectItem[] {
   const { state, position } = view;
   const out: EffectItem[] = [];
   const corner = (square: chess.SquareIndex): { x: number; y: number } => {
@@ -139,6 +141,20 @@ export function overlay({ view, badges, selected, lit, choices = [], mine, taken
     out.push({ kind: 'rect', x, y, w: 1, h: 1, color: 0x1c1a16, alpha: 0.85 });
     frame(s, MINE, 1);
     out.push({ kind: 'sprite', sprite: BADGES, frame: badges[kind] + (position.toMove === 'chalk' ? 0 : 6), ...middle(s), scale: 1.5 });
+  }
+  if (cursor !== null) {
+    // Four corners, light on dark: a shape that no other mark has.
+    const { x, y } = corner(cursor);
+    const corners = (edge: number, long: number, wide: number, color: number): void => {
+      for (const right of [false, true])
+        for (const low of [false, true]) {
+          const from = (far: boolean, size: number): number => (far ? 1 - edge - size : edge);
+          out.push({ kind: 'rect', x: x + from(right, long), y: y + from(low, wide), w: long, h: wide, color });
+          out.push({ kind: 'rect', x: x + from(right, wide), y: y + from(low, long), w: wide, h: long, color });
+        }
+    };
+    corners(-0.06, 0.38, 0.2, 0x1c1a16);
+    corners(0, 0.3, 0.09, OTHER);
   }
   return out;
 }

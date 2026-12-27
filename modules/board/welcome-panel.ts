@@ -19,14 +19,17 @@ export const WELCOME = [
 ] as const;
 
 /** Where to find the panel once it is closed. */
-const AGAIN = 'To read this again, click the noticeboard at the crossroads.';
+const AGAIN = 'To read this again, click the noticeboard at the crossroads, or press E beside it.';
 
 /** The keys of the board module. Other modules add their own. */
 export const BOARD_KEYS: readonly KeyHelp[] = [
   { key: 'Arrows', does: 'Walk; so do W A S D and a click' },
+  { key: 'Space', does: 'Your marker: arrows move it, Space clicks' },
   { key: '1 to 9', does: 'Back an offer' },
   { key: 'B', does: 'Step in for a statue' },
   { key: 'R', does: 'Players, white flag, leave' },
+  { key: 'E', does: 'Open what stands near you' },
+  { key: 'Esc', does: 'Close a window, put the marker away' },
   { key: 'C', does: 'Fold the chat away' },
   { key: 'Enter', does: 'Chat' },
 ];
@@ -96,7 +99,7 @@ const STYLE = `
 .rf-welcome-key > :first-child { color: var(--rf-gold); font-weight: 700; }
 /* On a narrow page the steps and the lists stand one under the other. */
 @media (max-width: 640px) { .rf-welcome-steps, .rf-welcome-lists { grid-template-columns: 1fr; } .rf-welcome-steps svg { display: none; } }
-@media (max-height: 640px) { .rf-welcome-steps svg { display: none; } }
+@media (max-height: 640px) { .rf-welcome-steps svg { display: none; } .rf-welcome-key { padding: 0; } .rf-welcome-lists { margin-top: 6px; } }
 `;
 
 const SQUARES = `<rect width="96" height="64" fill="#66798b"/><path d="M0 0h32v32H0zM64 0h32v32H64zM32 32h32v32H32z" fill="#eee2c4"/>`;

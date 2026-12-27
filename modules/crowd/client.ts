@@ -97,6 +97,7 @@ export const crowd = defineClient(crowdModule, (ctx) => {
       return undefined;
     },
   });
+  board.window(honoursWindow);
   ctx.onFrame(() => {
     if (honoursWindow.isOpen) panel.show(honoursContent((honour) => flags.get(honourFlag(honour))));
   });
