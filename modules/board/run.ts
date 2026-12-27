@@ -12,7 +12,7 @@ import {
   Unsaved,
 } from '@flagstone-engine/sim';
 import * as chess from '../chess/rules.ts';
-import { placeFigure, placeStatue, recutStatue } from './figures.ts';
+import { openStatue, placeFigure, placeStatue, recutStatue } from './figures.ts';
 import { type BoardLayout, boardLayout, isInEnclosure, isInsideRope, localToSquare, type Point, squareToLocal } from './layout.ts';
 import {
   BackMoved,
@@ -105,6 +105,8 @@ export class BoardRun {
   readonly seats = new Map<EntityId, SeatedPlayer>();
   /** The entity on each square: a seated player or a statue. */
   readonly pieces = new Map<chess.SquareIndex, EntityId>();
+  /** The statues of a finished match, by square. They show its last position and stand in nobody's way (R29). */
+  private readonly last = new Map<chess.SquareIndex, EntityId>();
   /** The tick the current phase ends at, if it ends by itself. */
   endsAt: number | null = null;
   private result: Result | null = null;
@@ -252,6 +254,7 @@ export class BoardRun {
       else this.lastCall();
     } else if (this.phase === 'playing' && tick >= (this.endsAt ?? 0)) this.afterMove();
     else if (this.phase === 'finished' && tick >= (this.endsAt ?? 0)) this.reset();
+    else if (this.phase === 'finished' && tick % GATHERING_EVERY === 0) this.standLast();
     if (this.running && tick % SWEEP_EVERY === 0) this.sweep();
   }
 
@@ -277,6 +280,7 @@ export class BoardRun {
 
   /** Sets the position the next match starts from. Only between matches. */
   setPosition(position: chess.Position): void {
+    this.clearLast();
     this.position = position;
   }
 
@@ -285,6 +289,7 @@ export class BoardRun {
    * holds a piece becomes that piece; the other pieces are statues (R3).
    */
   start(): void {
+    this.clearLast();
     this.pieces.clear();
     this.stood.clear();
     this.count();
@@ -393,6 +398,7 @@ export class BoardRun {
 
   /** Ends any match with no result: everyone is free and the board is Gathering. */
   reset(): void {
+    this.clearLast();
     this.clearBoard();
     this.position = chess.startPosition(this.def.variant);
     this.phase = 'gathering';
@@ -604,7 +610,7 @@ export class BoardRun {
     if (most('chalk', 'shake') && most('soot', 'shake')) this.finish({ winner: null, how: 'handshake' });
   }
 
-  /** Ends the match (R29): everyone is free at once, and the board is Gathering again 15 seconds later. */
+  /** Ends the match (R29): everyone is free at once, the last position stays, and the board is Gathering again 15 seconds later. */
   private finish(result: Result): void {
     const { world, config } = this.ctx;
     const players = this.seatedPlayers();
@@ -612,6 +618,7 @@ export class BoardRun {
     this.record = withResult(this.record, { ...result, moves: this.moves, players: { chalk: chalk.size, soot: soot.size } });
     // Saved together with the characters, so after a crash the honours and the record agree.
     this.ctx.savedStore.set(recordKey(this.id), this.record);
+    this.keepLast();
     this.clearBoard();
     this.result = result;
     this.phase = 'finished';
@@ -838,6 +845,31 @@ export class BoardRun {
 
   seatedOn(side: chess.Side): SeatedPlayer[] {
     return [...this.seats.values()].filter((s) => s.side === side);
+  }
+
+  /** Keeps the statues of a match that is over, for people to walk through. */
+  private keepLast(): void {
+    for (const [square, entity] of [...this.pieces]) {
+      if (this.seats.has(entity)) continue;
+      this.pieces.delete(square);
+      openStatue(this.instance, entity);
+      this.last.set(square, entity);
+    }
+  }
+
+  /** Puts a statue where the player of a piece has walked away, so that the last position stays whole. */
+  private standLast(): void {
+    for (const [square, piece] of this.position.squares.entries()) {
+      if (piece === null || this.last.has(square) || this.playerOn(square) !== undefined) continue;
+      const statue = placeStatue(this.instance, this.tileOf(square), piece);
+      openStatue(this.instance, statue);
+      this.last.set(square, statue);
+    }
+  }
+
+  private clearLast(): void {
+    for (const statue of this.last.values()) this.instance.entities.destroy(statue);
+    this.last.clear();
   }
 
   /** Removes the statues and unseats everyone. */

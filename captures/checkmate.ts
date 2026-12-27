@@ -34,4 +34,11 @@ export const checkmate = capture(async (c) => {
   await c.wait(1200);
   await c.stop('checkmate');
   await c.shot('checkmate', { clip: 'page' });
+  // The last position stays while everyone is free: Ann walks off, and a statue stands in for the queen (R29).
+  await c.player.walkTo(30, 22);
+  await c.wait(600);
+  await c.shot('checkmate-stays', { clip: 'page' });
+  await c.waitFor(says('Gathering'), { message: 'the board did not open again', timeoutMs: 20_000 });
+  await c.wait(400);
+  await c.shot('open-again', { clip: 'page' });
 });

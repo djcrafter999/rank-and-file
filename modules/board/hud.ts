@@ -153,7 +153,7 @@ export function hudContent(input: {
       case 'playing':
         return '';
       case 'finished':
-        return 'The board opens again shortly. To play again, stand on a marked square; to leave, walk away.';
+        return 'This is how it ended. The board opens again shortly: to play again, stand on a marked square then. To leave, walk away.';
     }
   };
   /** On the reader's side: where the back of an offer's maker is, if not on it (R8). */
