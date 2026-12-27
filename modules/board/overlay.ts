@@ -46,7 +46,7 @@ export interface OverlayInput {
   readonly choices?: readonly { readonly square: chess.SquareIndex; readonly kind: chess.Kind }[];
   /** The offer this player backs. */
   readonly mine: number | null;
-  /** The starting squares somebody stands on before a match. */
+  /** The squares somebody stands on before and after a match. */
   readonly taken?: readonly chess.SquareIndex[];
 }
 
@@ -71,7 +71,6 @@ export function overlay({ view, badges, selected, lit, choices = [], mine, taken
     );
   };
 
-  if (state.phase === 'finished') return out;
   const gathering = state.phase === 'gathering' || state.phase === 'countdown';
 
   if (state.lastMove !== null && !gathering)
@@ -88,11 +87,12 @@ export function overlay({ view, badges, selected, lit, choices = [], mine, taken
   for (const s of lit) out.push({ kind: 'sprite', sprite: MARKERS, frame: MARK.lit, ...middle(s) });
 
   // While Gathering the badge is in the middle of its empty square, and whoever stands there wears it as in a match.
+  // After a match everyone is free, and a piece somebody still stands on wears its badge the same way (R29).
   for (const [s, piece] of position.squares.entries()) {
     if (piece === null) continue;
     const badge = badges[piece.kind] + (piece.side === 'chalk' ? 0 : 6);
     const { x, y } = middle(s);
-    const at = !gathering ? badgeSpot(view, s, piece.side) : taken.includes(s) ? { x: x + PLAYER_BADGE.x, y: y + PLAYER_BADGE.y } : { x, y };
+    const at = taken.includes(s) ? { x: x + PLAYER_BADGE.x, y: y + PLAYER_BADGE.y } : gathering ? { x, y } : badgeSpot(view, s, piece.side);
     if (gathering) frame(s, SIDE_COLOR[piece.side], 0.9, 0.06);
     out.push({ kind: 'sprite', sprite: BADGES, frame: badge, ...at });
   }

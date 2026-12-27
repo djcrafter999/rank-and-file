@@ -50,7 +50,8 @@ scenario('R37: three matches give the right totals and results, newest first, an
   // A match is on when the server stops. It is gone, and leaves no result.
   run(world, 'board:start well_dispute');
   await world.advance({ ticks: 2 });
-  expect(matchStatues(world)).toHaveLength(32);
+  // The Goose Dispute still shows its last position: 24 pieces, two of them players (R29).
+  expect(matchStatues(world)).toHaveLength(32 + 22);
   world.restart();
   await world.advance({ ticks: 20 });
   expect(records(world)).toEqual(all);
