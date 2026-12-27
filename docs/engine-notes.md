@@ -1,8 +1,34 @@
 # Rank & File: engine notes
 
-- **Targets:** Flagstone v1.3.0, every engine package pinned to exactly
-  1.3.0. Written on v1.2.2, checked against v1.3.0 on 2026-12-25
+- **Targets:** Flagstone v1.4.0, every engine package pinned to exactly
+  1.4.0. Written on v1.2.2, started on 1.3.0, moved to 1.4.0 on 2026-12-27
 - **Packet made:** 2026-12-22, Game Studio round 2026-12-v1.2.2-r7
+
+## What v1.4.0 changed for this game
+
+Every test passed on 1.4.0 with no change to the game's code, and a save
+made on 1.3.0 (honours, a board record, a Long Game under way) loaded with
+nothing gone. There is no database migration.
+
+- **Walkers in a crowd no longer freeze for good.** One that stepped aside
+  walks on after 10 steps at most, and one that waits behind others looks for
+  another way after 10 seconds or stops. The game had no stand-in for it.
+- **Tile changes and transfers are in the engine's module guide,** under
+  "Changing the world from a module", so that gap is closed. What the guide
+  says agrees with "Proved on the engine" below, which stays, with its test.
+- **`ctx.savedStore`** is a module's store whose writes commit with the
+  characters, in one transaction. `ctx.store` still writes at once.
+- **A guard can name an action** and then gets its checked details. See
+  "Two kinds of guard".
+- **The server gives login memory back,** about 70 MB, with one line that a
+  game made earlier adds itself. It is in the `Dockerfile` and
+  `deploy/rank-and-file.service`. It counts from the next deploy.
+- **Nothing changed in the browser client, the chat module's code or the
+  particles module,** so every gap below that is about them is still open.
+- **Looked at, and no matter here:** everything for `building`, `inventory`,
+  `skills`, `npc`, `combat` and `dialogue`, which are off; short names for
+  player commands, since every command of the game is an admin's; sounds that
+  stay in one copy of a map, since the green is one shared copy.
 
 ## What v1.3.0 changed for this game
 
@@ -21,10 +47,9 @@ Nothing was run.
   longer reports "stopped" while it waits for someone. Start on v1.3.0
   or later.
 
-## Engine changes since the packet
+## Read in the engine at the start
 
-None: the packet was checked against v1.3.0, and the game starts on v1.3.0,
-the newest release on 2026-12-25. The kickoff read the installed 1.3.0
+The game started on v1.3.0. The kickoff read the installed 1.3.0
 source again for what the plan leans on. The next section has what was run.
 
 - **Several transfers in one tick run in the order they were asked for,**
@@ -44,7 +69,8 @@ source again for what the plan leans on. The next section has what was run.
 
 ## Proved on the engine
 
-Run on 1.3.0 on 2026-12-25 by `modules/board/engine.test.ts`. Keep that
+Run on 1.3.0 on 2026-12-25 and on 1.4.0 on 2026-12-27 by
+`modules/board/engine.test.ts`. Keep that
 file: it catches an engine change under the game. No fallback was needed.
 
 - **A plain spawned entity** with a position, a sprite, a name and the core
@@ -103,11 +129,11 @@ the default 10 s, 5 characters an account.
   instance, the entity and the intent's name, which is all it needs:
   it refuses the core walking intents when the entity is seated and
   stands inside a rope (R4). It never needs the target tile.
-- **Two kinds of guard.** Of a player's action, a module's simple guard
-  (`ctx.guard`) sees only the name. The engine's world-level guard
-  (`intents.guard` on the world) also sees the action's details. A
-  world-level guard checks the shape of a player's data first and never
-  throws.
+- **Two kinds of guard.** `ctx.guard(check)` runs before every player action
+  and sees only its name. `ctx.guard(Intent, check)`, new in 1.4.0, runs
+  before that one action and gets its details, already checked against the
+  action's schema. A guard that needs the details uses the second kind, and
+  no guard throws.
 - **Entity transfers.** Every move of a piece, every trip to the bench
   or the stands and every step-in uses the engine's public transfer
   call. A transfer to a taken tile lands on the nearest free tile, so
@@ -200,20 +226,6 @@ a patch to the engine. Engine bugs and missing features go to the
 flagstone-engine project as a message, with the plugin's
 engine-bug-report skill, never as an issue or comment on its repository.
 
-### Transfers and tile changes are not in the module guide
-
-- **Needed for:** the whole game (R3, R4, R14), M1.
-- **Stand-in in the game:** none needed. Use the public calls as the API
-  report lists them, and keep M1's proving test so an engine change is
-  caught.
-- **Engine's answer:** both calls work and only the guide is missing
-  (2026-12-24, on v1.2.2; open issue 17). Several transfers in one tick
-  work in the order they are asked for (see "Proved on the engine").
-- **Message draft:** only if M1's proving test finds a problem: what the
-  test did, and that Rank & File moves every piece with a transfer and
-  opens gates with tile changes, so a guide section on ordering several
-  transfers in one tick would help.
-
 ### A module can't open the chat input on its own channel
 
 - **Needed for:** the side channel (R30), M3.
@@ -225,7 +237,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
   (`modules/crowd/side-input.ts`), which sends its text with the chat
   module's `submit('/side ...')`. This is the way of typing the game uses.
   Issue #103 here tracks removing it.
-- **Engine's answer:** missing on v1.3.0. The report is written but had not
+- **Engine's answer:** missing on v1.4.0. The report is written but had not
   reached flagstone-engine on 2026-12-25. The engine's open issue 37, a way to choose the open tab, is related.
 
 ### Windows can't be themed
@@ -243,7 +255,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
   - The login and character pages. They show before any code of the game
     runs, so they keep the engine's look.
   - Name tags and the words that float over a head. The renderer draws them.
-- **Engine's answer:** still missing on v1.3.0; the engine's open issue 16.
+- **Engine's answer:** still missing on v1.4.0; the engine's issue 16.
 - **Message draft:** none; the issue covers it.
 
 ### No per-entity tint and no second line on a name tag
@@ -253,7 +265,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
 - **Stand-in in the game:** the overlay (`modules/board/overlay.ts`) draws
   a badge on every piece and, from M3, the ribbon beside it; titles show in
   the roster panel. Issue #79 here tracks removing it.
-- **Engine's answer:** still missing on v1.3.0; open issues 15 and 31.
+- **Engine's answer:** still missing on v1.4.0; the engine's issues 15 and 31.
 - **Message draft:** none; the issues cover both. When either lands,
   note it here and drop the matching overlay work.
 
@@ -264,7 +276,8 @@ engine-bug-report skill, never as an issue or comment on its repository.
   key, never a panel button, so `flagstone capture` can play a whole
   match. The switches, Leave match and the village choice are panel
   buttons and are covered by scenario tests instead.
-- **Engine's answer:** missing, confirmed 2026-12-24; open issue 10.
+- **Engine's answer:** missing, confirmed 2026-12-24, and the same on v1.4.0; the
+  engine's issue 10.
 - **Message draft:** none; the issue covers it.
 
 ### A capture can't bring in more than 20 new bots
@@ -275,8 +288,8 @@ engine-bug-report skill, never as an issue or comment on its repository.
   capture stops with `rate_limited`.
 - **Stand-in in the game:** `captures/full-board.ts` registers its accounts
   first, with `/auth/register`. Issue #111 here tracks removing it.
-- **Engine's answer:** not asked yet on 2026-12-25; no engine issue covers
-  it.
+- **Engine's answer:** the same on v1.4.0. Not asked yet on 2026-12-25; no
+  engine issue covered it then.
 
 ### A game can't say how many tiles its view must show
 
@@ -288,7 +301,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
 - **Stand-in in the game:** the turn panel tells a seated player whose window
   cuts the board off to zoom the page out (`modules/board/sight.ts`).
   Issue #158 here tracks removing it.
-- **Engine's answer:** missing on v1.3.0. The report was written on
+- **Engine's answer:** missing on v1.4.0. The report was written on
   2026-12-25 and is in that issue.
 
 ### The login page doesn't show the game's name
@@ -345,13 +358,12 @@ engine-bug-report skill, never as an issue or comment on its repository.
 
 ## Known engine problems
 
-The kickoff started on engine 1.3.0. Read this list before an engine
+All three were read again in 1.4.0 on 2026-12-27, and none is fixed. Read this list before an engine
 upgrade, and check each entry against the new version. An entry gives the
 problem, the stand-in and where it is in the code, when to remove it, and
 its issue here (label `engine`).
 
-On 2026-12-25 the engine's CHANGELOG listed no fix newer than 1.3.0. The
-stand-ins for missing features are under "Engine gaps".
+The stand-ins for missing features are under "Engine gaps".
 
 ### The guide's restore keeps the old write-ahead log
 
