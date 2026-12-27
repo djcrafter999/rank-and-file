@@ -27,6 +27,11 @@ export function placeFigure({ entities }: MapInstance, { at, sprite, animation, 
 export const placeStatue = (instance: MapInstance, at: Point, { side, kind }: Piece): EntityId =>
   placeFigure(instance, { at, sprite: `rank-and-file:statue_${side}`, animation: kind });
 
+/** Lets people walk through a statue: one of a match that is over (R29). */
+export const openStatue = ({ entities }: MapInstance, statue: EntityId): void => {
+  entities.set(statue, Blocker, { movement: false, sight: false });
+};
+
 /** Makes a statue one of another kind, for a pawn that is promoted (R19). */
 export function recutStatue({ entities }: MapInstance, statue: EntityId, kind: Piece['kind']): void {
   const sprite = entities.get(statue, Sprite);

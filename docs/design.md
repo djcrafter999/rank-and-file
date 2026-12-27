@@ -192,9 +192,12 @@ test. Rule ids are used in `backlog.md`.
 - **R28 Abandoned side.** A side with no seated player in the world at
   the start of its turn forfeits the match.
 - **R29 Match end.** When a match ends the result is announced, the
-  statues are removed, the gates open, every player is unseated and
-  free to walk, and honours are written. The board returns to
-  Gathering 15 seconds later with the starting squares marked again.
+  gates open, every player is unseated and free to walk, and honours
+  are written. The last position stays on the board: its statues no
+  longer block, a statue stands in for each player who walks off their
+  square, and the last move and a king in check stay marked. 15 seconds
+  later the statues are removed and the board returns to Gathering with
+  the starting squares marked again.
 
 **The crowd**
 
@@ -270,7 +273,7 @@ phase and all match state in memory:
 | Countdown | 20 s shown to everyone near | Ends (R3) or a side drops below the minimum |
 | Turn (Chalk or Soot) | Clock running, offers and backs open | Early play, clock end, forced move, or a match-ending rule |
 | Playing | 1.5 s, pieces carried (R14) | The move is done |
-| Finished | Result shown, everyone free | 15 s later (R29) |
+| Finished | Result and last position shown, everyone free | 15 s later (R29) |
 
 Pieces are moved by writing their position. The rope is ordinary
 blocking tiles; the four gates are opened and closed with run-time tile
