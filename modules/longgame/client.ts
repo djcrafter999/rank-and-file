@@ -4,6 +4,7 @@ import type { IntentResult } from '@flagstone-engine/sim';
 import type {} from '../board/client.ts';
 import { isLow, renderHud } from '../board/hud.ts';
 import { BoardInput, type Place } from '../board/input.ts';
+import type { Point } from '../board/layout.ts';
 import { overlay } from '../board/overlay.ts';
 import { RecordPanel } from '../board/record-panel.ts';
 import { REFUSALS as BOARD_REFUSALS } from '../board/shared.ts';
@@ -65,10 +66,10 @@ export const longgame = defineClient(longgameModule, (ctx) => {
   };
 
   /** Why the last thing this player asked for was refused. */
-  let told = { text: '', until: 0 };
+  let told = { text: '', good: false, until: 0 };
   const answer = (result: Promise<IntentResult>): void =>
     void result.then((r) => {
-      told = { text: r.ok ? '' : (REFUSALS[r.code] ?? BOARD_REFUSALS[r.code] ?? `Refused (${r.code}).`), until: ctx.clock() + REFUSED_MS };
+      told = { text: r.ok ? '' : (REFUSALS[r.code] ?? BOARD_REFUSALS[r.code] ?? `Refused (${r.code}).`), good: false, until: ctx.clock() + REFUSED_MS };
     });
   const back = (offer: number): void => answer(ctx.send(LongBackIntent, { offer }));
   const input = new BoardInput({
@@ -78,7 +79,7 @@ export const longgame = defineClient(longgameModule, (ctx) => {
     back,
     stepIn: () => {},
     refused: (code) => {
-      told = { text: BOARD_REFUSALS[code] ?? '', until: ctx.clock() + REFUSED_MS };
+      told = { text: BOARD_REFUSALS[code] ?? '', good: false, until: ctx.clock() + REFUSED_MS };
     },
   });
   for (let n = 1; n <= 9; n++) ctx.bind(`Digit${n}`, `Back offer ${n}`, () => input.key(n));
@@ -93,8 +94,7 @@ export const longgame = defineClient(longgameModule, (ctx) => {
       return undefined;
     },
   });
-  ctx.onTileClick((tile, button) => {
-    if (button !== 'primary') return false;
+  const click = (tile: Point): boolean => {
     const seen = here();
     // Someone with no village who tries to have a say is asked for it.
     if (seen !== null && village() === null && squareOnBoard(seen, tile) !== null) {
@@ -102,13 +102,19 @@ export const longgame = defineClient(longgameModule, (ctx) => {
       return true;
     }
     return input.click(tile);
+  };
+  ctx.onTileClick((tile, button) => button === 'primary' && click(tile));
+  // Nobody is a piece here, so everyone walks until Space brings the marker out.
+  board.cursor({
+    view: here,
+    walks: () => true,
+    standing: () => me()?.position ?? null,
+    click: (tile) => void click(tile),
+    tell: (text) => {
+      told = { text, good: true, until: ctx.clock() + REFUSED_MS };
+    },
   });
-  ctx.onEntityClick((id) => {
-    const clicked = ctx.entity(id);
-    if (clicked?.get(Lectern) === undefined && clicked?.get(Tallykeeper) === undefined) return false;
-    panelWindow.toggle();
-    return true;
-  });
+  for (const what of [Lectern, Tallykeeper]) board.opens(what, () => panelWindow.toggle());
 
   // The Tally Stone's panel stays current while it is open. Out of its sight it keeps what it said.
   const tally = new RecordPanel();
@@ -121,11 +127,8 @@ export const longgame = defineClient(longgameModule, (ctx) => {
       return undefined;
     },
   });
-  ctx.onEntityClick((id) => {
-    if (ctx.entity(id)?.get(TallyStone) === undefined) return false;
-    tallyWindow.toggle();
-    return true;
-  });
+  board.opens(TallyStone, () => tallyWindow.toggle());
+  for (const window of [panelWindow, tallyWindow]) board.window(window);
   ctx.onFrame(() => {
     const carved = tallyWindow.isOpen ? ctx.entities().flatMap((e) => e.get(TallyStone) ?? [])[0] : undefined;
     if (carved !== undefined) tally.show(tallyContent(carved));
@@ -138,7 +141,7 @@ export const longgame = defineClient(longgameModule, (ctx) => {
       const seen = view();
       if (seen === null) return [];
       const mine = me()?.get(LongBallot)?.mine ?? null;
-      return overlay({ view: seen, badges, selected: input.selected, lit: input.lit, choices: input.choices, mine });
+      return overlay({ view: seen, badges, selected: input.selected, lit: input.lit, choices: input.choices, cursor: board.marked(seen.state.board), mine });
     },
   });
 
@@ -186,7 +189,7 @@ export const longgame = defineClient(longgameModule, (ctx) => {
     const next = JSON.stringify([content, text]);
     if (hud === undefined || !near || next === shown) return;
     shown = next;
-    renderHud(hud, content, text, false);
+    renderHud(hud, content, text, told.good);
   });
   return {};
 });

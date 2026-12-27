@@ -4,40 +4,18 @@ import { Position } from '@flagstone-engine/sim';
 import { scenario } from '@flagstone-engine/testkit';
 import { expect, test } from 'vitest';
 import { KINDS, parseSquare } from '../chess/rules.ts';
-import { clientOf, drawn } from './drawing.ts';
+import { clientOf, drawn, inputOf } from './drawing.ts';
 import { hudContent, isCrowded, placeOf } from './hud.ts';
-import { BoardInput } from './input.ts';
 import { BADGES, MARKERS, overlay, PLAYER_BADGE, STATUE_BADGE } from './overlay.ts';
-import { Ballot, type BoardDef, BoardRoster, BoardState, REFUSALS, Seat } from './shared.ts';
+import { Ballot, type BoardDef, BoardState, REFUSALS, Seat } from './shared.ts';
 import { at, back, boardGame, FLOOR, offer, place, playMove, POINTS, run, seated, tileOf, WELL } from './testing.ts';
-import { benchOf, boardView, inEnclosure } from './view.ts';
+import { boardView, inEnclosure } from './view.ts';
 
 /** The numbers on the arrows: frames 1 to 9 of the markers. */
 const numbers = (client: HeadlessClient) =>
   drawn(client, MARKERS)
     .map((i) => i.frame)
     .filter((f) => f >= 1 && f <= 9);
-
-/** What the browser knows about a bot's board, and the clicks and keys that act on it. */
-function inputOf(bot: Bot, refused: (code: string) => void = () => {}): BoardInput {
-  return new BoardInput({
-    seat: () => {
-      const side = bot.self().get(Seat)?.side;
-      const state = bot.entities().map((e) => e.get(BoardState)).find((s) => s !== undefined);
-      const players = bot.entities().map((e) => e.get(BoardRoster)).find((r) => r !== undefined)?.players;
-      const view = state === undefined ? null : boardView(state, players);
-      if (view === null) return null;
-      if (side != null) return { view, side, as: bot.self().get(Seat)?.square == null ? 'bench' : 'piece' };
-      const bench = benchOf(view, bot.self().get(Position) ?? { x: 0, y: 0 });
-      return bench === null ? null : { view, side: bench, as: 'late' };
-    },
-    standing: () => bot.self().get(Position) ?? null,
-    offer: (from, to, promotion) => void bot.intent('board:offer', { from, to, ...(promotion && { promotion }) }),
-    back: (n) => void bot.intent('board:back', { offer: n }),
-    refused,
-    stepIn: (square) => void bot.intent('board:stepIn', { square }),
-  });
-}
 
 scenario('the overlay has a badge on all 32 pieces and one numbered arrow per live offer', async (t) => {
   const world = await boardGame(t);
@@ -252,7 +230,7 @@ scenario('a click that offers nothing says why', async (t) => {
   const { ann } = await seated(world, { ann: 'd1', cal: 'e7' });
   await world.advance({ ticks: 2 });
   const why: string[] = [];
-  const input = inputOf(ann, (code) => why.push(code));
+  const input = inputOf(ann, { refused: (code) => why.push(code) });
   // Their own queen is shut in at the start.
   input.click(tileOf('d1'));
   expect(why.splice(0)).toEqual(['no_moves']);

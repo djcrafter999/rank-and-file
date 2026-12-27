@@ -80,7 +80,7 @@ Long Game's own, and `REFUSALS` in the `board` module for the rest.
 
 ## In the browser
 
-The overlay, the clicks and the number keys are the `board` module's, and work in
+The overlay, the clicks, the marker and the number keys are the `board` module's, and work in
 the enclosure as on a match board. The turn panel shows there too; it gives way
 to the Long Game's panel, which a click on a lectern or on Wenna opens and which has the
 position, the clock and the offers with a button to back each. Someone with no

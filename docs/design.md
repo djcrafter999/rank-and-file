@@ -277,7 +277,7 @@ blocking tiles; the four gates are opened and closed with run-time tile
 changes. A statue is a plain entity the module spawns and removes, not
 saved with the map. A guard refuses the walking intents for seated
 players who are on the board (R4), and the browser keeps the walking keys
-from the engine, so a piece does not shake. This module enforces R1 to R15, R23
+from the engine, so a piece does not shake, and moves the marker with them. This module enforces R1 to R15, R23
 to R29 and R40, and owns the admin commands used by tests.
 
 ### Offers, backs and the clock (inside `board`)
@@ -379,7 +379,10 @@ modules: **chess**, **board**, **crowd**, **longgame**. Config is in
 |-------|------|
 | Click one of your side's pieces, then a lit square | Offer that move (R7). Clicking a lit square with nothing selected offers your own piece's move there. |
 | Click one of the pieces shown when a pawn goes to the last rank (four, or three on a small board) | Offer that promotion (R19): the queen is on the last rank itself, the others on the squares behind it |
-| Arrows, or W A S D | Walk, while not a piece in a match |
+| Arrows, or W A S D | Walk, or move the marker while it is out. A piece in a match does not walk (R4), so there they always move it |
+| Space | A click on the marker's square, by the same rules: offer, promote, call or pick a statue. For somebody who walks (on a bench, or at the Long Game) the first press brings the marker out |
+| E | Open what stands nearest, within 12 tiles, as a click on it does; again to close it |
+| Esc | Close the window that was opened last. With none open, put the marker away, so that the arrows walk again |
 | Keys 1 to 9 | Back the offer with that number (R8) |
 | Click an opposing piece on their turn | Call it (R33) |
 | P | Point of order (R32) |
@@ -391,7 +394,7 @@ modules: **chess**, **board**, **crowd**, **longgame**. Config is in
 | H | Honours panel |
 | C | Fold the chat away, or open it. While it is folded, Enter opens it for one line |
 | Enter | Type in the chat |
-| Click an Umpire, signpost, lectern or the Tally Stone | Rules, board record, Long Game, village tally |
+| Click an Umpire, signpost, noticeboard, lectern, Wenna or the Tally Stone | Rules, board record, welcome panel, Long Game (lectern and Wenna), village tally |
 
 On screen: a board overlay (a badge on every piece, low on a player's left
 and on a statue's robe, always on the piece's own square, last move, lit squares, offer arrows with numbers and counts, the
@@ -413,9 +416,16 @@ The roster's lists scroll in a small window; its buttons stay in sight, and so d
 the turn panel's.
 Every window fits the page down to 360 pixels wide, and a window that is opened
 lies over the turn panel and the chat. Words on the page are 13 pixels or more.
+The marker is four light corners on a dark edge round one square, a shape no
+other mark has. Only its own player sees it. It comes out on their own square,
+or on the nearest one, stops at the edges of the board, and goes when their
+place in the match changes, when the match ends, or when they click with the
+mouse. A line in the turn HUD says what its keys are when it comes out. The
+whole game can be played with no mouse: Tab reaches the buttons and Space
+presses them.
 Before a match the panel names the piece the player stands on, how many each
 side needs and how many it has; during it, which piece they are. A click that offers nothing,
-or a piece that tries to walk, gets a line that says why.
+or that would walk a piece, gets a line that says why.
 When something is still out of sight, the HUD says what to do: fold the chat,
 walk to the stands (for a player on the bench) or zoom the page out.
 
