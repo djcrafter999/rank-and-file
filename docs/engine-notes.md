@@ -160,8 +160,9 @@ the default 10 s, 5 characters an account.
 - **Tile-click mode and keys.** The browser part of `board` handles
   tile clicks inside a board's squares (select, offer, call) and
   returns "not handled" elsewhere so click-to-move still works off the
-  board. Keys: 1 to 9, P, B, Y, R, H and F1 to F8 through the key
-  bindings registry.
+  board. Keys: 1 to 9, P, B, C, E, G, Y, R, H, Esc and F1 to F8 through the key
+  bindings registry. Space has a listener of its own (`modules/board/cursor.ts`):
+  a bound key never reaches the page, and Space must still press a button.
 - **The offer glow and the confetti.** The particles module plays its
   steady effects and its cues for everybody, and has no setting for less
   motion. So the browser part of `board` plays these two itself
@@ -251,6 +252,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
   Issue #103 here tracks removing it.
 - **Engine's answer:** missing on v1.4.0. The report is written but had not
   reached flagstone-engine on 2026-12-25. The engine's open issue 37, a way to choose the open tab, is related.
+- **In the engine:** engine issue 173, already known (2026-12-27).
 
 ### Windows can't be themed
 
@@ -279,9 +281,12 @@ engine-bug-report skill, never as an issue or comment on its repository.
 - **Stand-in in the game:** the browser part of `board` stops the walking
   keys before the engine's own listener gets them, and lets go of a key that
   was down when the match started (`modules/board/hold-keys.ts`). Clicks on
-  the map were handled already. Issue #180 here tracks removing it.
+  the map were handled already. The keys it stops move the keyboard's marker
+  instead, so its removal needs a way to get them. Issue #180 here tracks
+  removing it.
 - **Engine's answer:** missing on 1.4.0 (seen in a browser on 2026-12-27).
   The request is in that issue.
+- **In the engine:** engine issue 200, already known (2026-12-27).
 
 ### No per-entity tint and no second line on a name tag
 
@@ -315,6 +320,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
   first, with `/auth/register`. Issue #111 here tracks removing it.
 - **Engine's answer:** the same on v1.4.0. Not asked yet on 2026-12-25; no
   engine issue covered it then.
+- **In the engine:** engine issue 271, a new bug (2026-12-27).
 
 ### A game can't say how many tiles its view must show
 
@@ -328,6 +334,8 @@ engine-bug-report skill, never as an issue or comment on its repository.
   Issue #158 here tracks removing it.
 - **Engine's answer:** missing on v1.4.0. The report was written on
   2026-12-25 and is in that issue.
+- **In the engine:** engine issue 226, fixed after 1.4.0 and not released
+  yet (2026-12-27).
 
 ### The login page doesn't show the game's name
 
@@ -339,6 +347,8 @@ engine-bug-report skill, never as an issue or comment on its repository.
   the heading. Issue #161 here tracks it.
 - **Engine's answer:** the same on 1.4.0 (read on 2026-12-25, not run). The
   report is in that issue.
+- **In the engine:** engine issue 223, fixed after 1.4.0 and not released
+  yet (2026-12-27).
 
 ### Names over a full rank run into each other
 
@@ -351,6 +361,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
   Issue #165 here tracks it.
 - **Engine's answer:** the same on its `main` on 2026-12-25. The request is
   in that issue.
+- **In the engine:** engine issue 195, already known (2026-12-27).
 
 ### Name tags and floating words have one small size
 
@@ -361,6 +372,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
   and the Players panel lists every name. Issue #169 here tracks it.
 - **Engine's answer:** the same on 1.4.0 (read on 2026-12-25, not run). The
   request is in that issue.
+- **In the engine:** engine issue 236, already known (2026-12-27).
 
 ### The page has no width for phones
 
@@ -371,6 +383,8 @@ engine-bug-report skill, never as an issue or comment on its repository.
   Issue #168 here tracks it.
 - **Engine's answer:** the same on 1.4.0 (read on 2026-12-25, not run). The
   report is in that issue.
+- **In the engine:** fixed after 1.4.0 and not released yet; no number yet
+  (2026-12-27).
 
 ### No spectator camera
 
@@ -399,6 +413,7 @@ The stand-ins for missing features are under "Engine gaps".
 - **Stand-in:** `docs/operations.md`, Restore, has its own steps, which
   remove `-wal` and `-shm` first. Nothing in the code.
 - **Remove it when** the guide or a command covers this. Issue #152 here.
+- **In the engine:** engine issue 261, a new bug, confirmed (2026-12-27).
 
 ### A planned stop puts players out for good
 
@@ -410,6 +425,7 @@ The stand-ins for missing features are under "Engine gaps".
   update", has the operator tell players to reload the page.
 - **Remove it when** pages come back by themselves after a planned stop.
   Issue #164 here has the report.
+- **In the engine:** engine issue 260, a new bug (2026-12-27).
 
 ### Enter doesn't press a focused button
 
@@ -418,3 +434,4 @@ The stand-ins for missing features are under "Engine gaps".
   Seen on 1.3.0 on 2026-12-25; the code read the same on 1.4.0.
 - **Stand-in:** none, since a workaround would hide it.
 - **Remove it when** Enter presses the button. Issue #167 here has the report.
+- **In the engine:** engine issue 259, a new bug (2026-12-27).
