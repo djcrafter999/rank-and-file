@@ -68,15 +68,22 @@ Everything after the backup is lost, so take a copy of the present first.
 $DC exec backup npx flagstone db backup
 $DC stop game
 $DC run --rm --no-deps backup sh -c 'cd data &&
+  cp backups/<the backup>.db restore.db &&
   rm -f rank-and-file.db-wal rank-and-file.db-shm &&
-  cp backups/<the backup>.db rank-and-file.db'
+  mv restore.db rank-and-file.db'
 $DC start game
 ```
 
 Don't leave out two parts. `--no-deps` keeps the game from being started
 again in the middle. The `-wal` and `-shm` files are the newest writes of
 the old database: after a crash they are still there, and would be played
-back over the restored one.
+back over the restored one. The copy comes first, so a mistyped name stops
+the command before it deletes anything.
+
+A backup that is only off the server goes into the volume first:
+`$DC cp backups/<the backup>.db backup:/game/data/backups/`. Don't use `cp`
+straight onto `rank-and-file.db`: the file then belongs to root, and the
+game can't write to it and doesn't start.
 
 Then log in and look: a signpost's record, your honours (H) and the Long
 Game's position.
@@ -94,5 +101,5 @@ The units in `deploy/` run the game with systemd from
 installation. `systemctl start|stop|restart rank-and-file` runs it,
 `journalctl -u rank-and-file -f` shows the logs, and
 `rank-and-file-backup.timer` makes the daily backup in `data/backups/`.
-Restore with the same steps: stop the service, remove the two files, copy
-the backup over `data/rank-and-file.db` as the user `flagstone`, start it.
+Restore with the same steps: stop the service, run the same `cp`, `rm` and
+`mv` in `data/` as the user `flagstone`, start it.
