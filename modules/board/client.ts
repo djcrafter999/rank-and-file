@@ -3,6 +3,7 @@ import { type IntentResult, MoveToIntent, Name } from '@flagstone-engine/sim';
 import type {} from '@flagstone-engine/audio/client';
 import type {} from '@flagstone-engine/particles/client';
 import type {} from '../chess/client.ts';
+import { holdKeys } from './hold-keys.ts';
 import { HUD_STYLE, hudContent, renderHud } from './hud.ts';
 import { BoardInput, type Place } from './input.ts';
 import { CONFETTI, glows, wantsLessMotion } from './motion.ts';
@@ -69,8 +70,6 @@ declare module '@flagstone-engine/client' {
 
 /** How long a refusal, or good news, stays in the HUD. */
 const REFUSED_MS = 4000;
-/** The keys the engine walks on. */
-const WALKING_KEYS: ReadonlySet<string> = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight']);
 /** How long an Umpire's words float over their head. */
 const SPEECH_MS = 4000;
 /** How far above their tile those words start, in tiles: clear of the name over the head. */
@@ -149,19 +148,20 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
       for (const listener of callers) listener(square);
     },
   });
-  /** A piece that tries to walk is told why nothing happens (R4). */
-  const stays = (): boolean => {
+  /** Whether the player is a piece in a match, which does not walk (R4). */
+  const held = (): boolean => {
     const place = mySeat();
-    if (place?.as !== 'piece' || !isRunning(place.view.state.phase)) return false;
+    return place?.as === 'piece' && isRunning(place.view.state.phase);
+  };
+  /** A piece that tries to walk is told why nothing happens. */
+  const stays = (): boolean => {
+    if (!held()) return false;
     tell(REFUSALS.pieces_do_not_walk ?? '');
     return true;
   };
   ctx.onTileClick((tile, button) => button === 'primary' && (input.click(tile) || stays()));
-  // The engine keeps the walking keys to itself, so this only listens in.
-  globalThis.addEventListener?.('keydown', ({ code, repeat, target }) => {
-    const typing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
-    if (!repeat && !typing && WALKING_KEYS.has(code)) stays();
-  });
+  // There is no page when a test runs this without a browser.
+  if (typeof window !== 'undefined') ctx.onFrame(holdKeys(window, held, stays));
   for (let n = 1; n <= 9; n++) ctx.bind(`Digit${n}`, `Back offer ${n}`, () => input.key(n));
 
   // In a small window the chat lies over a corner of the board.

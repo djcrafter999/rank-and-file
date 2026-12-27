@@ -115,6 +115,30 @@ scenario('engine: in one tick, a tile is emptied and another entity lands exactl
   expect(at(c)).not.toEqual([24, 20]);
 });
 
+scenario('engine: a position written in one tick lands exactly there, and its player is not sent the map again', async (t) => {
+  const world = await t.startGame(game);
+  const bob = await world.bot('bob');
+  const { entities } = green(world);
+  const b = bob.self().id as EntityId;
+  const maps = () => bob.received.filter((m) => m.t === 'enter').length;
+  const before = maps();
+  const taken = statue(world, 24, 20);
+  duringNextTick(world, () => {
+    entities.destroy(taken);
+    const position = entities.get(b, Position);
+    if (position !== undefined) entities.set(b, Position, { ...position, x: 24, y: 20 });
+  });
+  await world.advance({ ticks: 2 });
+  expect(bob.self()).toMatchObject({ x: 24, y: 20 });
+  expect(green(world).isOccupied(24, 20, 0)).toBe(true);
+  expect(maps()).toBe(before);
+  // The control: a transfer sends it.
+  green(world).requestTransfer(b, { map: MAP as never, x: 24, y: 22, floor: 0 });
+  await world.advance({ ticks: 2 });
+  expect(bob.self()).toMatchObject({ x: 24, y: 22 });
+  expect(maps()).toBe(before + 1);
+});
+
 scenario('engine: a gate turned to rope stops a walker, and clearing it lets them through', async (t) => {
   const world = await t.startGame(game);
   const instance = green(world);
