@@ -276,7 +276,8 @@ Pieces are moved with the engine's entity transfer. The rope is ordinary
 blocking tiles; the four gates are opened and closed with run-time tile
 changes. A statue is a plain entity the module spawns and removes, not
 saved with the map. A guard refuses the walking intents for seated
-players who are on the board (R4). This module enforces R1 to R15, R23
+players who are on the board (R4), and the browser keeps the walking keys
+from the engine, so a piece does not shake. This module enforces R1 to R15, R23
 to R29 and R40, and owns the admin commands used by tests.
 
 ### Offers, backs and the clock (inside `board`)
