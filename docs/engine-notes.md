@@ -246,6 +246,19 @@ engine-bug-report skill, never as an issue or comment on its repository.
 - **Engine's answer:** still missing on v1.3.0; the engine's open issue 16.
 - **Message draft:** none; the issue covers it.
 
+### A module can't keep its own player from walking
+
+- **Needed for:** a piece that stands still (R4).
+- **What happens:** the walking guard refuses the step, but the client draws
+  a step before the answer comes. A seated player who held W shook: the
+  picture moved in 61 of 82 frames.
+- **Stand-in in the game:** the browser part of `board` stops the walking
+  keys before the engine's own listener gets them, and lets go of a key that
+  was down when the match started (`modules/board/hold-keys.ts`). Clicks on
+  the map were handled already. Issue #180 here tracks removing it.
+- **Engine's answer:** missing on 1.4.0 (seen in a browser on 2026-12-27).
+  The request is in that issue.
+
 ### No per-entity tint and no second line on a name tag
 
 - **Needed for:** telling Chalk from Soot and showing the piece and
