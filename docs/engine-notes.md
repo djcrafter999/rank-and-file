@@ -1,8 +1,46 @@
 # Rank & File: engine notes
 
-- **Targets:** Flagstone v1.4.0, every engine package pinned to exactly
-  1.4.0. Written on v1.2.2, started on 1.3.0, moved to 1.4.0 on 2026-12-27
+- **Targets:** Flagstone v1.5.0, every engine package pinned to exactly
+  1.5.0. Written on v1.2.2, started on 1.3.0, moved to 1.4.0 on 2026-12-27
+  and to 1.5.0 on 2026-12-30
 - **Packet made:** 2026-12-22, Game Studio round 2026-12-v1.2.2-r7
+
+## What v1.5.0 changed for this game
+
+Checked on 2026-12-30, with 1.4.0 and 1.5.0 side by side in a browser.
+Every test passed with no change to the game's rules. A save made on 1.4.0
+(a won match, honours, a Long Game with an open offer) loaded with nothing
+gone.
+
+- **The database is migrated at the first start,** so that a character ID is
+  never used twice. 1.4.0 then refuses it: back up before the first start on
+  1.5.0 (`docs/operations.md`, "Stop, restart and update").
+- **The view shows a whole big board.** `minTiles` in `flagstone.config.ts`
+  asks for 15 tiles down, which is a board seen from its corner square, and 23
+  across, which leaves the turn panel room beside it. Windows less than 960
+  pixels high, or 1472 wide, are drawn at zoom 1, also away from the boards. The
+  zoom is never below 1, so a window less than 480 high still cuts a board
+  off, and the turn panel still says to zoom the page out there.
+- **Windows end above the chat and scroll.** That hid the switches of the
+  Players panel at 960 by 540. The game's windows lie over the chat on purpose
+  and keep their own buttons in sight, so `modules/board/theme.ts` gives them
+  the page's whole height. They sit where they did on 1.4.0.
+- **Escape** closes the newest window, and the game's own binding runs only
+  when none is open: it puts the marker away. `Windows.closeLast` in
+  `modules/board/windows.ts` now never finds a window to close.
+- **Ended:** seven problems that had an entry here. Players come back by
+  themselves after a planned stop; Enter presses a focused button; the login
+  page and the tab show the game's name; phones get their own width; more than
+  20 new bots can join a capture; the engine's guide clears the write-ahead
+  log in a restore; and the view, above.
+- **On a phone** the page is now 390 pixels wide, not 980. Every window fits,
+  but the turn panel lies over half of a big board there.
+- **Looked at, and no matter here:** mana, bonuses to maximum health,
+  building, parties, guilds, shops and NPCs, which are off; the order of
+  effect layers, since only one of the game's draws at any board; sounds out of
+  view, since the ones that everyone must hear have no place, and the rest are
+  at a tile or at a player in the same enclosure, inside the view radius;
+  `--tw-ui-` variables, which the game doesn't use.
 
 ## What v1.4.0 changed for this game
 
@@ -69,7 +107,7 @@ source again for what the plan leans on. The next section has what was run.
 
 ## Proved on the engine
 
-Run on 1.3.0 on 2026-12-25 and on 1.4.0 on 2026-12-27 by
+Run on 1.3.0 on 2026-12-25, on 1.4.0 on 2026-12-27 and on 1.5.0 on 2026-12-30 by
 `modules/board/engine.test.ts`. Keep that
 file: it catches an engine change under the game. No fallback was needed.
 
@@ -246,7 +284,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
   (`modules/crowd/side-input.ts`), which sends its text with the chat
   module's `submit('/side ...')`. This is the way of typing the game uses.
   Issue #103 here tracks removing it.
-- **Engine's answer:** missing on v1.4.0. The report is written but had not
+- **Engine's answer:** missing on v1.5.0. The report is written but had not
   reached flagstone-engine on 2026-12-25. The engine's open issue about choosing the open tab is related.
 - **In the engine:** already known (2026-12-27).
 
@@ -265,7 +303,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
   - The login and character pages. They show before any code of the game
     runs, so they keep the engine's look.
   - Name tags and the words that float over a head. The renderer draws them.
-- **Engine's answer:** still missing on v1.4.0; the engine has an issue for it.
+- **Engine's answer:** still missing on v1.5.0; the engine has an issue for it.
 - **Message draft:** none; the issue covers it.
 
 ### A module can't keep its own player from walking
@@ -280,7 +318,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
   the map were handled already. The keys it stops move the keyboard's marker
   instead, so its removal needs a way to get them. Issue #180 here tracks
   removing it.
-- **Engine's answer:** missing on 1.4.0 (seen in a browser on 2026-12-27).
+- **Engine's answer:** missing on 1.5.0 (seen in a browser on 1.4.0 on 2026-12-27; the calls are the same).
   The request is in that issue.
 - **In the engine:** already known (2026-12-27).
 
@@ -291,7 +329,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
 - **Stand-in in the game:** the overlay (`modules/board/overlay.ts`) draws
   a badge on every piece and, from M3, the ribbon beside it; titles show in
   the roster panel. Issue #79 here tracks removing it.
-- **Engine's answer:** still missing on v1.4.0; the engine has an issue for each.
+- **Engine's answer:** still missing on v1.5.0; the engine has an issue for each.
 - **Message draft:** none; the issues cover both. When either lands,
   note it here and drop the matching overlay work.
 
@@ -302,47 +340,9 @@ engine-bug-report skill, never as an issue or comment on its repository.
   key, never a panel button, so `flagstone capture` can play a whole
   match. The switches, Leave match and the village choice are panel
   buttons and are covered by scenario tests instead.
-- **Engine's answer:** missing, confirmed 2026-12-24, and the same on v1.4.0; the
+- **Engine's answer:** missing, confirmed 2026-12-24, and the same on v1.5.0; the
   engine has an issue for it.
 - **Message draft:** none; the issue covers it.
-
-### A capture can't bring in more than 20 new bots
-
-- **Needed for:** pictures of a full board (M3, M7).
-- **What happens:** a capture's bot tries to log in before it registers.
-  The 21st new name meets the server's limit on failed logins, and the
-  capture stops with `rate_limited`.
-- **Stand-in in the game:** `captures/full-board.ts` registers its accounts
-  first, with `/auth/register`. Issue #111 here tracks removing it.
-- **Engine's answer:** the same on v1.4.0. Not asked yet on 2026-12-25; no
-  engine issue covered it then.
-- **In the engine:** a new bug (2026-12-27).
-
-### A game can't say how many tiles its view must show
-
-- **Needed for:** seeing a whole big board from any square of it (R7).
-- **What happens:** the client picks the largest whole zoom that shows 12
-  tiles across the shorter side of the window, centred on the player. A
-  player on rank 1 needs 15 to see rank 8. In a 1440 by 789 window the
-  zoom is 2 and only 12.3 are shown.
-- **Stand-in in the game:** the turn panel tells a seated player whose window
-  cuts the board off to zoom the page out (`modules/board/sight.ts`).
-  Issue #158 here tracks removing it.
-- **Engine's answer:** missing on v1.4.0. The report was written on
-  2026-12-25 and is in that issue.
-- **In the engine:** fixed after 1.4.0 and not released yet (2026-12-27).
-
-### The login page doesn't show the game's name
-
-- **Needed for:** a new player's first page.
-- **What happens:** the login page's heading and the browser tab say
-  "Flagstone", in `flagstone dev` and in a build. The config's `name` is
-  called the "Shown title of the game", but no page shows it.
-- **Stand-in in the game:** none. A module could set the tab's title but not
-  the heading. Issue #161 here tracks it.
-- **Engine's answer:** the same on 1.4.0 (read on 2026-12-25, not run). The
-  report is in that issue.
-- **In the engine:** fixed after 1.4.0 and not released yet (2026-12-27).
 
 ### Names over a full rank run into each other
 
@@ -353,7 +353,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
   hide it.
 - **Stand-in in the game:** none; the Players panel lists who stands where.
   Issue #165 here tracks it.
-- **Engine's answer:** the same on its `main` on 2026-12-25. The request is
+- **Engine's answer:** the same on 1.5.0 (read on 2026-12-30). The request is
   in that issue.
 - **In the engine:** already known (2026-12-27).
 
@@ -364,20 +364,9 @@ engine-bug-report skill, never as an issue or comment on its repository.
   floating words in 11, at every zoom. Words on the page are 13 or more.
 - **Stand-in in the game:** none. The Umpire's words are also in the chat,
   and the Players panel lists every name. Issue #169 here tracks it.
-- **Engine's answer:** the same on 1.4.0 (read on 2026-12-25, not run). The
+- **Engine's answer:** the same on 1.5.0 (read on 2026-12-30, not run). The
   request is in that issue.
 - **In the engine:** already known (2026-12-27).
-
-### The page has no width for phones
-
-- **Needed for:** reading the game on a phone or tablet.
-- **What happens:** the client's page has no viewport meta tag, so a phone
-  lays it out 980 pixels wide and shrinks it: 13 pixel words come out at 5.
-- **Stand-in in the game:** none. The panels fit a page 360 pixels wide.
-  Issue #168 here tracks it.
-- **Engine's answer:** the same on 1.4.0 (read on 2026-12-25, not run). The
-  report is in that issue.
-- **In the engine:** fixed after 1.4.0 and not released yet (2026-12-27).
 
 ### No spectator camera
 
@@ -390,41 +379,10 @@ engine-bug-report skill, never as an issue or comment on its repository.
 
 ## Known engine problems
 
-All three were read again in 1.4.0 on 2026-12-27, and none is fixed. Read this list before an engine
+None is open on 1.5.0 (2026-12-30). Read this list before an engine
 upgrade, and check each entry against the new version. An entry gives the
 problem, the stand-in and where it is in the code, when to remove it, and
 its issue here (label `engine`).
 
 The stand-ins for missing features are under "Engine gaps".
 
-### The guide's restore keeps the old write-ahead log
-
-- **Problem:** the deploy guide restores a backup by copying it over the
-  database file. After a crash the old `-wal` file is still there, and the
-  next start plays it back over the restored database, so the restore
-  undoes itself. After a clean stop the file is gone and all is well.
-- **Stand-in:** `docs/operations.md`, Restore, has its own steps, which
-  remove `-wal` and `-shm` first. Nothing in the code.
-- **Remove it when** the guide or a command covers this. Issue #152 here.
-- **In the engine:** a new bug, confirmed (2026-12-27).
-
-### A planned stop puts players out for good
-
-- **Problem:** a clean stop kicks every page with the reason `shutdown`, and
-  a kicked page doesn't reconnect, though it does after a crash. "Back to
-  characters", pressed while the server is down, hangs on "Loading...".
-  Seen on 1.3.0 on 2026-12-25; the code read the same on the engine's `main`.
-- **Stand-in:** none in the code. `docs/operations.md`, "Stop, restart and
-  update", has the operator tell players to reload the page.
-- **Remove it when** pages come back by themselves after a planned stop.
-  Issue #164 here has the report.
-- **In the engine:** a new bug (2026-12-27).
-
-### Enter doesn't press a focused button
-
-- **Problem:** with a panel's button focused, Enter opens the chat instead of
-  pressing the button, because a game's key bindings run first. Space works.
-  Seen on 1.3.0 on 2026-12-25; the code read the same on 1.4.0.
-- **Stand-in:** none, since a workaround would hide it.
-- **Remove it when** Enter presses the button. Issue #167 here has the report.
-- **In the engine:** a new bug (2026-12-27).
