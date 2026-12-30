@@ -14,7 +14,7 @@ against v1.3.0 on 2026-12-25.)
    with that repository attached. The plan uses no paid art: everything
    is drawn and synthesized in the project. If that ever changes, the
    repository must be private first. Use an environment whose network
-   allows `registry.npmjs.org`. The project needs the flagstone-studio
+   allows `registry.npmjs.org`. The project needs the Flagstone
    plugin.
 2. Drag this packet into the project: the `rank-and-file.zip`, or the single
    file `rank-and-file-packet.md` if zips are awkward. Both hold the same

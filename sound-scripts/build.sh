@@ -1,7 +1,7 @@
 #!/bin/sh
 # Renders every sound script and encodes each WAV into content/sounds/<id>.ogg.
 # The JSON beside each .ogg (volume, range, channel, cues) is kept by hand.
-# From the flagstone-studio plugin's sound skill.
+# From the Flagstone plugin's sound skill.
 #
 #   sh sound-scripts/build.sh [out-dir]    (needs node and ffmpeg with libvorbis)
 #

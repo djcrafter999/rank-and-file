@@ -1,9 +1,9 @@
 # Kickoff: start Rank & File from this packet
 
-**Run the plugin's new-game skill** (`flagstone-studio:new-game`) with
+**Run the Flagstone plugin's new-game skill** with
 this packet. It sets up the repository, the project's instructions, the
 backlog and the first pull request. If this session doesn't have the
-skill, stop and ask Jacob to add the flagstone-studio plugin.
+skill, stop and ask the owner to add the Flagstone plugin.
 
 ## What the skill needs from this packet
 

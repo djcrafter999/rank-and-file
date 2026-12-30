@@ -248,8 +248,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
   Issue #103 here tracks removing it.
 - **Engine's answer:** missing on v1.4.0. The report is written but had not
   reached flagstone-engine on 2026-12-25. The engine's open issue 37, a way to choose the open tab, is related.
-- **In the engine:** issue 173 in the engine's private development
-  repository, already known (2026-12-27).
+- **In the engine:** already known (2026-12-27).
 
 ### Windows can't be themed
 
@@ -283,8 +282,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
   removing it.
 - **Engine's answer:** missing on 1.4.0 (seen in a browser on 2026-12-27).
   The request is in that issue.
-- **In the engine:** issue 200 in the engine's private development
-  repository, already known (2026-12-27).
+- **In the engine:** already known (2026-12-27).
 
 ### No per-entity tint and no second line on a name tag
 
@@ -318,8 +316,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
   first, with `/auth/register`. Issue #111 here tracks removing it.
 - **Engine's answer:** the same on v1.4.0. Not asked yet on 2026-12-25; no
   engine issue covered it then.
-- **In the engine:** issue 271 in the engine's private development
-  repository, a new bug (2026-12-27).
+- **In the engine:** a new bug (2026-12-27).
 
 ### A game can't say how many tiles its view must show
 
@@ -333,8 +330,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
   Issue #158 here tracks removing it.
 - **Engine's answer:** missing on v1.4.0. The report was written on
   2026-12-25 and is in that issue.
-- **In the engine:** issue 226 in the engine's private development
-  repository, fixed after 1.4.0 and not released yet (2026-12-27).
+- **In the engine:** fixed after 1.4.0 and not released yet (2026-12-27).
 
 ### The login page doesn't show the game's name
 
@@ -346,8 +342,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
   the heading. Issue #161 here tracks it.
 - **Engine's answer:** the same on 1.4.0 (read on 2026-12-25, not run). The
   report is in that issue.
-- **In the engine:** issue 223 in the engine's private development
-  repository, fixed after 1.4.0 and not released yet (2026-12-27).
+- **In the engine:** fixed after 1.4.0 and not released yet (2026-12-27).
 
 ### Names over a full rank run into each other
 
@@ -360,8 +355,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
   Issue #165 here tracks it.
 - **Engine's answer:** the same on its `main` on 2026-12-25. The request is
   in that issue.
-- **In the engine:** issue 195 in the engine's private development
-  repository, already known (2026-12-27).
+- **In the engine:** already known (2026-12-27).
 
 ### Name tags and floating words have one small size
 
@@ -372,8 +366,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
   and the Players panel lists every name. Issue #169 here tracks it.
 - **Engine's answer:** the same on 1.4.0 (read on 2026-12-25, not run). The
   request is in that issue.
-- **In the engine:** issue 236 in the engine's private development
-  repository, already known (2026-12-27).
+- **In the engine:** already known (2026-12-27).
 
 ### The page has no width for phones
 
@@ -384,8 +377,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
   Issue #168 here tracks it.
 - **Engine's answer:** the same on 1.4.0 (read on 2026-12-25, not run). The
   report is in that issue.
-- **In the engine:** fixed after 1.4.0 and not released yet; no number yet
-  (2026-12-27).
+- **In the engine:** fixed after 1.4.0 and not released yet (2026-12-27).
 
 ### No spectator camera
 
@@ -414,8 +406,7 @@ The stand-ins for missing features are under "Engine gaps".
 - **Stand-in:** `docs/operations.md`, Restore, has its own steps, which
   remove `-wal` and `-shm` first. Nothing in the code.
 - **Remove it when** the guide or a command covers this. Issue #152 here.
-- **In the engine:** issue 261 in the engine's private development
-  repository, a new bug, confirmed (2026-12-27).
+- **In the engine:** a new bug, confirmed (2026-12-27).
 
 ### A planned stop puts players out for good
 
@@ -427,8 +418,7 @@ The stand-ins for missing features are under "Engine gaps".
   update", has the operator tell players to reload the page.
 - **Remove it when** pages come back by themselves after a planned stop.
   Issue #164 here has the report.
-- **In the engine:** issue 260 in the engine's private development
-  repository, a new bug (2026-12-27).
+- **In the engine:** a new bug (2026-12-27).
 
 ### Enter doesn't press a focused button
 
@@ -437,5 +427,4 @@ The stand-ins for missing features are under "Engine gaps".
   Seen on 1.3.0 on 2026-12-25; the code read the same on 1.4.0.
 - **Stand-in:** none, since a workaround would hide it.
 - **Remove it when** Enter presses the button. Issue #167 here has the report.
-- **In the engine:** issue 259 in the engine's private development
-  repository, a new bug (2026-12-27).
+- **In the engine:** a new bug (2026-12-27).

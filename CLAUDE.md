@@ -35,6 +35,20 @@ A Flagstone game (top-down, tile-based, multiplayer, in the browser).
 - Keep every @flagstone-engine package at the same exact version, with no ^ range.
 - Write each known engine problem and any stand-in for it in docs/engine-notes.md, and open an issue here labelled "engine" to remove the stand-in later.
 
+## Privacy check
+
+This repository is public. `.github/workflows/privacy.yml` runs
+`.github/privacy-check.mjs` on every pull request, over its commits, authors,
+branch, title and description.
+
+- Before every push: `node .github/privacy-check.mjs`. Before posting a
+  pull request, issue or comment: `node .github/privacy-check.mjs --text <file>`.
+  A match is fixed, not skipped. Loosening the check needs the owner's yes.
+- The private words are in the repository secret `PRIVATE_WORDS`. Never write
+  them in a file, a log or a pull request.
+- The script is a copy from the Flagstone plugin's privacy-check skill. Don't
+  change it here.
+
 ## Rules
 
 - Content is JSON in `content/`; logic is TypeScript in `scripts/`.

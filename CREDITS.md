@@ -31,7 +31,7 @@ its license. Add a line whenever you import something.
 
 The art scripts draw with `art-scripts/lib/pixelkit.mjs` and the sound
 scripts with `sound-scripts/lib/synth.mjs`. Both are copied from the
-flagstone-studio plugin. No picture, recording or sample from elsewhere is
+Flagstone plugin. No picture, recording or sample from elsewhere is
 used.
 
 A pack you paid for usually lets you ship it in a game but not share its
