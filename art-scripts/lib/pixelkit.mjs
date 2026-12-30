@@ -1,7 +1,7 @@
 /**
  * pixelkit: draw pixel art in code and write it as PNG. No dependencies,
- * Node 24.11 or later (the Flagstone engine's floor). Taken from
- * Cinderwatch's art-scripts/ash.mjs.
+ * Node 24.11 or later (the Flagstone engine's floor). Taken from a
+ * real game's art scripts.
  *
  *   import { Canvas, noise, mirror, tileSheet, frameSheet, scaleFor } from './pixelkit.mjs';
  *
