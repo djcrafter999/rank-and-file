@@ -3,6 +3,6 @@
     "djcrafter999/flagstone-engine",
     "djcrafter999/rank-and-file"
   ],
-  "requireWords": false,
+  "requireWords": true,
   "exceptions": []
 }
