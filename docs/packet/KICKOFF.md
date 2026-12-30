@@ -27,7 +27,8 @@ skill, stop and ask the owner to add the Flagstone plugin.
 - **Typing to the side channel from a key (M3).** The chat window can
   show a Side tab and take `/side` lines, but a module can't open its
   input on that tab. `engine-notes.md` has the stand-in: a one-line
-  input of the game's own. Look at engine issue 37 first.
+  input of the game's own. Look first at the engine's issue about
+  choosing the open chat tab.
 - **A crowd round one board (M3, M7).** The engine's load test spread 100
   players over a field. Nobody has measured 100 players in view of one
   another. M3 measures 32 seated players and M7 the full green.
