@@ -24,7 +24,8 @@ gone.
 - **Windows end above the chat and scroll.** That hid the switches of the
   Players panel at 960 by 540. The game's windows lie over the chat on purpose
   and keep their own buttons in sight, so `modules/board/theme.ts` gives them
-  the page's whole height. They sit where they did on 1.4.0.
+  the page's whole height. They sit where they did on 1.4.0. It is a stand-in:
+  see "A window can't lie over the chat".
 - **Escape** closes the newest window, and the game's own binding runs only
   when none is open: it puts the marker away. `Windows.closeLast` in
   `modules/board/windows.ts` now never finds a window to close.
@@ -305,6 +306,20 @@ engine-bug-report skill, never as an issue or comment on its repository.
   - Name tags and the words that float over a head. The renderer draws them.
 - **Engine's answer:** still missing on v1.5.0; the engine has an issue for it.
 - **Message draft:** none; the issue covers it.
+
+### A window can't lie over the chat
+
+- **Needed for:** the Players panel, whose lists scroll while its buttons stay
+  in sight (design.md, UI and controls).
+- **What happens:** since 1.5.0 a window in a top corner ends above the chat
+  and scrolls. The panel's buttons then have to be scrolled to in a page up
+  to about 480 pixels high with 4 players, and about 720 with 32. The engine
+  means it so; it is not a bug.
+- **Stand-in in the game:** two `max-height` rules in `modules/board/theme.ts`,
+  for the top left and the centre, give windows the page's whole height. Issue
+  #196 here tracks removing them.
+- **Engine's answer:** missing on 1.5.0 (seen in a browser on 2026-12-30). What
+  would help is an option for a window to lie over the chat.
 
 ### A module can't keep its own player from walking
 
