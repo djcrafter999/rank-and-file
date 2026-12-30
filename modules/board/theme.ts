@@ -58,6 +58,9 @@ const FRAME_URL = `url("data:image/svg+xml,${encodeURIComponent(pixels(FRAME, PI
 const SHEET = `background: var(--rf-paper) padding-box; border: 8px solid transparent; border-image: ${FRAME_URL} 8 fill / 8px stretch; border-radius: 0; color: var(--rf-ink);`;
 const SERIF = `Georgia, 'Times New Roman', 'Liberation Serif', serif`;
 
+/** For a window's buttons at its bottom: they stay in sight there while the engine scrolls the rest. The -6px is the padding of the window. */
+export const KEPT = 'position: sticky; bottom: -6px; padding: 6px 0; background: var(--rf-paper);';
+
 const THEME = `
 .tw-panels, .tw-ui { ${Object.entries(COLORS)
   .map(([name, color]) => `--rf-${name}: ${color};`)
@@ -69,11 +72,9 @@ const THEME = `
 .tw-panels .tw-window-title button { color: var(--rf-soft); }
 .tw-panels .tw-window-title button:hover { color: var(--rf-red); }
 
-/* A window in the corner may be as wide as the page and lies over the turn panel and the chat, so that nothing of it is cut off in a small window. */
-/* ENGINE-GAP: https://github.com/djcrafter999/rank-and-file/issues/196. The engine ends a window above the chat, and sets that on the element. The panels here lie over
-   the chat, scroll their lists and keep their buttons in sight, so both max-heights give them the whole page. Remove both when a window can be told to lie over the chat. */
-.tw-panels .tw-dock-top-left { max-width: calc(100vw - 16px); max-height: calc(100% - 16px) !important; z-index: 1; }
-.tw-panels .tw-dock-center { max-height: calc(100% - 16px); z-index: 2; }
+/* A window in the corner may be as wide as the page and lies over the turn panel, so that nothing of it is cut off in a small window. */
+.tw-panels .tw-dock-top-left { max-width: calc(100vw - 16px); z-index: 1; }
+.tw-panels .tw-dock-center { z-index: 2; }
 
 .tw-panels .tw-chat { gap: 0; max-width: calc(100vw - 16px); font-size: 13px; }
 .tw-panels .tw-chat-tabs { padding-left: 6px; }

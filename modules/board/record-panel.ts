@@ -39,7 +39,7 @@ export function recordContent(def: BoardDef, record: BoardRecord): RecordContent
 }
 
 const STYLE = `
-.rf-record { width: 340px; max-width: 80vw; max-height: 50vh; overflow-y: auto; font: 14px/1.5 system-ui, sans-serif; color: var(--rf-ink); }
+.rf-record { width: min(340px, 80vw); max-width: 100%; font: 14px/1.5 system-ui, sans-serif; color: var(--rf-ink); }
 .rf-record-title { font-size: 17px; font-weight: 700; }
 .rf-record-history { font-style: italic; margin: 2px 0 6px; }
 .rf-record-soft { color: var(--rf-soft); }

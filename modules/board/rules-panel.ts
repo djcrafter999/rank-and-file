@@ -1,3 +1,4 @@
+import { KEPT } from './theme.ts';
 import { button } from './roster.ts';
 import type { BoardConfig, BoardDef } from './shared.ts';
 
@@ -126,10 +127,10 @@ export function rulesPages(def: Pick<BoardDef, 'clockMs' | 'duskMoves' | 'minimu
 }
 
 const STYLE = `
-.rf-rules { width: 400px; max-width: 80vw; max-height: calc(100vh - 80px); overflow-y: auto; font: 14px/1.5 system-ui, sans-serif; color: var(--rf-ink); }
+.rf-rules { width: min(400px, 80vw); max-width: 100%; font: 14px/1.5 system-ui, sans-serif; color: var(--rf-ink); }
 .rf-rules-title { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
 .rf-rules p { margin: 0 0 8px; }
-.rf-rules-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.rf-rules-foot { display: flex; align-items: center; gap: 8px; margin-top: 4px; ${KEPT} }
 .rf-rules-foot span { flex: 1; text-align: center; color: var(--rf-soft); }
 .rf-rules .rf-button:disabled { opacity: 0.4; cursor: default; }
 `;

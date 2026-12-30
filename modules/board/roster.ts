@@ -1,3 +1,4 @@
+import { KEPT } from './theme.ts';
 import type { ComponentValue } from '@flagstone-engine/sim';
 import * as chess from '../chess/rules.ts';
 import { SIDE_NAMES } from './hud.ts';
@@ -63,9 +64,8 @@ export function button(text: string, press: () => void): HTMLButtonElement {
 }
 
 const STYLE = `
-.rf-roster { display: flex; flex-direction: column; width: 390px; max-width: calc(100vw - 48px); max-height: 60vh; font: 13px/1.4 system-ui, sans-serif; color: var(--rf-ink); }
-/* In a small window the lists scroll and the buttons stay in sight. */
-.rf-roster-sides { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 12px; min-height: 0; overflow-y: auto; }
+.rf-roster { width: min(390px, 100vw - 48px); max-width: 100%; font: 13px/1.4 system-ui, sans-serif; color: var(--rf-ink); }
+.rf-roster-sides { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 12px; }
 .rf-roster-heading { font-weight: 700; }
 .rf-roster-heading.chalk { color: var(--rf-chalk); }
 .rf-roster-heading.soot { color: var(--rf-soot); }
@@ -74,7 +74,9 @@ const STYLE = `
 .rf-roster-player > .rf-roster-soft { white-space: nowrap; }
 .rf-roster-tag { color: var(--rf-gold); }
 .rf-roster-soft { color: var(--rf-soft); }
-.rf-roster-mine { flex: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rf-line); }
+.rf-roster-about { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rf-line); }
+/* In a small window all of this scrolls, and the buttons stay in sight. */
+.rf-roster-mine { ${KEPT} }
 .rf-roster-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .rf-roster [hidden] { display: none; }
 `;
@@ -87,6 +89,7 @@ export class RosterPanel {
   private parts:
     | {
         readonly sides: HTMLElement;
+        readonly words: HTMLElement;
         readonly mine: HTMLElement;
         readonly flag: HTMLButtonElement;
         readonly shake: HTMLButtonElement;
@@ -129,10 +132,11 @@ export class RosterPanel {
       ask.hidden = false;
     });
     const about = 'More than half of your side flying the white flag resigns. More than half of both sides shaking hands is a draw.';
-    const mine = make('rf-roster-mine', make('rf-roster-soft', about), make('rf-roster-buttons', flag, shake, leave), ask);
+    const words = make('rf-roster-about rf-roster-soft', about);
+    const mine = make('rf-roster-mine', make('rf-roster-buttons', flag, shake, leave), ask);
     const sides = make('rf-roster-sides');
-    el.append(style, make('rf-roster', sides, mine));
-    this.parts = { sides, mine, flag, shake, ask };
+    el.append(style, make('rf-roster', sides, words, mine));
+    this.parts = { sides, words, mine, flag, shake, ask };
     this.shown = '';
   }
 
@@ -166,7 +170,7 @@ export class RosterPanel {
           )),
     );
     const mine = content?.mine ?? null;
-    parts.mine.hidden = mine === null;
+    parts.mine.hidden = parts.words.hidden = mine === null;
     if (mine === null) parts.ask.hidden = true;
     parts.flag.classList.toggle('on', mine?.flag === true);
     parts.shake.classList.toggle('on', mine?.shake === true);

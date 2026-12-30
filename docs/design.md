@@ -416,10 +416,10 @@ window too small for that at the art's own size can cut off part of the board. T
 With more than four offers the panel gives each less room, so that nine of them
 and the buttons fit: names are cut short, and in a window under 640 pixels high
 only the leading offer and the player's own say who offered them.
-The roster's lists scroll in a small window; its buttons stay in sight, and so do
-the turn panel's.
+The roster scrolls in a small window; its buttons stay in sight, and so do the
+turn panel's and those that turn the pages of the rules.
 Every window fits the page down to 360 pixels wide, and a window that is opened
-lies over the turn panel and the chat. Words on the page are 13 pixels or more.
+lies over the turn panel. One in the corner ends above the chat. Words on the page are 13 pixels or more.
 The marker is four light corners on a dark edge round one square, a shape no
 other mark has. Only its own player sees it. It comes out on their own square,
 or on the nearest one, stops at the edges of the board, and goes when their

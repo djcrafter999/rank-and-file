@@ -56,7 +56,7 @@ export function longGameContent(input: {
 export const STONES = { light: '#8f9089', dark: '#6e7577', chalk: '#ffffff', soot: '#17140f' } as const;
 
 const STYLE = `
-.rf-long { width: 300px; max-width: 80vw; max-height: 80vh; overflow-y: auto; font: 14px/1.45 system-ui, sans-serif; color: var(--rf-ink); }
+.rf-long { width: min(300px, 80vw); max-width: 100%; font: 14px/1.45 system-ui, sans-serif; color: var(--rf-ink); }
 .rf-long-history { font-style: italic; }
 .rf-long-question { margin-top: 8px; }
 .rf-long-answers { display: flex; gap: 8px; margin-top: 8px; }
