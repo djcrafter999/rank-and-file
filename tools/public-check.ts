@@ -35,7 +35,8 @@ const SHAPES: [kind: string, shape: RegExp][] = [
   ['a GitHub token', /\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})/g],
   ['an API key', /\b(?:sk-[A-Za-z0-9_-]{20,}|(?:AKIA|ASIA)[A-Z0-9]{16}\b|AIza[A-Za-z0-9_-]{35}|npm_[A-Za-z0-9]{36}|xox[abprs]-[A-Za-z0-9-]{10,})/g],
   ['a signed token', /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g],
-  ['a link to a private page', /\bclaude\.ai\/[a-z]/gi],
+  // The bare address claude.ai/code is the product's own page, which GitHub footers link to.
+  ['a link to a private page', /\bclaude\.ai\/(?!code(?![\w/?#-]))[a-z]/gi],
   ['the ID of a private page', /\b(?:session|cmsg|chan|cse)_0[A-Za-z0-9]{15,}/g],
 ];
 

@@ -15,6 +15,8 @@ test.each([
   ['an API key', join('AK', 'IA', 'ABCDEFGH12345678')],
   ['a signed token', join('ey', 'JhbGciOiJIUzI1', '.ey', 'JzdWIiOiIxMjM0', '.abcdefghijkl')],
   ['a link to a private page', join('https://claude', '.ai/code/x')],
+  ['a link to a private page', join('https://claude', '.ai/code?x=1')],
+  ['a link to a private page', join('https://claude', '.ai/share/x')],
   ['the ID of a private page', join('session', '_01', 'Ab'.repeat(10))],
   ['a password in a URL', join('postgres://bob:', 'hunter2@db/x')],
   ['a password or key', join('pass', 'word: "correct-horse"')],
@@ -33,7 +35,7 @@ test('lets ordinary text through', () => {
   const text = [
     'git@github.com:x/y, noreply@github.com, someone@example.com, public@example.com',
     'github.com/djcrafter999/rank-and-file/issues/12 and djcrafter999/flagstone-engine.',
-    '@flagstone-engine/cli@1.4.0, issue #12 here, https://claude.com/claude-code',
+    '@flagstone-engine/cli@1.4.0, issue #12 here, https://claude.com/claude-code, [x](https://claude.ai/code)',
     'password: `bot-${name}-password`, https://example.com:3000/a@b',
   ].join('\n');
   expect(kinds(text)).toEqual([]);
