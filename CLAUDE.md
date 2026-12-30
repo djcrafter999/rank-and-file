@@ -35,23 +35,19 @@ A Flagstone game (top-down, tile-based, multiplayer, in the browser).
 - Keep every @flagstone-engine package at the same exact version, with no ^ range.
 - Write each known engine problem and any stand-in for it in docs/engine-notes.md, and open an issue here labelled "engine" to remove the stand-in later.
 
-## Public check
+## Privacy check
 
-This repository is public. `.github/workflows/public-check.yml` runs
-`tools/public-check.ts` on every pull request. It looks through the files,
-every commit's changes, message, author and committer, and the branch, title
-and text of the pull request.
+This repository is public. `.github/workflows/privacy.yml` runs
+`.github/privacy-check.mjs` on every pull request, over its commits, authors,
+branch, title and description.
 
-- It looks for keys, tokens and passwords; email addresses; links to private
-  pages and their IDs; names and issue numbers of private repositories; and a
-  list of private words. Commits use GitHub's no-reply address.
-- The words are in the repository secret `PRIVATE_WORDS`. Never write them in
-  a file, a log or a pull request. A run without the list shows a warning.
-- It says where a finding is and what kind, not what it says. It can't read
-  pictures or judge meaning, so read your own changes too.
-- Before a push: commit, then `node tools/public-check.ts`. Before posting on
-  GitHub: `node tools/public-check.ts --text <file>`.
-- Fix what it finds. Never loosen or skip it to get green.
+- Before every push: `node .github/privacy-check.mjs`. Before posting a
+  pull request, issue or comment: `node .github/privacy-check.mjs --text <file>`.
+  A match is fixed, not skipped. Loosening the check needs the owner's yes.
+- The private words are in the repository secret `PRIVATE_WORDS`. Never write
+  them in a file, a log or a pull request.
+- The script is a copy from the Flagstone plugin's privacy-check skill. Don't
+  change it here.
 
 ## Rules
 
