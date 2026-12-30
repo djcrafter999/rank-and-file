@@ -247,7 +247,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
   module's `submit('/side ...')`. This is the way of typing the game uses.
   Issue #103 here tracks removing it.
 - **Engine's answer:** missing on v1.4.0. The report is written but had not
-  reached flagstone-engine on 2026-12-25. The engine's open issue 37, a way to choose the open tab, is related.
+  reached flagstone-engine on 2026-12-25. The engine's open issue about choosing the open tab is related.
 - **In the engine:** already known (2026-12-27).
 
 ### Windows can't be themed
@@ -265,7 +265,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
   - The login and character pages. They show before any code of the game
     runs, so they keep the engine's look.
   - Name tags and the words that float over a head. The renderer draws them.
-- **Engine's answer:** still missing on v1.4.0; the engine's issue 16.
+- **Engine's answer:** still missing on v1.4.0; the engine has an issue for it.
 - **Message draft:** none; the issue covers it.
 
 ### A module can't keep its own player from walking
@@ -291,7 +291,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
 - **Stand-in in the game:** the overlay (`modules/board/overlay.ts`) draws
   a badge on every piece and, from M3, the ribbon beside it; titles show in
   the roster panel. Issue #79 here tracks removing it.
-- **Engine's answer:** still missing on v1.4.0; the engine's issues 15 and 31.
+- **Engine's answer:** still missing on v1.4.0; the engine has an issue for each.
 - **Message draft:** none; the issues cover both. When either lands,
   note it here and drop the matching overlay work.
 
@@ -303,7 +303,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
   match. The switches, Leave match and the village choice are panel
   buttons and are covered by scenario tests instead.
 - **Engine's answer:** missing, confirmed 2026-12-24, and the same on v1.4.0; the
-  engine's issue 10.
+  engine has an issue for it.
 - **Message draft:** none; the issue covers it.
 
 ### A capture can't bring in more than 20 new bots
