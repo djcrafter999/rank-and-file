@@ -70,8 +70,9 @@ const THEME = `
 .tw-panels .tw-window-title button:hover { color: var(--rf-red); }
 
 /* A window in the corner may be as wide as the page and lies over the turn panel and the chat, so that nothing of it is cut off in a small window. */
-.tw-panels .tw-dock-top-left { max-width: calc(100vw - 16px); z-index: 1; }
-.tw-panels .tw-dock-center { z-index: 2; }
+/* The engine ends a window above the chat, and sets that on the element. The panels here scroll their lists and keep their buttons in sight, so they need the page's whole height. */
+.tw-panels .tw-dock-top-left { max-width: calc(100vw - 16px); max-height: calc(100% - 16px) !important; z-index: 1; }
+.tw-panels .tw-dock-center { max-height: calc(100% - 16px); z-index: 2; }
 
 .tw-panels .tw-chat { gap: 0; max-width: calc(100vw - 16px); font-size: 13px; }
 .tw-panels .tw-chat-tabs { padding-left: 6px; }
