@@ -16,6 +16,9 @@ export default defineGame({
   tickRate: 20,
   // From any stands tile the whole board and both benches are in view.
   viewRadius: 16,
+  // A player on any square of a big board sees 7.5 tiles each way to its far side: 15 down.
+  // Across, 23 leaves room for the turn panel beside it (modules/board/sight.ts).
+  minTiles: { across: 23, down: 15 },
   allowDiagonal: false,
   startMap: 'rank-and-file:midsummer_cross',
   startPosition: { x: 56, y: 72 },
