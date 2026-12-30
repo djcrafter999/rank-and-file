@@ -39,7 +39,8 @@ A Flagstone game (top-down, tile-based, multiplayer, in the browser).
 
 This repository is public. `.github/workflows/privacy.yml` runs
 `.github/privacy-check.mjs` on every pull request, over its commits, authors,
-branch, title and description.
+branch, title and description, and over every file on each push to `main`.
+The required job in `ci.yml` runs it too, so a match blocks the merge.
 
 - Before every push: `node .github/privacy-check.mjs`. Before posting a
   pull request, issue or comment: `node .github/privacy-check.mjs --text <file>`.
