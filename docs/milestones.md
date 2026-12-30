@@ -260,4 +260,4 @@ least one 8-a-side match, one small-board duel and one Long Game turn.
 
 **Risks.** Real groups may find 30 seconds too short or too long at 16
 a side; the clock is per board, so tune it without touching rules.
-Releasing and deploying wait for Jacob's yes.
+Releasing and deploying wait for the owner's yes.

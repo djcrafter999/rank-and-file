@@ -30,7 +30,7 @@ Draw everything in the project with the Flagstone plugin's pixel-art
 skill and synthesize every sound with its sound skill, so the
 repository can stay free of third-party assets. The asset list is
 about 20 pieces, which is small enough for that. Third-party packs
-need Jacob's yes; if Jacob prefers one, only CC0 or CC-BY packs are
+need the owner's yes; if the owner prefers one, only CC0 or CC-BY packs are
 acceptable, credited in `CREDITS.md`, and a repository holding paid art
 stays private. The scripts in `art-scripts/` are the source of the art:
 change one, run it with `node art-scripts/<name>.mjs`, and commit the
