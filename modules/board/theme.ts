@@ -79,6 +79,8 @@ const THEME = `
 .tw-panels .tw-chat-tabs button.active { background: var(--rf-paper); color: var(--rf-ink); font-weight: 700; }
 /* The engine colours each line for a dark background, so the lines are chalked on a slate in a wooden frame. */
 .tw-panels .tw-chat-log { background: color-mix(in srgb, ${CHAT.slate} ${CHAT.alpha * 100}%, transparent); border: 2px solid #7a4a2a; border-radius: 0; }
+/* On a page held upright the log is lower, so that it ends below the board for a player on any square. */
+.rf-upright .tw-panels .tw-chat-log { height: 90px; }
 .tw-panels .tw-chat-input { background: var(--rf-paper); color: var(--rf-ink); border: 2px solid #7a4a2a; border-top: 0; border-radius: 0; }
 .tw-panels .tw-chat-input::placeholder { color: var(--rf-soft); opacity: 1; }
 /* Folded, the chat is one word in the corner. It opens for as long as somebody types in it. */
