@@ -255,6 +255,31 @@ export const HUD_STYLE = `
 .rf-hud-good { margin-top: 6px; color: var(--rf-gold); }
 /* When the panel is too long for the window it scrolls, and its buttons stay in sight. */
 .rf-hud-buttons { position: sticky; bottom: -6px; display: flex; gap: 6px; padding: 8px 0 6px; margin-bottom: -6px; background: var(--rf-paper); }
+/* On a page held upright the panel lies along the top (panelAcross in sight.ts): whose turn, the clock and the offers come first, a line each, and the rest scrolls between them and the buttons. */
+.rf-upright .tw-dock-top-right { max-width: none; }
+.rf-upright .rf-hud:not([hidden]) { display: grid; grid-template: minmax(0, 1fr) auto / auto 1fr; column-gap: 6px; max-height: var(--rf-hud-height); overflow: hidden; }
+.rf-upright .rf-hud-words { grid-column: 1 / 3; display: flex; flex-wrap: wrap; align-content: flex-start; column-gap: 8px; overflow-y: auto; }
+.rf-upright .rf-hud-words > * { flex: 0 0 100%; order: 5; margin-top: 2px; }
+.rf-upright .rf-hud-words :is(.rf-hud-top, .rf-hud-title) { display: contents; }
+.rf-upright .rf-hud-words > .rf-hud-status { order: 1; flex: 1 1 calc(100% - 110px); margin: 0; align-self: center; }
+.rf-upright .rf-hud-clock { order: 1; }
+.rf-upright .rf-hud-move { order: 2; color: var(--rf-soft); }
+.rf-upright .rf-hud-words > .rf-hud-you { order: 2; flex: 0 1 auto; margin: 0; }
+.rf-upright .rf-hud-you .rf-hud-side { display: none; }
+.rf-upright .rf-hud-words > :is(.rf-hud-refused, .rf-hud-good) { order: 3; }
+.rf-upright .rf-hud-words > .rf-hud-offers { order: 4; gap: 2px; }
+.rf-upright .rf-hud-offers li.leads { outline-offset: -2px; }
+.rf-upright .rf-hud-offers li { grid-template-columns: 12px auto minmax(0, 1fr) auto; padding: 1px 6px; line-height: 1.25; }
+.rf-upright .rf-hud .rf-hud-offers .rf-hud-by { grid-area: 1 / 3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The reader's own offer and the leading one come first, since the rest may be out of sight. */
+.rf-upright .rf-hud-offers li.leads { order: -1; }
+.rf-upright .rf-hud-offers li.mine { order: -2; }
+.rf-upright .rf-hud-offers .rf-hud-weight { grid-area: 1 / 4; }
+.rf-upright .rf-hud-name { order: 6; color: var(--rf-soft); }
+.rf-upright .rf-hud :is(.rf-hud-buttons, .rf-wheel) { margin: 0; padding: 4px 0 0; line-height: 1.35; }
+/* The open wheel needs more room than that, and is soon closed again. */
+.rf-upright .rf-hud:has(.rf-wheel-ring:not([hidden])) { max-height: calc(var(--rf-hud-height) + 120px); }
+.rf-upright .rf-hud-extras:has(.rf-wheel-ring:not([hidden])) { grid-column: 1 / 3; }
 `;
 
 /** Puts the content into the HUD's element. Text only: names come from players. */
@@ -272,7 +297,7 @@ export function renderHud(root: HTMLElement, content: HudContent, told: string, 
   const clock = el('span', 'rf-hud-clock');
   showClock(clock, { seconds: content.seconds, sand: content.sand, low: isLow(content) });
   root.replaceChildren(
-    el('div', 'rf-hud-top', '', el('span', 'rf-hud-title', content.title, ...(content.move === '' ? [] : [el('span', 'rf-hud-move', content.move)])), clock),
+    el('div', 'rf-hud-top', '', el('span', 'rf-hud-title', '', el('span', 'rf-hud-name', content.title), ...(content.move === '' ? [] : [el('span', 'rf-hud-move', content.move)])), clock),
     ...(content.you === null ? [] : [el('div', 'rf-hud-you', content.youAre, letter(content.you))]),
     el('div', `rf-hud-status ${content.side ?? ''}`, '', ...(content.side === null ? [] : [letter(content.side)]), el('span', '', content.status)),
     ...(content.dithers === '' ? [] : [el('div', 'rf-hud-dithers', content.dithers)]),
