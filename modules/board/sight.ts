@@ -15,6 +15,8 @@ export interface Sight {
   readonly panel: Box;
   /** The chat, or null while it is folded away. */
   readonly chat: Box | null;
+  /** The turn panel lies along the top of a page held upright (`panelAcross`). */
+  readonly upright?: boolean;
 }
 
 /** A board on the map. */
@@ -51,6 +53,24 @@ export function panelWidth(view: { readonly width: number; readonly tileSize: nu
   return Math.floor(Math.max(PANEL_WIDTH.least, Math.min(PANEL_WIDTH.most, beside)));
 }
 
+/** What the panel's frame, its padding and its distance from the page's top and from the board take of the height. */
+const PANEL_AROUND = 38;
+/** The least height the panel can do with along the top, without that. */
+const PANEL_LOW = 100;
+
+/**
+ * The turn panel's size along the top of the page, in CSS pixels without its
+ * frame, or null where it stays in its corner. A page held upright, such as a
+ * phone's, has no room beside a big board but some above it: there the panel
+ * is as wide as the page and ends above the board, for a player on any square.
+ * On a page too low for that it stops at the least height it can do with.
+ */
+export function panelAcross(view: { readonly width: number; readonly height: number; readonly tileSize: number; readonly zoom: number }): { readonly width: number; readonly height: number } | null {
+  const board = FARTHEST * view.tileSize * view.zoom;
+  if (view.height <= view.width || view.width / 2 - board - PANEL_ROUND >= PANEL_WIDTH.least) return null;
+  return { width: Math.floor(view.width - PANEL_ROUND - 8), height: Math.floor(Math.max(PANEL_LOW, view.height / 2 - board - PANEL_AROUND)) };
+}
+
 /**
  * What to tell a player who can't see every square: where to stand, if they
  * may walk (R24), or to fold the chat. Empty when the whole board is in sight.
@@ -62,6 +82,8 @@ export function sightHint(board: Place, eye: Point, sight: Sight, walks: boolean
     const squares = seenFrom(board, from);
     return within(squares, sight.window) && !overlap(squares, sight.panel);
   };
+  // Along the top the panel is off the board, and what is left to do needs a keyboard or a bigger window: a phone has neither.
+  if (sight.upright === true && !clear(eye)) return '';
   if (clear(eye)) {
     const hidden = sight.chat !== null && overlap(seenFrom(board, eye), sight.chat);
     return hidden ? 'The chat is over part of the board. Press C to fold it away.' : '';

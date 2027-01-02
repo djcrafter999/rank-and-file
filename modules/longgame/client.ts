@@ -146,6 +146,7 @@ export const longgame = defineClient(longgameModule, (ctx) => {
   });
 
   let hud: HTMLElement | undefined;
+  let words: HTMLElement | undefined;
   let shown = '';
   ctx.panel({
     id: 'longturn',
@@ -157,6 +158,9 @@ export const longgame = defineClient(longgameModule, (ctx) => {
       hud = document.createElement('div');
       hud.className = 'rf-hud';
       hud.hidden = true;
+      words = document.createElement('div');
+      words.className = 'rf-hud-words';
+      hud.append(words);
       el.append(hud);
       return undefined;
     },
@@ -187,9 +191,9 @@ export const longgame = defineClient(longgameModule, (ctx) => {
     const text = now < told.until ? told.text : '';
     if (panelWindow.isOpen) panel.show(longGameContent({ def, village: village(), hud: content, view: seen }), { ...content, low: isLow(content) }, text);
     const next = JSON.stringify([content, text]);
-    if (hud === undefined || !near || next === shown) return;
+    if (words === undefined || !near || next === shown) return;
     shown = next;
-    renderHud(hud, content, text, told.good);
+    renderHud(words, content, text, told.good);
   });
   return {};
 });

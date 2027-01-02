@@ -13,7 +13,7 @@ import { overlay } from './overlay.ts';
 import { button, rosterContent, RosterPanel } from './roster.ts';
 import { recordContent, RecordPanel } from './record-panel.ts';
 import { type RulesPage, RulesPanel, rulesPages } from './rules-panel.ts';
-import { type Box, panelWidth, sightHint } from './sight.ts';
+import { type Box, panelAcross, panelWidth, sightHint } from './sight.ts';
 import { applyTheme, chatBox, foldChat } from './theme.ts';
 import { type Closable, nearest, Windows } from './windows.ts';
 import { rows, Speeches } from './umpire.ts';
@@ -398,7 +398,9 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
       hud.className = 'rf-hud';
       hud.hidden = true;
       words = document.createElement('div');
+      words.className = 'rf-hud-words';
       extras = document.createElement('div');
+      extras.className = 'rf-hud-extras';
       extras.append(...made.map((make) => make()));
       const buttons = document.createElement('div');
       buttons.className = 'rf-hud-buttons';
@@ -425,16 +427,22 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
       x: (frame.originX + frame.width / frame.zoom / 2) / frame.tileSize,
       y: (frame.originY + frame.height / frame.zoom / 2) / frame.tileSize,
     };
-    return sightHint(state, eye, { window: box(root), panel: box(turn.getBoundingClientRect()), chat: chat && box(chat) }, walks);
+    return sightHint(state, eye, { window: box(root), panel: box(turn.getBoundingClientRect()), chat: chat && box(chat), upright: panelAcross(frame) !== null }, walks);
   };
-  let width = 0;
+  let size = '';
   ctx.onFrame(() => {
     if (hud === undefined || words === undefined) return;
-    const fits = frame === undefined ? width : panelWidth(frame);
-    if (fits !== width) {
-      width = fits;
-      // On the page, since the Long Game's turn panel has the same style.
-      document.body.style.setProperty('--rf-hud-width', `${width}px`);
+    if (frame !== undefined) {
+      const across = panelAcross(frame);
+      const width = across?.width ?? panelWidth(frame);
+      const fits = `${width} ${across?.height ?? ''}`;
+      if (fits !== size) {
+        size = fits;
+        // On the page, since the Long Game's turn panel has the same style.
+        document.body.classList.toggle('rf-upright', across !== null);
+        document.body.style.setProperty('--rf-hud-width', `${width}px`);
+        document.body.style.setProperty('--rf-hud-height', `${across?.height ?? 0}px`);
+      }
     }
     const at = me()?.position;
     const seat = mySeat();

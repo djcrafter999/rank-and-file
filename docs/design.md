@@ -432,6 +432,13 @@ side needs and how many it has; during it, which piece they are. A click that of
 or that would walk a piece, gets a line that says why.
 When something is still out of sight, the HUD says what to do: fold the chat,
 walk to the stands (for a player on the bench) or zoom the page out.
+On a page held upright with no room beside a big board, such as a phone's, the
+turn HUD lies along the top instead, above the board for a player on any square
+of it (on a page 844 pixels high; a lower one covers a rank or two).
+Whose turn it is, the clock and the offers come first there, a line each, with
+the player's own and the leading one on top, and the rest scrolls. The chat is
+lower too.
+It says nothing about squares out of sight, since a phone can't do any of that.
 
 Nothing is told by colour alone. A Chalk badge is a light piece with a dark
 outline and a Soot badge a dark piece with a light one; the HUD has a C in
