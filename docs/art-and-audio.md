@@ -65,7 +65,8 @@ Chalk and `<name>_soot` for Soot:
 | `rank-and-file:mate_confetti` | 3 s of falling scraps over the board's squares, both colours |
 
 A player whose system asks for reduced motion sees neither the glow nor the
-confetti. The arrows and the result say the same.
+confetti. The arrows and the result say the same. The other four files have
+`essential: true`, so that player still sees a capture, a check and a promotion.
 
 ## Audio
 

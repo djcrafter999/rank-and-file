@@ -9,6 +9,7 @@
   "colors": ["#fff3c4", "#f2c14e", "#c98a2b"],
   "offset": { "x": 0, "y": 0.2 },
   "area": { "w": 0.7, "h": 0.3 },
+  "essential": true,
   "on": [
     { "event": "board:promotion", "at": "at" }
   ]

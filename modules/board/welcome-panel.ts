@@ -85,7 +85,7 @@ export function welcomeContent(notices: Notices, defs: ReadonlyMap<string, Board
 }
 
 const STYLE = `
-.rf-welcome { width: 700px; max-width: 88vw; max-height: 80vh; overflow-y: auto; font: 14px/1.5 system-ui, sans-serif; color: var(--rf-ink); }
+.rf-welcome { width: min(700px, 88vw); max-width: 100%; font: 14px/1.5 system-ui, sans-serif; color: var(--rf-ink); }
 .rf-welcome-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .rf-welcome-steps svg { display: block; width: 96px; height: 64px; margin: 0 auto 4px; }
 .rf-welcome-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 10px; line-height: 1.35; }

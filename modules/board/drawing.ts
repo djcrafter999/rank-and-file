@@ -40,10 +40,17 @@ const content = clientContent(project, 0, {
 /** The game needs chat to be there, and draws nothing with it; its real browser part needs a page. */
 const chat = defineClient(chatModule, () => ({ channel: () => {}, submit: () => {}, print: () => {} }));
 
-/** The game's browser part without a page, fed what a bot was sent. It can be `only` some modules, and play its sounds on a `speaker`. */
-export function clientOf(bot: Bot, { only, speaker }: { only?: readonly string[]; speaker?: AudioBackend } = {}): HeadlessClient {
+/** The game's browser part without a page, fed what a bot was sent. It can be `only` some modules, play its sounds on a `speaker`, and be on a system that asks for `less` motion. */
+export function clientOf(bot: Bot, { only, speaker, less }: { only?: readonly string[]; speaker?: AudioBackend; less?: () => boolean } = {}): HeadlessClient {
   const sound = speaker === undefined ? audio : createAudio(() => speaker);
-  const client = headlessClient({ content, modules: [chat, flags, particles, sound, chess, board, longgame, crowd], ...(only && { only }) });
+  const client = headlessClient({
+    content,
+    modules: [chat, flags, particles, sound, chess, board, longgame, crowd],
+    ...(only && { only }),
+    get reducedMotion() {
+      return less?.() ?? false;
+    },
+  });
   for (const message of bot.received) client.receive(message);
   return client;
 }

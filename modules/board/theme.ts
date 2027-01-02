@@ -58,6 +58,9 @@ const FRAME_URL = `url("data:image/svg+xml,${encodeURIComponent(pixels(FRAME, PI
 const SHEET = `background: var(--rf-paper) padding-box; border: 8px solid transparent; border-image: ${FRAME_URL} 8 fill / 8px stretch; border-radius: 0; color: var(--rf-ink);`;
 const SERIF = `Georgia, 'Times New Roman', 'Liberation Serif', serif`;
 
+/** For a window's buttons at its bottom: they stay in sight there while the engine scrolls the rest. The -6px is the padding of the window. */
+export const KEPT = 'position: sticky; bottom: -6px; padding: 6px 0; background: var(--rf-paper);';
+
 const THEME = `
 .tw-panels, .tw-ui { ${Object.entries(COLORS)
   .map(([name, color]) => `--rf-${name}: ${color};`)
@@ -69,9 +72,13 @@ const THEME = `
 .tw-panels .tw-window-title button { color: var(--rf-soft); }
 .tw-panels .tw-window-title button:hover { color: var(--rf-red); }
 
-/* A window in the corner may be as wide as the page and lies over the turn panel and the chat, so that nothing of it is cut off in a small window. */
-.tw-panels .tw-dock-top-left { max-width: calc(100vw - 16px); z-index: 1; }
-.tw-panels .tw-dock-center { z-index: 2; }
+/* A window in the corner may be as wide as the page, so that nothing of it is cut off in a small window. */
+.tw-panels .tw-dock-top-left { max-width: calc(100vw - 16px); }
+
+/* The row of buttons that touch screens get. It goes while the turn panel is there: on a phone the row, or the panel pushed down below it, would cover the board's far side. */
+.tw-panels .tw-window-buttons button { background: var(--rf-paper); color: var(--rf-ink); border: 2px solid #7a4a2a; border-radius: 4px; }
+.tw-panels .tw-window-buttons button[aria-pressed='true'] { background: var(--rf-mine); border-color: #7a4e00; color: var(--rf-ink); }
+.tw-panels:has(.rf-hud:not([hidden])) .tw-window-buttons { display: none; }
 
 .tw-panels .tw-chat { gap: 0; max-width: calc(100vw - 16px); font-size: 13px; }
 .tw-panels .tw-chat-tabs { padding-left: 6px; }

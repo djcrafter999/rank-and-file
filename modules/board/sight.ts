@@ -88,7 +88,7 @@ export function sightHint(board: Place, eye: Point, sight: Sight, walks: boolean
     const hidden = sight.chat !== null && overlap(seenFrom(board, eye), sight.chat);
     return hidden ? 'The chat is over part of the board. Press C to fold it away.' : '';
   }
-  // ENGINE-GAP: https://github.com/djcrafter999/rank-and-file/issues/158. Remove when a game can say how many tiles its view must show.
+  // The config's `minTiles` keeps a big board in view, but the zoom never goes below 1: only a window too small even for that gets here.
   if (!walks) return 'Your window cuts off part of the board. Zoom the page out to see all of it: hold Ctrl (Cmd on a Mac) and press minus.';
   const row = board.size / 2;
   // The columns of the stands beside the rope. The right one comes first: the turn panel is on the right, so it is clear of the board there.

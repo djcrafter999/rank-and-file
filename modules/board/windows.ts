@@ -6,7 +6,10 @@ export interface Closable {
   close(): void;
 }
 
-/** The game's windows, so that Escape closes the one that was opened last. */
+/**
+ * The game's windows, so that Escape closes the one that was opened last. The engine does this
+ * itself since 1.5.0, before the game hears the key, so `closeLast` finds none open.
+ */
 export class Windows {
   private readonly all: Closable[] = [];
   /** The open ones, the last opened at the end. */

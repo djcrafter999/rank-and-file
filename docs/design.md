@@ -409,23 +409,24 @@ points (R22), and the result of a match that dusk decides gives the points. Once
 more than half of one side offers to shake hands it says that the side offers a
 draw, and tells the other side how to agree (R23).
 Movement uses the engine's defaults off the board.
-The view is centred on the player, so a small window can cut off part of the
-board. The turn HUD narrows to stay beside a big board: in a window of 960 by
+The view is centred on the player and shows at least 15 tiles down and 23 across,
+enough for a big board from any of its squares with the turn panel beside it. A
+window too small for that at the art's own size can cut off part of the board. The turn HUD narrows to stay beside a big board: in a window of 960 by
 540 a seated player sees every square from any square, with the chat folded.
 With more than four offers the panel gives each less room, so that nine of them
 and the buttons fit: names are cut short, and in a window under 640 pixels high
 only the leading offer and the player's own say who offered them.
-The roster's lists scroll in a small window; its buttons stay in sight, and so do
-the turn panel's.
+The roster scrolls in a small window; its buttons stay in sight, and so do the
+turn panel's and those that turn the pages of the rules.
 Every window fits the page down to 360 pixels wide, and a window that is opened
-lies over the turn panel and the chat. Words on the page are 13 pixels or more.
+lies over the turn panel. One in the corner ends above the chat. Words on the page are 13 pixels or more.
 The marker is four light corners on a dark edge round one square, a shape no
 other mark has. Only its own player sees it. It comes out on their own square,
 or on the nearest one, stops at the edges of the board, and goes when their
 place in the match changes, when the match ends, or when they click with the
 mouse. A line in the turn HUD says what its keys are when it comes out. The
 whole game can be played with no mouse: Tab reaches the buttons and Space
-presses them.
+or Enter presses them.
 Before a match the panel names the piece the player stands on, how many each
 side needs and how many it has; during it, which piece they are. A click that offers nothing,
 or that would walk a piece, gets a line that says why.
@@ -438,6 +439,8 @@ Whose turn it is, the clock and the offers come first there, a line each, with
 the player's own and the leading one on top, and the rest scrolls. The chat is
 lower too.
 It says nothing about squares out of sight, since a phone can't do any of that.
+Away from a board a touch screen has a row of buttons at the top for the sound
+settings, the players and the honours. It goes while the turn HUD is there.
 
 Nothing is told by colour alone. A Chalk badge is a light piece with a dark
 outline and a Soot badge a dark piece with a light one; the HUD has a C in

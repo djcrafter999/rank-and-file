@@ -1,4 +1,6 @@
+import { fitZoom } from '@flagstone-engine/client';
 import { expect, test } from 'vitest';
+import config from '../../flagstone.config.ts';
 import { panelWidth, type Sight, sightHint } from './sight.ts';
 
 const TILE = 32;
@@ -65,4 +67,16 @@ test('the turn panel is as wide as there is room for beside the board', () => {
   expect(panelWidth({ width: 1040, tileSize: TILE, zoom: 1 })).toBe(240);
   expect(panelWidth({ width: 1920, tileSize: TILE, zoom: 2 })).toBe(270);
   expect(panelWidth({ width: 640, tileSize: TILE, zoom: 1 })).toBe(200);
+});
+
+test('the zoom keeps a whole big board in the window, and clear of the turn panel, from any of its squares', () => {
+  const { across, down } = config.minTiles ?? {};
+  for (const [width, height] of [[960, 540], [1280, 1024], [1366, 768], [1440, 789], [1920, 1080], [2560, 1440], [3840, 2160]] as const) {
+    const zoom = fitZoom(width, height, TILE, across, down);
+    const [w, h] = [width / (TILE * zoom) / 2, height / (TILE * zoom) / 2];
+    // The panel's frame and its distance from the edge are 40 pixels at any zoom.
+    const panel = w - (panelWidth({ width, tileSize: TILE, zoom }) + 40) / (TILE * zoom);
+    const sight = { window: { left: -w, top: -h, right: w, bottom: h }, panel: { left: panel, top: -h, right: w, bottom: h }, chat: null };
+    for (const [x, y] of [[1, 1], [8, 1], [1, 8], [8, 8]] as const) expect(sightHint(WELL, at(WELL, x, y), sight, false), `${width} by ${height}, zoom ${zoom}`).toBe('');
+  }
 });

@@ -8,25 +8,10 @@ const SQUARES = [1, 2, 7, 8].flatMap((rank) => [...'abcdefgh'].map((file) => `${
 const STANDS = ['ned', 'ola', 'peg', 'roy', 'sue', 'ted', 'una', 'vic'];
 
 /**
- * ENGINE-GAP: a capture's bot tries to log in before it registers, so the 21st new bot meets the
- * server's limit on failed logins. Registering the accounts first avoids that. Remove when a
- * capture can bring in more than 20 bots: https://github.com/djcrafter999/rank-and-file/issues/111
- */
-async function register(url: string, name: string): Promise<void> {
-  const reply = await fetch(new URL('/auth/register', url), {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ username: name, password: `bot-${name}-password` }),
-  });
-  if (!reply.ok) throw new Error(`${name} could not register: ${await reply.text()}`);
-}
-
-/**
  * A crowded turn: 16 a side, and 8 in the stands.
  *   npx flagstone capture captures/full-board.ts --as ann --size 1280x1000
  */
 export const fullBoard = capture(async (c) => {
-  for (const name of [...NAMES, ...STANDS]) await register(c.url, name);
   const others = Object.fromEntries(NAMES.map((name, i) => [name, SQUARES[i] ?? 'a1']));
   const bots = await match(c, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq', 'g1', others);
   const at = (square: string) => {
