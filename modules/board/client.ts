@@ -16,7 +16,7 @@ import { type RulesPage, RulesPanel, rulesPages } from './rules-panel.ts';
 import { type Box, panelAcross, panelWidth, sightHint } from './sight.ts';
 import { applyTheme, chatBox, foldChat } from './theme.ts';
 import { type Closable, nearest, Windows } from './windows.ts';
-import { rows, Speeches } from './umpire.ts';
+import { rows, rowHeight, Speeches } from './umpire.ts';
 import {
   BackIntent,
   Ballot,
@@ -38,7 +38,8 @@ import {
   UmpireSays,
   Welcome,
 } from './shared.ts';
-import { benchOf, type BoardView, boardView, inEnclosure, isRunning, squareOnBoard } from './view.ts';
+import { type Named, type NameTag, DROP, letterWidth, nameTags } from './names.ts';
+import { benchOf, type BoardView, boardView, inEnclosure, isRunning, middleOf, squareOnBoard } from './view.ts';
 import { BOARD_KEYS, type KeyHelp, welcomeContent, WelcomePanel } from './welcome-panel.ts';
 
 /** What other modules' browser parts get from `ctx.use('board')`. */
@@ -79,6 +80,8 @@ declare module '@flagstone-engine/client' {
   }
 }
 
+/** Pixels of a tile (`flagstone.config.ts`), until the first frame tells. */
+const TILE_SIZE = 32;
 /** How long a refusal, or good news, stays in the HUD. */
 const REFUSED_MS = 4000;
 /** How long an Umpire's words float over their head. */
@@ -265,6 +268,31 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
     },
   });
 
+  // The names over heads, cut short where they would run into each other, and whole under the mouse or the marker.
+  let tags: { readonly key: string; readonly of: ReadonlyMap<number, NameTag> } = { key: '', of: new Map() };
+  ctx.onFrame(() => {
+    const everyone = ctx.entities().flatMap((e): Named[] => {
+      const name = e.get(Name)?.name;
+      return name === undefined || e.position === undefined ? [] : [{ id: e.id, name, ...e.position }];
+    });
+    const marker = views().flatMap((view) => {
+      const square = cursor.on(view.state.board);
+      return square === null ? [] : [middleOf(view, square)];
+    })[0];
+    // The mouse lies still while the marker is out: a click with it puts the marker away.
+    const at = marker === undefined ? ctx.pointerTile() : { x: Math.floor(marker.x), y: Math.floor(marker.y), floor: 0 };
+    const pointed = everyone.filter((e) => at !== null && e.x === at.x && e.y === at.y && e.floor === at.floor).map((e) => e.id);
+    const zoom = frame?.zoom ?? 1;
+    // They are worked out again only when somebody has moved, come or gone.
+    const key = JSON.stringify([everyone, pointed, zoom]);
+    if (key === tags.key) return;
+    tags = { key, of: nameTags(everyone, letterWidth(ctx.mapText.names, frame?.tileSize ?? TILE_SIZE, zoom), new Set(pointed)) };
+  });
+  ctx.decorate(({ id }) => {
+    const tag = tags.of.get(id);
+    return tag && { label: tag.label, labelOffset: -(tag.low ? DROP.low : DROP.usual) };
+  });
+
   const taggers: ((board: string, name: string) => readonly string[])[] = [];
   const roster = new RosterPanel({
     flip: (which, on) => answer(ctx.send(SwitchIntent, { which, on })),
@@ -374,7 +402,7 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
     const over = speeches.get(umpire) ?? new Speeches(SPEECH_MS);
     speeches.set(umpire, over);
     const words = rows(text, 26);
-    const up = OVER_NAME + over.add(words, ctx.clock());
+    const up = OVER_NAME + over.add(words, ctx.clock(), rowHeight(ctx.mapText.floating, frame?.tileSize ?? TILE_SIZE, frame?.zoom ?? 1));
     ctx.floatText({ ...at, y: at.y - up }, words, '#ffe9a8', SPEECH_MS);
   });
 

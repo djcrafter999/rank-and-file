@@ -207,6 +207,6 @@ adds nothing. A saved record that does not read is logged and replaced at the ne
 `layout.ts` is the shape of an enclosure, `records.ts` what a board remembers, `figures.ts` the plain figures, `umpire.ts` the Umpire's lines, `voice.ts` how one is said, `run.ts` one board and its match,
 `commands.ts` the commands. In the browser, `view.ts` reads the board's
 state, `overlay.ts` lists what to draw, `input.ts` turns clicks and keys into
-intents, `cursor.ts` moves the keyboard's marker, `windows.ts` is E and Escape, `hud.ts` is the turn panel and `roster.ts` the Players panel, `record-panel.ts` the signpost's, `welcome-panel.ts` the noticeboard's and
+intents, `cursor.ts` moves the keyboard's marker, `windows.ts` is E and Escape, `names.ts` cuts the names over heads, `hud.ts` is the turn panel and `roster.ts` the Players panel, `record-panel.ts` the signpost's, `welcome-panel.ts` the noticeboard's and
 `rules-panel.ts` the rules panel; `client.ts` joins them. `testing.ts` has helpers for the scenario tests.
 `engine.test.ts` tests the engine, not the game.

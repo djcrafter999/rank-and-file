@@ -111,8 +111,11 @@ export function rows(text: string, width: number): string {
   return out.join('\n');
 }
 
-/** Height in tiles of one row of the words over a head, and the least space between two lines said. */
+/** Height in tiles of one row of floating words of `size` screen pixels. The type takes up to 1.2 times its size. */
+export const rowHeight = (size: number, tileSize: number, zoom: number): number => (size * 1.2) / (tileSize * zoom);
+/** The same for 11 pixels at zoom 1. */
 const ROW = 0.42;
+/** The least space between two lines said, in tiles. */
 const GAP = 0.12;
 /** How far floating words rise in their time, in tiles. The engine moves all of them at one speed. */
 const RISE = 1;
@@ -132,10 +135,10 @@ export class Speeches {
     this.ms = ms;
   }
 
-  /** Adds words said `now`, and gives how many tiles above the usual place they go. */
-  add(words: string, now: number): number {
+  /** Adds words said `now`, in rows of a height in tiles, and gives how many tiles above the usual place they go. */
+  add(words: string, now: number, row = ROW): number {
     this.floating = this.floating.filter((s) => s.from + this.ms > now);
-    const height = words.split('\n').length * ROW;
+    const height = words.split('\n').length * row;
     const taken = this.floating.map((s) => {
       const up = s.up + ((now - s.from) / this.ms) * RISE;
       return { from: up - GAP, to: up + s.height + GAP };
