@@ -1,3 +1,4 @@
+import { isTyping } from '@flagstone-engine/client';
 import * as chess from '../chess/rules.ts';
 import type { Point } from './layout.ts';
 import { type BoardView, middleOf } from './view.ts';
@@ -116,6 +117,20 @@ export class BoardCursor {
     now.host.tell(now.host.walks() ? CURSOR_HINTS.walker : CURSOR_HINTS.piece);
     return true;
   }
+}
+
+/**
+ * Listens for the walking keys, which move the marker while their player stands still. The engine keeps
+ * them for walking, so `ctx.bind` never gets them.
+ *
+ * @param moves whether they move the marker now
+ * @param pressed runs once for each press
+ */
+export function markerKeys(page: EventTarget, moves: () => boolean, pressed: (code: string) => void): void {
+  page.addEventListener('keydown', (event) => {
+    const { code, repeat, target } = event as KeyboardEvent;
+    if (code in STEPS && !repeat && !isTyping(target) && moves()) pressed(code);
+  });
 }
 
 /**
