@@ -439,6 +439,8 @@ Whose turn it is, the clock and the offers come first there, a line each, with
 the player's own and the leading one on top, and the rest scrolls. The chat is
 lower too.
 It says nothing about squares out of sight, since a phone can't do any of that.
+Away from a board a touch screen has a row of buttons at the top for the sound
+settings, the players and the honours. It goes while the turn HUD is there.
 
 Nothing is told by colour alone. A Chalk badge is a light piece with a dark
 outline and a Soot badge a dark piece with a light one; the HUD has a C in
