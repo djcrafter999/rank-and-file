@@ -4,8 +4,7 @@ import type {} from '@flagstone-engine/audio/client';
 import type {} from '@flagstone-engine/particles/client';
 import type {} from '../chess/client.ts';
 import type { SquareIndex } from '../chess/rules.ts';
-import { BoardCursor, type CursorHost, spaceKey } from './cursor.ts';
-import { holdKeys } from './hold-keys.ts';
+import { BoardCursor, type CursorHost, markerKeys, spaceKey } from './cursor.ts';
 import { HUD_STYLE, hudContent, renderHud } from './hud.ts';
 import { BoardInput, type Place } from './input.ts';
 import { CONFETTI, glows } from './motion.ts';
@@ -14,6 +13,7 @@ import { button, rosterContent, RosterPanel } from './roster.ts';
 import { recordContent, RecordPanel } from './record-panel.ts';
 import { type RulesPage, RulesPanel, rulesPages } from './rules-panel.ts';
 import { type Box, panelAcross, panelWidth, sightHint } from './sight.ts';
+import { standStill } from './still.ts';
 import { applyTheme, chatBox, foldChat } from './theme.ts';
 import { type Closable, nearest, Windows } from './windows.ts';
 import { rows, rowHeight, Speeches } from './umpire.ts';
@@ -185,10 +185,14 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
     click: (tile) => void input.click(tile),
     tell: (text) => tell(text, true),
   });
+  /** Whether the walking keys move the marker, and not the player. */
+  const marks = (): boolean => held() || cursor.out;
+  const lookStill = standStill(ctx, marks);
   ctx.onTileClick((tile, button) => {
     if (button !== 'primary') return false;
-    // Whoever takes up the mouse has the arrows to walk with again.
+    // Whoever takes up the mouse has the arrows to walk with again, and this click may walk.
     cursor.hide();
+    lookStill();
     return input.click(tile) || stays();
   });
   // There is no page when a test runs this without a browser.
@@ -198,7 +202,7 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       cursor.move(code);
     };
-    ctx.onFrame(holdKeys(window, () => held() || cursor.out, move));
+    markerKeys(window, marks, move);
     spaceKey(window, () => cursor.act());
   }
 

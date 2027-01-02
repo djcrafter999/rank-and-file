@@ -32,8 +32,12 @@ of its own; the one of 1.5.0 below still runs at the first start.
   `flagstone.config.ts`: 13 and 14 pixels here. `label` and `labelOffset` in
   `Decoration` change a name tag, so `modules/board/names.ts` cuts names that
   would run together on a full rank. Two gaps that had an entry here are closed.
-- **Now possible, not done here:** holding a piece still without a stand-in
-  (issue #180).
+- **A module can hold its own player still,** with `ctx.canStep` and
+  `ctx.holdWalking`. `modules/board/still.ts` uses both for a piece, and for
+  whoever moves the marker, so the stand-in that kept the walking keys from the
+  engine is gone. `ctx.bind` still never gets those keys, so the marker has a
+  listener of its own for them (`markerKeys` in `modules/board/cursor.ts`), as
+  it has for Space.
 - **Looked at, and no matter here:** keys 1 to 9 in a dialogue and the TW1080
   warning, since `dialogue`, `npc` and `stats` are off; `teleport`, which now
   fails when it can't put a player there, and which no test or capture of the
@@ -340,22 +344,6 @@ engine-bug-report skill, never as an issue or comment on its repository.
 - **Engine's answer:** still missing on v1.6.0, where only the size of the text
   can be set; the engine has an issue for it.
 - **Message draft:** none; the issue covers it.
-
-### A module can't keep its own player from walking
-
-- **Needed for:** a piece that stands still (R4).
-- **What happens:** the walking guard refuses the step, but the client draws
-  a step before the answer comes. A seated player who held W shook: the
-  picture moved in 61 of 82 frames.
-- **Stand-in in the game:** the browser part of `board` stops the walking
-  keys before the engine's own listener gets them, and lets go of a key that
-  was down when the match started (`modules/board/hold-keys.ts`). Clicks on
-  the map were handled already. The keys it stops move the keyboard's marker
-  instead, so its removal needs a way to get them. Issue #180 here tracks
-  removing it.
-- **Engine's answer:** in 1.6.0, as `ctx.canStep` and `ctx.holdWalking`. The
-  marker still needs a listener of its own for the walking keys. The tests of
-  the stand-in go with it, so it stays until that is agreed.
 
 ### No per-entity tint and no second line on a name tag
 
