@@ -1,9 +1,40 @@
 # Rank & File: engine notes
 
-- **Targets:** Flagstone v1.5.0, every engine package pinned to exactly
-  1.5.0. Written on v1.2.2, started on 1.3.0, moved to 1.4.0 on 2026-12-27
-  and to 1.5.0 on 2026-12-30
+- **Targets:** Flagstone v1.6.0, every engine package pinned to exactly
+  1.6.0. Written on v1.2.2, started on 1.3.0, moved to 1.4.0 on 2026-12-27
+  and to 1.6.0 on 2027-01-02. 1.5.0 was tried on the way and never merged
 - **Packet made:** 2026-12-22, Game Studio round 2026-12-v1.2.2-r7
+
+## What v1.6.0 changed for this game
+
+Checked on 2027-01-02. Every test passed with no change to the game, and the
+save made on 1.4.0 loaded with nothing gone. 1.6.0 has no database migration
+of its own; the one of 1.5.0 below still runs at the first start.
+
+- **Less motion is the engine's now.** The particles module leaves out every
+  effect that is not `essential` where the system asks for less motion. The
+  capture puff, the check ring and the promotion sparks are `essential`, so
+  they still show; the offer glow and the confetti are not. The game no longer
+  asks the browser itself.
+- **Touch screens get a row of window buttons** (Sound, Who is playing, Your
+  honours) at the top of the page. It pushes what is at the top down by 42
+  pixels, and the turn panel then covered the far side of a big board at 390
+  by 844. So `modules/board/theme.ts` hides the row while the turn panel is
+  there, which has its own button for the players. Away from a board the row
+  shows, the only way to the sound settings and the honours without a keyboard.
+- **A window that opens takes the keyboard.** Tried in a browser with a window
+  open: walking, the marker, Space, 1 to 9, E, Y and Escape all work as before,
+  and a button reached with Tab keeps the focus while the panel is redrawn.
+- **Windows are above the HUD** by themselves, so two rules of ours for that
+  are gone from the theme.
+- **Ended:** captures can press panel buttons (`c.player.button`).
+- **Now possible, not done here:** another text for a name tag (`label` in
+  `Decoration`, issue #165), the size of names and floating words (`mapText`,
+  issue #169), and holding a piece still without a stand-in (issue #180).
+- **Looked at, and no matter here:** keys 1 to 9 in a dialogue and the TW1080
+  warning, since `dialogue`, `npc` and `stats` are off; `teleport`, which now
+  fails when it can't put a player there, and which no test or capture of the
+  game got a wrong "ok" from.
 
 ## What v1.5.0 changed for this game
 
@@ -35,7 +66,7 @@ gone.
   20 new bots can join a capture; the engine's guide clears the write-ahead
   log in a restore; and the view, above.
 - **On a phone** the page is now 390 pixels wide, not 980. Every window fits,
-  but the turn panel lies over half of a big board there.
+  and the turn panel lies along the top (`panelAcross` in `modules/board/sight.ts`).
 - **Looked at, and no matter here:** mana, bonuses to maximum health,
   building, parties, guilds, shops and NPCs, which are off; the order of
   effect layers, since only one of the game's draws at any board; sounds out of
@@ -108,7 +139,7 @@ source again for what the plan leans on. The next section has what was run.
 
 ## Proved on the engine
 
-Run on 1.3.0 on 2026-12-25, on 1.4.0 on 2026-12-27 and on 1.5.0 on 2026-12-30 by
+Run on 1.3.0 on 2026-12-25, on 1.4.0 on 2026-12-27 and on 1.6.0 on 2027-01-02 by
 `modules/board/engine.test.ts`. Keep that
 file: it catches an engine change under the game. No fallback was needed.
 
@@ -202,11 +233,10 @@ the default 10 s, 5 characters an account.
   board. Keys: 1 to 9, P, B, C, E, G, Y, R, H, Esc and F1 to F8 through the key
   bindings registry. Space has a listener of its own (`modules/board/cursor.ts`):
   a bound key never reaches the page, and Space must still press a button.
-- **The offer glow and the confetti.** The particles module plays its
-  steady effects and its cues for everybody, and has no setting for less
-  motion. So the browser part of `board` plays these two itself
-  (`modules/board/motion.ts`), with the particles module's public calls, and
-  leaves them out where the system asks for reduced motion.
+- **The offer glow and the confetti.** They follow the state of a board and not
+  one event, so the browser part of `board` plays these two itself
+  (`modules/board/motion.ts`), with the particles module's public calls. They
+  are not `essential`, so nobody whose system asks for less motion sees them.
 - **Effect layers.** One `world` layer per client draws the overlay
   (badges, lit squares, arrows, numbers, last move, check, ribbon,
   call marks) from board state sent to every player in the enclosure.
@@ -285,7 +315,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
   (`modules/crowd/side-input.ts`), which sends its text with the chat
   module's `submit('/side ...')`. This is the way of typing the game uses.
   Issue #103 here tracks removing it.
-- **Engine's answer:** missing on v1.5.0. The report is written but had not
+- **Engine's answer:** missing on v1.6.0. The report is written but had not
   reached flagstone-engine on 2026-12-25. The engine's open issue about choosing the open tab is related.
 - **In the engine:** already known (2026-12-27).
 
@@ -304,7 +334,8 @@ engine-bug-report skill, never as an issue or comment on its repository.
   - The login and character pages. They show before any code of the game
     runs, so they keep the engine's look.
   - Name tags and the words that float over a head. The renderer draws them.
-- **Engine's answer:** still missing on v1.5.0; the engine has an issue for it.
+- **Engine's answer:** still missing on v1.6.0, where only the size of the text
+  can be set; the engine has an issue for it.
 - **Message draft:** none; the issue covers it.
 
 ### A module can't keep its own player from walking
@@ -319,9 +350,9 @@ engine-bug-report skill, never as an issue or comment on its repository.
   the map were handled already. The keys it stops move the keyboard's marker
   instead, so its removal needs a way to get them. Issue #180 here tracks
   removing it.
-- **Engine's answer:** missing on 1.5.0 (seen in a browser on 1.4.0 on 2026-12-27; the calls are the same).
-  The request is in that issue.
-- **In the engine:** already known (2026-12-27).
+- **Engine's answer:** in 1.6.0, as `ctx.canStep` and `ctx.holdWalking`. The
+  marker still needs a listener of its own for the walking keys. The tests of
+  the stand-in go with it, so it stays until that is agreed.
 
 ### No per-entity tint and no second line on a name tag
 
@@ -330,33 +361,21 @@ engine-bug-report skill, never as an issue or comment on its repository.
 - **Stand-in in the game:** the overlay (`modules/board/overlay.ts`) draws
   a badge on every piece and, from M3, the ribbon beside it; titles show in
   the roster panel. Issue #79 here tracks removing it.
-- **Engine's answer:** still missing on v1.5.0; the engine has an issue for each.
+- **Engine's answer:** still missing on v1.6.0; the engine has an issue for each.
+  A tag's text can be replaced now, but it stays one line in one colour.
 - **Message draft:** none; the issues cover both. When either lands,
   note it here and drop the matching overlay work.
-
-### Captures cannot press panel buttons
-
-- **Needed for:** M7's capture set.
-- **Stand-in in the game:** every action of a turn is a tile click or a
-  key, never a panel button, so `flagstone capture` can play a whole
-  match. The switches, Leave match and the village choice are panel
-  buttons and are covered by scenario tests instead.
-- **Engine's answer:** missing, confirmed 2026-12-24, and the same on v1.5.0; the
-  engine has an issue for it.
-- **Message draft:** none; the issue covers it.
 
 ### Names over a full rank run into each other
 
 - **Needed for:** seeing who stands where when a side is full.
 - **What happens:** the renderer draws every name in full. With 16 a side,
   names over 5 letters overlap in a window of 960 by 540, and names over 10
-  letters at 1366 by 768. `decorate` can colour a name but not shorten or
-  hide it.
+  letters at 1366 by 768.
 - **Stand-in in the game:** none; the Players panel lists who stands where.
   Issue #165 here tracks it.
-- **Engine's answer:** the same on 1.5.0 (read on 2026-12-30). The request is
-  in that issue.
-- **In the engine:** already known (2026-12-27).
+- **Engine's answer:** in 1.6.0: `label`, `labelOffset` and `labelFrom` in
+  `Decoration` replace, hide or move a name. The game doesn't use them yet.
 
 ### Name tags and floating words have one small size
 
@@ -365,9 +384,9 @@ engine-bug-report skill, never as an issue or comment on its repository.
   floating words in 11, at every zoom. Words on the page are 13 or more.
 - **Stand-in in the game:** none. The Umpire's words are also in the chat,
   and the Players panel lists every name. Issue #169 here tracks it.
-- **Engine's answer:** the same on 1.5.0 (read on 2026-12-30, not run). The
-  request is in that issue.
-- **In the engine:** already known (2026-12-27).
+- **Engine's answer:** in 1.6.0: `mapText` in `flagstone.config.ts` sets both
+  sizes. The game doesn't set it yet: larger names run together sooner, so it
+  goes with issue #165.
 
 ### No spectator camera
 
@@ -380,7 +399,7 @@ engine-bug-report skill, never as an issue or comment on its repository.
 
 ## Known engine problems
 
-None is open on 1.5.0 (2026-12-30). Read this list before an engine
+None is open on 1.6.0 (2027-01-02). Read this list before an engine
 upgrade, and check each entry against the new version. An entry gives the
 problem, the stand-in and where it is in the code, when to remove it, and
 its issue here (label `engine`).
