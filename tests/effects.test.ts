@@ -1,7 +1,7 @@
 import type { Bot } from '@flagstone-engine/bots';
 import type { EffectItem, HeadlessClient } from '@flagstone-engine/client';
 import { scenario } from '@flagstone-engine/testkit';
-import { afterEach, expect, vi } from 'vitest';
+import { expect } from 'vitest';
 import { clientOf, itemsOf } from '../modules/board/drawing.ts';
 import { glows } from '../modules/board/motion.ts';
 import { BoardState } from '../modules/board/shared.ts';
@@ -14,8 +14,8 @@ class Watcher {
   private read: number;
   private now = 0;
 
-  constructor(private readonly bot: Bot) {
-    this.client = clientOf(bot, { only: ['board'] });
+  constructor(private readonly bot: Bot, less = () => false) {
+    this.client = clientOf(bot, { only: ['board'], less });
     this.read = bot.received.length;
     this.pass(5000); // whatever burst before is over
   }
@@ -39,8 +39,6 @@ class Watcher {
     return itemsOf(this.client, this.now).filter((i) => 'floor' in i);
   }
 }
-
-afterEach(() => void vi.unstubAllGlobals());
 
 /** The items within some tiles of the middle of a square. */
 const near = (items: readonly EffectItem[], square: string, reach: number): EffectItem[] => {
@@ -149,10 +147,9 @@ scenario('each offer glows on its square in the colour of its side until the tur
 
 scenario('a player whose system asks for less motion sees no glow and no confetti, and still sees the check', async (t) => {
   let less = true;
-  vi.stubGlobal('matchMedia', (query: string) => ({ matches: less && query === '(prefers-reduced-motion: reduce)' }));
   const world = await boardGame(t);
   const { ann, bea } = await seated(world, { ann: 'h1', bea: 'a1', sid: 'a8' }, 'k7/8/1K6/8/8/8/8/R6Q w');
-  const watcher = new Watcher(bea);
+  const watcher = new Watcher(bea, () => less);
   await offer(ann, 'h1h8');
   await world.advance({ ticks: 2 });
   expect(watcher.pass(1000)).toEqual([]);
@@ -165,4 +162,15 @@ scenario('a player whose system asks for less motion sees no glow and no confett
   await world.advance({ ticks: 2 });
   expect(world.server.modules.use('board').phase(WELL)).toBe('finished');
   expect(watcher.pass(100)).toMatchObject([{ kind: 'sprite', sprite: 'rank-and-file:markers', frame: 14 }]);
+});
+
+scenario('a player whose system asks for less motion still sees a capture, a check and a promotion', async (t) => {
+  const world = await boardGame(t);
+  const { ann, sid } = await seated(world, { ann: 'c7', sid: 'h8' }, '3r3k/2P5/1R6/8/8/8/8/K5R1 w');
+  await world.advance(FLOOR);
+  const watcher = new Watcher(sid, () => true);
+  await playMove(world, ann, 'c7d8');
+  const items = watcher.pass(100);
+  expect(near(items, 'd8', 1)).toHaveLength(14 + 20);
+  expect(near(items, 'h8', 0.1)).toHaveLength(1);
 });

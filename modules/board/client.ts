@@ -8,7 +8,7 @@ import { BoardCursor, type CursorHost, spaceKey } from './cursor.ts';
 import { holdKeys } from './hold-keys.ts';
 import { HUD_STYLE, hudContent, renderHud } from './hud.ts';
 import { BoardInput, type Place } from './input.ts';
-import { CONFETTI, glows, wantsLessMotion } from './motion.ts';
+import { CONFETTI, glows } from './motion.ts';
 import { overlay } from './overlay.ts';
 import { button, rosterContent, RosterPanel } from './roster.ts';
 import { recordContent, RecordPanel } from './record-panel.ts';
@@ -229,16 +229,16 @@ export const board = defineClient(boardModule, (ctx): BoardClientApi => {
   ctx.bind('KeyC', 'Fold the chat away', foldChat);
   ctx.bind('KeyB', 'Step in for the picked statue', () => input.stepIn());
 
-  // The two effects that go on moving are left out for a player whose system asks for less motion.
+  // The two effects that go on moving are not `essential`, so a player whose system asks for less motion doesn't see them.
   const { burst } = ctx.use('particles');
   let before = ctx.clock();
   ctx.onFrame(() => {
     const now = ctx.clock();
-    if (!wantsLessMotion()) for (const { id, at } of views().flatMap((view) => glows(view, before, now))) burst(id, at);
+    for (const { id, at } of views().flatMap((view) => glows(view, before, now))) burst(id, at);
     before = now;
   });
   ctx.on(MatchEnded, ({ how, at }) => {
-    if (how === 'checkmate' && !wantsLessMotion()) for (const id of CONFETTI) burst(id, at);
+    if (how === 'checkmate') for (const id of CONFETTI) burst(id, at);
   });
 
   /** The view as it was drawn last. */

@@ -9,9 +9,6 @@ const GLOW_EVERY_MS = 1000 / 6;
 /** What falls over the board at a mate. */
 export const CONFETTI = ['rank-and-file:mate_confetti', 'rank-and-file:mate_confetti_soot'] as const;
 
-/** Whether this player's system asks for less motion. It is asked each time, since the setting can change while the page is open. */
-export const wantsLessMotion = (): boolean => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-
 /** The particles to let go between two moments: one in turn on every square that a live offer goes to, in the side's colour. */
 export function glows(view: BoardView, before: number, now: number): { readonly id: string; readonly at: Point & { readonly floor: number } }[] {
   if (view.state.phase !== 'turn') return [];

@@ -8,6 +8,7 @@
   "alpha": [0.95, 0.2],
   "offset": { "x": 0, "y": 0.15 },
   "area": { "w": 0.4, "h": 0.3 },
+  "essential": true,
   "on": [
     {
       "event": "board:movePlayed",
