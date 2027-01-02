@@ -1,9 +1,14 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { Bot } from '@flagstone-engine/bots';
+import { SqliteStorage } from '@flagstone-engine/server';
 import { PlayerControlled } from '@flagstone-engine/sim';
 import { scenario, type TestWorld } from '@flagstone-engine/testkit';
 import { expect } from 'vitest';
 import { Seat } from '../modules/board/shared.ts';
-import { at, back, boardGame, greenOf, mismatches, offer, onBench, place, playMove, RULES, seated, tileOf, WELL } from '../modules/board/testing.ts';
+import { at, back, boardGame, greenOf, mismatches, offer, onBench, place, playMove, RULES, run, seated, tileOf, WELL } from '../modules/board/testing.ts';
+import { honourFlag } from '../modules/crowd/shared.ts';
 import { offer as offerLong, restartOn, villagers, wrongStatues } from '../modules/longgame/testing.ts';
 
 /** The awkward moments: lines that drop and servers that stop where it hurts. */
@@ -107,6 +112,34 @@ scenario('R2, R37: a restart in the countdown leaves a Gathering board, and ever
   await allIsWell(world, ...bots);
   await world.advance({ ticks: 6 });
   expect(board(world).phase(WELL)).toBe('gathering');
+});
+
+scenario('R35, R37: after a crash the honours and the board record agree, and both are there once a save was made', async (t) => {
+  const folder = await mkdtemp(join(tmpdir(), 'rank-and-file-'));
+  try {
+    const world = await boardGame(t);
+    const { ann, sid } = await seated(world, { ann: 'e2', sid: 'e7' });
+    run(world, 'save');
+    await sid.intent('board:switch', { which: 'flag', on: true });
+    await world.advance({ ticks: 1 });
+    expect(board(world).record(WELL)).toMatchObject({ chalk: 1 });
+    /** What a server finds that starts on the database as a crash now would leave it. */
+    const afterCrash = async (name: string) => {
+      const copy = join(folder, name);
+      await world.storage.backup(copy);
+      const next = await boardGame(t, { storage: new SqliteStorage({ path: copy }) });
+      const again = await next.bot('ann');
+      const honours = next.server.modules.use('flags').all(again.self().id as never, 'rank-and-file:');
+      return { won: honours[honourFlag('games_won')] ?? 0, record: board(next).record(WELL)?.chalk };
+    };
+    expect(await afterCrash('early.db')).toEqual({ won: 0, record: 0 });
+    // The engine saves by itself within 10 seconds.
+    await world.advance({ seconds: 11 });
+    expect(await afterCrash('late.db')).toEqual({ won: 1, record: 1 });
+    ann.close();
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
 });
 
 scenario('R38: a server that stops between two writes of the Long Game comes back to its last whole save', async (t) => {

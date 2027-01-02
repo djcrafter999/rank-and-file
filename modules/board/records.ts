@@ -22,7 +22,7 @@ export const PastResultSchema = z.strictObject({
 });
 export type PastResult = z.output<typeof PastResultSchema>;
 
-/** What a board remembers of its matches (R37). It is saved in the module's store, so it survives a restart. */
+/** What a board remembers of its matches (R37). It is saved in the module's store, together with the characters, so it survives a restart. */
 export const RecordSchema = z.strictObject({
   /** Matches each side has won, and those drawn. */
   chalk: Count,

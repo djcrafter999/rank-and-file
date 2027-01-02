@@ -185,8 +185,8 @@ the event is about, or the middle of the board. Effects and sounds cue on it. Al
 When a match ends the board adds the result to its record (R37): its totals
 and its last 10 results, each with the winner, how it ended, the moves played
 and the players a side had, leavers included. `records.ts` has the shape. It is
-in the module's store under `record:<board>`, which the engine writes at once,
-and is read at boot. `ctx.use('board').record(board)` gives it. `board:reset`
+in the module's store under `record:<board>`, saved in one transaction with the
+characters (`ctx.savedStore`), and is read at boot. `ctx.use('board').record(board)` gives it. `board:reset`
 adds nothing. A saved record that does not read is logged and replaced at the next result.
 
 ## Admin commands
