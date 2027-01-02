@@ -28,9 +28,12 @@ of its own; the one of 1.5.0 below still runs at the first start.
 - **Windows are above the HUD** by themselves, so two rules of ours for that
   are gone from the theme.
 - **Ended:** captures can press panel buttons (`c.player.button`).
-- **Now possible, not done here:** another text for a name tag (`label` in
-  `Decoration`, issue #165), the size of names and floating words (`mapText`,
-  issue #169), and holding a piece still without a stand-in (issue #180).
+- **Names and words on the map** have a size, `mapText` in
+  `flagstone.config.ts`: 13 and 14 pixels here. `label` and `labelOffset` in
+  `Decoration` change a name tag, so `modules/board/names.ts` cuts names that
+  would run together on a full rank. Two gaps that had an entry here are closed.
+- **Now possible, not done here:** holding a piece still without a stand-in
+  (issue #180).
 - **Looked at, and no matter here:** keys 1 to 9 in a dialogue and the TW1080
   warning, since `dialogue`, `npc` and `stats` are off; `teleport`, which now
   fails when it can't put a player there, and which no test or capture of the
@@ -365,28 +368,6 @@ engine-bug-report skill, never as an issue or comment on its repository.
   A tag's text can be replaced now, but it stays one line in one colour.
 - **Message draft:** none; the issues cover both. When either lands,
   note it here and drop the matching overlay work.
-
-### Names over a full rank run into each other
-
-- **Needed for:** seeing who stands where when a side is full.
-- **What happens:** the renderer draws every name in full. With 16 a side,
-  names over 5 letters overlap in a window of 960 by 540, and names over 10
-  letters at 1366 by 768.
-- **Stand-in in the game:** none; the Players panel lists who stands where.
-  Issue #165 here tracks it.
-- **Engine's answer:** in 1.6.0: `label`, `labelOffset` and `labelFrom` in
-  `Decoration` replace, hide or move a name. The game doesn't use them yet.
-
-### Name tags and floating words have one small size
-
-- **Needed for:** reading the Umpire's words, heckles and names (R31).
-- **What happens:** the renderer draws name tags in 10 pixel type and
-  floating words in 11, at every zoom. Words on the page are 13 or more.
-- **Stand-in in the game:** none. The Umpire's words are also in the chat,
-  and the Players panel lists every name. Issue #169 here tracks it.
-- **Engine's answer:** in 1.6.0: `mapText` in `flagstone.config.ts` sets both
-  sizes. The game doesn't set it yet: larger names run together sooner, so it
-  goes with issue #165.
 
 ### No spectator camera
 

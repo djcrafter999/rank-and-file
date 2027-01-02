@@ -19,6 +19,8 @@ export default defineGame({
   // A player on any square of a big board sees 7.5 tiles each way to its far side: 15 down.
   // Across, 23 leaves room for the turn panel beside it (modules/board/sight.ts).
   minTiles: { across: 23, down: 15 },
+  // No smaller than the words on the page. Names that would run together are cut short (modules/board/names.ts).
+  mapText: { names: 13, floating: 14 },
   allowDiagonal: false,
   startMap: 'rank-and-file:midsummer_cross',
   startPosition: { x: 56, y: 72 },

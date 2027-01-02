@@ -420,6 +420,14 @@ The roster scrolls in a small window; its buttons stay in sight, and so do the
 turn panel's and those that turn the pages of the rules.
 Every window fits the page down to 360 pixels wide, and a window that is opened
 lies over the turn panel. One in the corner ends above the chat. Words on the page are 13 pixels or more.
+On the map, names are 13 pixels and the words that float over a head 14, at
+every zoom. Names side by side in a row are cut short so that they never cover
+each other: four letters each on a full rank in a small window, eight in one
+that is drawn at twice the size, and more beside an empty square or a short
+name. Names that would come out the same end with their own last letters
+(Player1 and Player2 are Pla1 and Pla2), and every second one is a little lower.
+The mouse or the marker on a square shows the whole name of who stands there, and
+leaves out the ones it would cover. The Players panel always has them in full.
 The marker is four light corners on a dark edge round one square, a shape no
 other mark has. Only its own player sees it. It comes out on their own square,
 or on the nearest one, stops at the edges of the board, and goes when their
